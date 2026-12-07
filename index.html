@@ -177,6 +177,12 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .bv{font-size:9.5px;font-weight:800;color:var(--mut);margin-bottom:2px;white-space:nowrap}
 .bl{font-size:10px;color:var(--mut);margin-top:4px;text-transform:capitalize}
 .lgn{display:flex;gap:14px;font-size:12px;color:var(--mut);font-weight:700}.lgn i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.job.a1{border-left:6px solid #2fcf8a}.job.a2{border-left:6px solid #f4b740}.job.a3{border-left:6px solid #e5484d}
+.age{align-self:flex-start;font-size:12px;font-weight:800;padding:3px 9px;border-radius:10px;margin-top:4px}
+.age.a1{background:#2fcf8a22;color:light-dark(#137a4b,#5fe0a6)}.age.a2{background:#f4b74033;color:var(--ambk)}.age.a3{background:#e5484d;color:#fff}
+.adv[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#152632}
+.jf{align-items:center;gap:10px}.enello{font-size:12px;color:var(--mut);order:-1;margin-right:auto}
+.mdot.a1{background:#2fcf8a}.mdot.a2{background:#f4b740}.mdot.a3{background:#e5484d}.enl{color:var(--skyd);font-weight:800}
 .hello{padding:8px 0 4px}.hello .hi{margin:0;color:var(--mut);font-weight:600}.hello h1{font-size:clamp(26px,7vw,34px);margin-top:2px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;overflow:hidden;position:relative}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#99d3f033,transparent 70%)}
@@ -410,26 +416,30 @@ const PLANETS=`<svg class="planets" viewBox="0 0 260 190" aria-hidden="true"><de
 <g class="fl2"><circle cx="40" cy="96" r="5" fill="#5f7080"/></g></svg>`;
 function vInicio(){
   const m=me(),t=TODAY();
-  const mine=vis().filter(x=>x.assignee===m.id&&x.status!=='hecho').sort(byDue);
+  const mine=vis().filter(x=>x.assignee===m.id&&x.status!=='hecho').sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
   const top=mine.slice(0,4);
   const team=S.members.map(x=>({m:x,d:doing(x)}));
   return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(m.name)}</h1><p class="gs">${mine.filter(x=>x.due&&x.due<=t).length?'Tienes '+mine.filter(x=>x.due&&x.due<=t).length+' cosas para hoy':'Hoy tienes el día despejado'}</p></section>
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length>4?`Ver todas (${mine.length})`:'Ir a tareas'}</a></div>
-  ${top.map(x=>{const late=x.due&&x.due<t;return `<a class="mt" href="#tareas"><span class="mdot ${late?'lt':''}"></span><span class="mtt">${esc(x.title)}</span><span class="md ${late?'late':''}">${esc(x.due?fmtD(x.due):'')}</span></a>`}).join('')||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
+  ${top.map(x=>{const late=x.due&&x.due<t;return `<a class="mt" href="#tareas"><span class="mdot ${ageC(x)||(late?'lt':'')}"></span><span class="mtt">${esc(x.title)}</span><span class="md ${late?'late':''}">${x.status==='haciendo'?'<b class="enl">En ello</b>':esc(x.due?fmtD(x.due):'')}</span></a>`}).join('')||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
   <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>${S.members.length<2?'<p class="emp" style="font-size:14px">Añade a tu equipo en <a href="#ajustes">Ajustes</a>.</p>':''}
   ${team.map(({m:x,d})=>`<button type="button" class="tm" ${d.id?`data-a="${d.k==='ev'?'editEvent':'editTask'}" data-id="${esc(d.id)}"`:''}><span class="avw" style="--dc:${DC[d.st]}">${avH(x,"lg")}</span><span class="rt"><b class="tn">${esc(x.name)}</b><span class="tx">${esc(d.txt)}${d.sub?' · '+esc(d.sub):''}</span></span><span class="stp2 ${stc(d.st)}">${STL[d.st]}</span></button>`).join('')}</section>
   ${S.sample?'<p class="emp" style="font-size:13px;text-align:center">Datos de ejemplo: puedes borrarlos en Ajustes.</p>':''}`;
 }
+const ageD=t=>{if(!t.start)return -1;return Math.round((parseD(TODAY())-parseD(t.start))/864e5)};
+const ageC=t=>{const d=ageD(t);return t.status==='hecho'||d<0?'':d>=7?'a3':d>=4?'a2':'a1'};
+const ageL=t=>{const d=ageD(t);return d<0?'':d<=0?'Grabado hoy':d===1?'Grabado ayer':'Grabado hace '+d+' días'};
+const prio=(a,b)=>ageD(b)-ageD(a)||byDue(a,b);
 function jobCard(t){
   const c=cli(t.clientId),p=proj(t.projectId),late=t.due&&t.due<TODAY()&&t.status!=='hecho',st=t.steps||[],dn=st.filter(x=>x.done).length,pc=st.length?Math.round(100*dn/st.length):0;
-  return `<article class="job ${t.shared?'':'priv'} ${t.status==='hecho'?'done':''}">
-  <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>
+  return `<article class="job ${ageC(t)} ${t.shared?'':'priv'} ${t.status==='hecho'?'done':''}">
+  <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>${t.start&&t.status!=='hecho'?`<span class="age ${ageC(t)}">${esc(ageL(t))}</span>`:''}
   <span class="meta">${t.due?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(fmtD(t.due))}</span>`:''}${st.length?`<span>${dn}/${st.length}</span>`:''}<span>${t.shared?'Equipo':'Individual'}</span></span></button>
   <div class="jav">${av(t.assignee)}</div>
   ${st.length?`<div class="prog"><i style="width:${pc}%"></i></div>`:''}
   <ul class="subs">${st.map(x=>`<li class="${x.done?'on':''}"><button type="button" class="sck ${x.done?'on':''}" data-a="sub" data-id="${esc(t.id)}" data-s="${esc(x.id)}" aria-label="Marcar subtarea">${x.done?'✓':''}</button><span>${esc(x.t)}</span></li>`).join('')}</ul>
   <form class="subadd" data-f2="sub" data-id="${esc(t.id)}"><input class="inp" placeholder="+ Subtarea (editar fotos, reel…)" aria-label="Nueva subtarea"></form>
-  ${t.status!=='hecho'?`<div class="jf"><button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}">${t.status==='pendiente'?'Empezar →':'Terminar ✓'}</button></div>`:''}</article>`;
+  ${t.status!=='hecho'?`<div class="jf"><button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}" ${t.status==='haciendo'?'aria-pressed="true"':''}>${t.status==='pendiente'?'Empezar →':'En ello ✓'}</button>${t.status==='haciendo'?'<span class="enello">Para terminarla, entra en la tarea</span>':''}</div>`:''}</article>`;
 }
 function vTareas(){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'';
@@ -438,7 +448,7 @@ function vTareas(){
   if(f==='individual')ts=ts.filter(t=>!t.shared);
   if(pm)ts=ts.filter(t=>t.assignee===pm);
   const mine=t=>!t.shared?0:t.assignee===meId()?1:2;
-  ts.sort((a,b)=>mine(a)-mine(b)||byDue(a,b));
+  ts.sort((a,b)=>mine(a)-mine(b)||prio(a,b));
   const pend=ts.filter(t=>t.status==='pendiente'),doing=ts.filter(t=>t.status==='haciendo'),dn=ts.filter(t=>t.status==='hecho');
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']];
   return `<div class="vh"><h1>Tareas</h1></div>
@@ -549,8 +559,8 @@ function fTask(){
   ${fl('Trabajo',inp('title',D.title,'text','Ej. Pack redes de diciembre'))}
   <div class="rad" style="margin-bottom:12px">${Object.keys(TS).map(s=>`<label><input type="radio" name="st" data-f="status" value="${s}" ${D.status===s?'checked':''}><span>${TS[s]}</span></label>`).join('')}</div>
   <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="tv" data-rd="1" data-f="tvis" value="equipo" ${D.tvis!=='solo'?'checked':''}><span>Equipo · lo ven todos</span></label><label><input type="radio" name="tv" data-rd="1" data-f="tvis" value="solo" ${D.tvis==='solo'?'checked':''}><span>Individual · privado</span></label></div>
-  <div class="g2">${fl('Fecha límite',inp('due',D.due,'date'))}${D.tvis==='solo'?fl('Proyecto',`<select class="sel2" data-f="projectId">${opts(PRJ(),D.projectId,'Sin proyecto')}</select>`):fl('Quién lo hace',`<select class="sel2" data-f="assignee">${opts(MEM(),D.assignee)}</select>`)}</div>
-  ${D.tvis==='solo'?'':fl('Proyecto',`<select class="sel2" data-f="projectId">${opts(PRJ(),D.projectId,'Sin proyecto')}</select>`)}
+  <div class="g2">${fl('Fecha de grabación / inicio',inp('start',D.start||'','date'))}${fl('Fecha límite',inp('due',D.due,'date'))}</div>
+  <div class="g2">${D.tvis==='solo'?'':fl('Quién lo hace',`<select class="sel2" data-f="assignee">${opts(MEM(),D.assignee)}</select>`)}${fl('Proyecto',`<select class="sel2" data-f="projectId">${opts(PRJ(),D.projectId,'Sin proyecto')}</select>`)}</div>
   <div class="helpbox"><h3>Subtareas</h3>
    ${st.map(s=>`<div class="stp ${s.done?'on':''}"><button type="button" class="ck ${s.done?'on':''}" data-a="dStep" data-s="${esc(s.id)}" aria-label="Marcar subtarea">${s.done?'✓':''}</button><span>${esc(s.t)}</span><button type="button" class="x" data-a="dDel" data-s="${esc(s.id)}" aria-label="Borrar subtarea">×</button></div>`).join('')}
    <div class="g2" style="grid-template-columns:minmax(0,1fr) auto;margin:8px 0 2px"><input class="inp" id="stepIn" placeholder="Editar fotos, editar reel…"><button type="button" class="b" data-a="dAdd">+</button></div></div>
@@ -589,7 +599,7 @@ function fEvent(){
   ${D.vis==='solo'&&D.type!=='ocupado'?`<label class="sw" style="margin-bottom:10px"><span>Marcarme como ocupado (personal) en el equipo<br><small style="color:var(--mut)">Los demás solo verán «Ocupado · Personal»</small></span><input type="checkbox" data-f="busyTeam" ${D.busyTeam?'checked':''}></label>`:''}
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}${foot(!D._new)}`;
 }
-const newTask=o=>({id:uid(),title:'',projectId:UI.proj||'',assignee:meId(),status:'pendiente',due:'',shared:true,notes:'',clientId:'',today:false,at:'',fired:false,steps:[],_new:true,...o});
+const newTask=o=>({start:TODAY(),id:uid(),title:'',projectId:UI.proj||'',assignee:meId(),status:'pendiente',due:'',shared:true,notes:'',clientId:'',today:false,at:'',fired:false,steps:[],_new:true,...o});
 const newCli=()=>({scope:UI.cscope==='individual'?'solo':'equipo',owner:meId(),id:uid(),name:'',type:'',zone:'',status:'visitar',contact:'',phone:'',next:'',notes:'',_new:true});
 const newEv=o=>({owner:meId(),shared:true,id:uid(),title:'',type:'visita',date:UI.day,dateEnd:'',time:'',end:'',place:'',allDay:false,reason:'trabajo',busyTeam:false,assignee:meId(),clientId:'',notes:'',_new:true,...o});
 const LISTS={task:'tasks',client:'clients',event:'events',invoice:'invoices'};
@@ -800,12 +810,12 @@ document.addEventListener('click',async e=>{
   case 'dAdd':{const i=$('#stepIn'),t=i.value.trim();collect();if(t)D.steps.push({id:uid(),t,done:false});drawS();$('#stepIn').focus()}break;
   case 'dQuick':collect();['Preparar lo que necesito (2 min)','Hacer solo 5 minutos','Seguir 15 minutos más','Revisar y dejarlo cerrado'].forEach(t=>D.steps.push({id:uid(),t,done:false}));drawS();break;
   case 'cliTask':if(commit()){save();const c=D;openS('task',newTask({clientId:c.id,projectId:S.projects[0]?S.projects[0].id:'',title:''}))}break;
-  case 'sub':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);x.done=!x.done;if(x.done){if(t.steps.every(y=>y.done)){t.status='hecho';t.today=false;toast('¡Misión cumplida! «'+t.title+'»');beep()}else{if(t.status==='pendiente')t.status='haciendo';cheer()}}else if(t.status==='hecho')t.status='haciendo';save()}break;
+  case 'sub':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);x.done=!x.done;if(x.done){if(t.status==='pendiente')t.status='haciendo';if(t.steps.every(y=>y.done))toast('Subtareas listas. Para terminar la tarea, entra y márcala como Hecha.');else cheer()}save()}break;
   case 'quickDone':{const t=byId('tasks',id);b.classList.add('pop');t.status='hecho';t.today=false;cheer();setTimeout(save,250)}break;
   case 'editTask':openS('task',byId('tasks',id));break;
   case 'editClient':openS('client',byId('clients',id));break;
   case 'editEvent':openS('event',byId('events',id));break;
-  case 'advance':{const t=byId('tasks',id);t.status=t.status==='pendiente'?'haciendo':'hecho';if(t.status==='hecho'){t.today=false;cheer()}save()}break;
+  case 'advance':{const t=byId('tasks',id);if(t.status==='pendiente'){t.status='haciendo';toast('Ahora estás en ello: sale en el inicio.')}else if(t.status==='haciendo'){t.status='pendiente';toast('Vuelve a pendientes.')}save()}break;
   case 'stepDone':{const t=byId('tasks',id),s=t.steps.find(x=>x.id===b.dataset.s);s.done=true;if(T)T=null,localStorage.removeItem('lumiret-timer');if(t.steps.every(x=>x.done)){t.status='hecho';t.today=false;toast('¡Misión cumplida! «'+t.title+'»');beep()}else{if(t.status==='pendiente')t.status='haciendo';cheer()}save()}break;
   case 'taskDone':{const t=byId('tasks',id);t.status='hecho';t.today=false;T=null;try{localStorage.removeItem('lumiret-timer')}catch(e){}cheer();save()}break;
   case 'go':setT({endAt:Date.now()+(+b.dataset.m)*60000,dur:(+b.dataset.m)*60000});break;
