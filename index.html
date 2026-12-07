@@ -290,14 +290,15 @@ const evVis=e=>e.shared!==false||evOwner(e)===S.settings.me;
 const COLORS=['#99d3f0','#f4b740','#b9a7f2','#8fd6b4','#f29e9e','#c9d4de'];
 
 function seed(){
-  return {v:6,sample:false,settings:{me:'u1',ayuda:false,theme:'system',hideNo:true,tview:'tablero',gClientId:'',gEmail:'',gPush:true},
-  members:[{id:'u1',name:'Carlos',color:'#99d3f0'},{id:'u2',name:'Carmen',color:'#f4b740'},{id:'u3',name:'José',color:'#b9a7f2'}],
+  return {v:7,sample:false,settings:{me:'u1',ayuda:false,theme:'system',hideNo:true,tview:'tablero',gClientId:'',gEmail:'',gPush:true},
+  members:[{id:'u1',name:'Tú',color:'#99d3f0'}],
   projects:[],tasks:[],clients:[],events:[],gcal:[]};
 }
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!S||!S.v||S.sample)S=seed();
 if(!S.gcal)S.gcal=[];if(S.settings.gPush===undefined)S.settings.gPush=true;
-if(S.v!==6){S.v=6;S.members.forEach(m=>{if(m.name==='Yo')m.name='Carlos'})}
+if(S.v===6){S.v=7;const keep=new Set([S.settings.me]);S.members=S.members.filter(m=>keep.has(m.id));const m0=S.members[0];if(m0&&!S.settings.gEmail&&m0.name==='Carlos')m0.name='Tú'}
+if(S.v!==7){S.v=7;S.members.forEach(m=>{if(m.name==='Yo')m.name='Carlos'})}
 S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Vacaciones')e.title='Ocupado'}if(e.shared===undefined)e.shared=true;if(!e.owner)e.owner=e.assignee});
 const UI={ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
 let ac=null,T=null;try{T=JSON.parse(localStorage.getItem('lumiret-timer')||'null')}catch(e){}
@@ -376,10 +377,10 @@ function vInicio(){
   const mine=vis().filter(x=>x.assignee===m.id&&x.status!=='hecho').sort(byDue);
   const top=mine.slice(0,4);
   const team=S.members.map(x=>({m:x,d:doing(x)}));
-  return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${greet()},<br>${esc(m.name)}</h1><p class="gs">${mine.filter(x=>x.due&&x.due<=t).length?'Tienes '+mine.filter(x=>x.due&&x.due<=t).length+' cosas para hoy':'Hoy tienes el día despejado'}</p></section>
+  return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(m.name)}</h1><p class="gs">${mine.filter(x=>x.due&&x.due<=t).length?'Tienes '+mine.filter(x=>x.due&&x.due<=t).length+' cosas para hoy':'Hoy tienes el día despejado'}</p></section>
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length>4?`Ver todas (${mine.length})`:'Ir a tareas'}</a></div>
   ${top.map(x=>{const late=x.due&&x.due<t;return `<a class="mt" href="#tareas"><span class="mdot ${late?'lt':''}"></span><span class="mtt">${esc(x.title)}</span><span class="md ${late?'late':''}">${esc(x.due?fmtD(x.due):'')}</span></a>`}).join('')||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
-  <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>
+  <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>${S.members.length<2?'<p class="emp" style="font-size:14px">Añade a tu equipo en <a href="#ajustes">Ajustes</a>.</p>':''}
   ${team.map(({m:x,d})=>`<button type="button" class="tm" ${d.id?`data-a="${d.k==='ev'?'editEvent':'editTask'}" data-id="${esc(d.id)}"`:''}><span class="avw" style="--dc:${DC[d.st]}">${avH(x,"lg")}</span><span class="rt"><b class="tn">${esc(x.name)}</b><span class="tx">${esc(d.txt)}${d.sub?' · '+esc(d.sub):''}</span></span><span class="stp2 ${stc(d.st)}">${STL[d.st]}</span></button>`).join('')}</section>
   ${S.sample?'<p class="emp" style="font-size:13px;text-align:center">Datos de ejemplo: puedes borrarlos en Ajustes.</p>':''}`;
 }
