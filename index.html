@@ -95,7 +95,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 .t-visita{background:light-dark(#c6e6f8,#1d5b7e);color:light-dark(#0e3a54,#e9f6fd)}
 .t-reunion{background:light-dark(#c4efd6,#1c5c3c);color:light-dark(#0c4627,#e2fbec)}
 .t-grabacion{background:light-dark(#efbf45,#8a6608);color:light-dark(#3d2a00,#fff3d1)}
-.t-edicion{background:light-dark(#fbe7a1,#6d5a19);color:light-dark(#4a3900,#fff7da)}
+.t-edicion{background:light-dark(#f8c9e4,#7a2d5c);color:light-dark(#6b1347,#ffe3f3)}
 .t-entrega{background:light-dark(#fddcb8,#7b4a1a);color:light-dark(#5a2e00,#ffeedd)}
 .t-ocupado{background:#e5484d;color:#fff}
 .ch.priv{outline:1.5px dashed light-dark(#5b6b7a,#c9d4de);outline-offset:-1.5px}
@@ -431,7 +431,7 @@ function doing(m){
   return {st:'free',id:nx?nx.id:'',k:'ev',txt:'Sin nada en marcha',sub:nx?'Luego: '+nx.title+' a las '+nx.time:''};
 }
 const STL={free:'Libre',occ:'Ocupado',grabacion:'Grabando',edicion:'Editando',reunion:'Reunión',visita:'Visita',entrega:'Entrega'};
-const DC={free:'#2fcf8a',occ:'#e5484d',grabacion:'#e0a91f',edicion:'#f0d067',reunion:'#3cc47c',visita:'#5ab8e6',entrega:'#f5a764'};
+const DC={free:'#2fcf8a',occ:'#e5484d',grabacion:'#e0a91f',edicion:'#e86bb5',reunion:'#3cc47c',visita:'#5ab8e6',entrega:'#f5a764'};
 const stc=st=>st==='free'||st==='occ'?st:'t-'+st;
 const PLANETS=`<svg class="planets" viewBox="0 0 260 190" aria-hidden="true"><defs><radialGradient id="pg1" cx=".35" cy=".3"><stop offset="0" stop-color="#d4eefb"/><stop offset=".55" stop-color="#99d3f0"/><stop offset="1" stop-color="#4a8fb5"/></radialGradient><radialGradient id="pg2" cx=".35" cy=".3"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d98f12"/></radialGradient><radialGradient id="pg3" cx=".35" cy=".3"><stop offset="0" stop-color="#e3dbff"/><stop offset="1" stop-color="#7f69d6"/></radialGradient></defs>
 <g fill="#fff"><circle cx="30" cy="30" r="1.6" opacity=".8"/><circle cx="90" cy="16" r="1.2" opacity=".6"/><circle cx="236" cy="24" r="1.4" opacity=".7"/><circle cx="70" cy="150" r="1.3" opacity=".5"/><circle cx="210" cy="172" r="1.6" opacity=".7"/><circle cx="120" cy="96" r="1" opacity=".5"/><path d="M60 80l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".7"/></g>
@@ -840,7 +840,7 @@ async function gPush(e){
   if(!e||!S.settings.gEmail||!S.settings.gPush||e.assignee!==meId())return;
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,last=e.dateEnd||e.date;
   const nx=d=>{const x=parseD(d);x.setDate(x.getDate()+1);return ymd(x)};
-  const body={summary:e.title,location:e.place||'',description:(e.notes?e.notes+'\n':'')+'Creado desde ÓRBITA',
+  const body={summary:'🎥 '+e.title.replace(/^🎥\s*/,''),location:e.place||'',description:(e.notes?e.notes+'\n':'')+'Creado desde ÓRBITA',
     start:allD(e)?{date:e.date}:{dateTime:e.date+'T'+e.time+':00',timeZone:tz},
     end:allD(e)?{date:nx(last)}:{dateTime:last+'T'+endS(e)+':00',timeZone:tz}};
   try{const base='https://www.googleapis.com/calendar/v3/calendars/primary/events';
