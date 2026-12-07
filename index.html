@@ -407,7 +407,7 @@ function doing(m){
     const tx={edicion:'Editando '+(cn?'para '+cn:'«'+cur.title+'»'),grabacion:'Grabando '+(cn?'en '+cn:'«'+cur.title+'»'),visita:'Visitando '+(cn||'«'+cur.title+'»'),reunion:'En una reunión'+(cn?' con '+cn:''),entrega:'Preparando una entrega'+(cn?' para '+cn:'')}[cur.type]||'En «'+cur.title+'»';
     return {st:cur.type,id:cur.id,k:'ev',txt:tx,sub:'Hasta las '+endS(cur)}}
   const tk=S.tasks.find(x=>x.assignee===m.id&&x.status==='haciendo');
-  if(tk){const c=cli(tk.clientId),v=tk.shared||m.id===meId(),sx=(tk.steps||[]).find(y=>stS(y)==='haciendo');return {st:'edicion',id:v?tk.id:'',k:'task',txt:v?(sx?sx.t:'Editando «'+tk.title+'»'):'Trabajando en una tarea',sub:v?(c?c.name:tk.title):''}}
+  if(tk){if(!tk.shared)return {st:'edicion',id:m.id===meId()?tk.id:'',k:'task',txt:'Editando · Personal',sub:''};const c=cli(tk.clientId),sx=(tk.steps||[]).find(y=>stS(y)==='haciendo');return {st:'edicion',id:tk.id,k:'task',txt:sx?sx.t:'Editando «'+tk.title+'»',sub:c?c.name:tk.title}}
   const nx=evs.find(e=>toM(e.time)>mins&&evVis(e));
   return {st:'free',id:nx?nx.id:'',k:'ev',txt:'Sin nada en marcha',sub:nx?'Luego: '+nx.title+' a las '+nx.time:''};
 }
