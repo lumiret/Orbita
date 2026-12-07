@@ -205,6 +205,9 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .tseg button{padding:0 6px;font-size:13px}.cdot.rv{background:#8f7ae6}.tseg .cnum{background:#8f7ae6;color:#fff}
 .gst{font-size:12.5px;color:var(--mut);margin:8px 2px 0}.lnk{background:none;border:0;color:var(--skyd);font-weight:700;padding:0 2px;min-height:28px;cursor:pointer;font-size:12.5px}
 .gdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+#gate{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 80% 0%,#24425a,#152632 55%,#0d1a24);color:#fff;display:grid;place-items:center;padding:24px}
+#gate[hidden]{display:none}.gin{max-width:340px;text-align:center}.gin img{width:110px;animation:float 6s ease-in-out infinite}.gin h1{font-size:40px;letter-spacing:.08em;margin-top:8px}
+.gsub{color:var(--sky);font-weight:700;margin:0 0 18px}.gin p{color:#c9dbe8}#gbtn{display:flex;justify-content:center;margin:18px 0 8px;min-height:44px}.gsm{font-size:13px}
 .hello{padding:8px 0 4px}.hello .hi{margin:0;color:var(--mut);font-weight:600}.hello h1{font-size:clamp(26px,7vw,34px);margin-top:2px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;overflow:hidden;position:relative}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#99d3f033,transparent 70%)}
@@ -368,7 +371,7 @@ S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Va
 const UI={trev:false,cscope:'todo',fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
 let ac=null,T=null;try{T=JSON.parse(localStorage.getItem('lumiret-timer')||'null')}catch(e){}
 
-function save(){S.tasks.forEach(t=>{if(t.status==='hecho'){if(!t.doneAt)t.doneAt=Date.now()}else delete t.doneAt;(t.steps||[]).forEach(x=>{if(stS(x)==='hecho'){if(!x.doneAt)x.doneAt=Date.now()}else delete x.doneAt})});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+function save(){if(CL.on)queuePush();S.tasks.forEach(t=>{if(t.status==='hecho'){if(!t.doneAt)t.doneAt=Date.now()}else delete t.doneAt;(t.steps||[]).forEach(x=>{if(stS(x)==='hecho'){if(!x.doneAt)x.doneAt=Date.now()}else delete x.doneAt})});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
 const meId=()=>S.settings.me;
 const me=()=>S.members.find(m=>m.id===meId())||S.members[0];
 const mem=id=>S.members.find(m=>m.id===id);
@@ -426,6 +429,7 @@ function doing(m){
     const tx={edicion:'Editando '+(cn?'para '+cn:'«'+cur.title+'»'),grabacion:'Grabando '+(cn?'en '+cn:'«'+cur.title+'»'),visita:'Visitando '+(cn||'«'+cur.title+'»'),reunion:'En una reunión'+(cn?' con '+cn:''),entrega:'Preparando una entrega'+(cn?' para '+cn:'')}[cur.type]||'En «'+cur.title+'»';
     return {st:cur.type,id:cur.id,k:'ev',txt:tx,sub:'Hasta las '+endS(cur)}}
   const tk=S.tasks.find(x=>x.assignee===m.id&&x.status==='haciendo');
+  if(!tk&&m.id!==meId()&&m.now&&m.now.priv&&Date.now()-m.now.at<12*3600e3)return {st:'edicion',id:'',k:'task',txt:'Editando · Personal',sub:''};
   if(tk){if(!tk.shared)return {st:'edicion',id:m.id===meId()?tk.id:'',k:'task',txt:'Editando · Personal',sub:''};const c=cli(tk.clientId),sx=(tk.steps||[]).find(y=>stS(y)==='haciendo');return {st:'edicion',id:tk.id,k:'task',txt:sx?sx.t:'Editando «'+tk.title+'»',sub:c?c.name:tk.title}}
   const nx=evs.find(e=>toM(e.time)>mins&&evVis(e));
   return {st:'free',id:nx?nx.id:'',k:'ev',txt:'Sin nada en marcha',sub:nx?'Luego: '+nx.title+' a las '+nx.time:''};
@@ -589,9 +593,9 @@ function vAjustes(){
   :`<p>Entra con tu cuenta de Google: ÓRBITA usará tu nombre y tu foto, y verás tu Google Calendar dentro de la app.</p><div class="btns"><button type="button" class="b pri gbtn" data-a="gIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.3 9.1 5.4 12 5.4z"/></svg>Entrar con Google</button></div>`}
   <details style="margin-top:8px"><summary>ID de cliente de Google (configuración)</summary><input class="inp" data-set="gClientId" value="${esc(S.settings.gClientId||'')}" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off"></details></section>
   <section class="set"><h2>Tú</h2><label class="fl"><span>Tu nombre</span><input class="inp" data-mem="${esc(meId())}" value="${esc(me().name)}"></label>
-  <label class="fl"><span>Estás usando la app como</span><select class="sel2" data-set="me">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===meId()?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label></section>
+  ${CL.on?`<p>Conectado como <b>${esc(CL.email||'')}</b>${isAdmin()?' · administrador':''}</p><div class="btns"><button type="button" class="b" data-a="sbOut">Cerrar sesión</button></div>`:`<label class="fl"><span>Estás usando la app como</span><select class="sel2" data-set="me">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===meId()?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>`}</section>
   <section class="set"><h2>Equipo</h2>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre">${m.id===meId()?'<span></span>':dev()?`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`:'<span></span>'}</div>`).join('')}
-  <div class="ln"><span></span><input class="inp" id="newMem" placeholder="Nombre de la nueva persona"><button type="button" class="b" data-a="addMem">Añadir</button></div></section>
+  ${CL.on?(isAdmin()?`<p>Para que alguien entre, añade su Gmail. Cuando entre con Google aparecerá aquí.</p>${(CL.allowed||[]).filter(a=>!S.members.some(m=>(m.email||'').toLowerCase()===a.email)).map(a=>`<div class="ln"><span class="pill">Invitado</span><span>${esc(a.email)}</span><button type="button" class="x" data-a="uninvite" data-v="${esc(a.email)}" aria-label="Quitar invitación">×</button></div>`).join('')}<div class="ln"><span></span><input class="inp" id="newMail" type="email" placeholder="correo@gmail.com" autocomplete="off"><button type="button" class="b" data-a="invite">Invitar</button></div>`:'<p>El administrador añade a las personas del equipo.</p>'):`<div class="ln"><span></span><input class="inp" id="newMem" placeholder="Nombre de la nueva persona"><button type="button" class="b" data-a="addMem">Añadir</button></div>`}</section>
   <section class="set"><h2>Proyectos</h2>${S.projects.map(p=>`<div class="ln"><span></span><input class="inp" data-proj="${esc(p.id)}" value="${esc(p.name)}" aria-label="Proyecto">${dev()?`<button type="button" class="x" data-a="delProj" data-id="${esc(p.id)}" aria-label="Borrar">×</button>`:'<span></span>'}</div>`).join('')}
   <div class="ln"><span></span><input class="inp" id="newProj" placeholder="Nuevo proyecto"><button type="button" class="b" data-a="addProj">Añadir</button></div></section>
   ${seeAll()?`<section class="set"><h2>Facturación</h2><label class="fl"><span>Bote de la empresa por defecto (%)</span><input class="inp" type="number" min="0" max="100" data-set="bote" value="${esc(S.settings.bote)}"></label></section>`:''}
@@ -718,6 +722,89 @@ setInterval(checkAt,20000);
 setInterval(()=>{if(UI.tab==='inicio'&&!D)render()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkT();checkAt()}});
 
+/* ---------- Nube (Supabase) ---------- */
+const SB_URL='https://apcjefdgaadgpdjkastu.supabase.co',SB_KEY='sb_publishable_etmzB0p7ucaUDJYDquB1Zg_avHEuXpE';
+const KL={task:'tasks',client:'clients',event:'events',invoice:'invoices',project:'projects'};
+var CL={on:false,sb:null,me:null,email:'',snap:{},timer:null,pushing:false,again:false,allowed:[]};
+function loadJS(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function gate(html){let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';document.body.appendChild(g)}g.innerHTML=html;g.hidden=!html;document.body.classList.toggle('lock',!!html)}
+function gateLogin(msg){gate(`<div class="gin"><img src="${LOGO}" alt=""><h1>ÓRBITA</h1><p class="gsub">Lumiret</p><p>${msg||'Entra con tu cuenta de Google para ver los datos del equipo.'}</p><div id="gbtn"></div><p class="gsm" id="gmsg"></p></div>`);renderGBtn()}
+async function renderGBtn(){try{await gLoad();const raw=uid()+uid()+uid()+uid(),h=await sha256(raw);
+  google.accounts.id.initialize({client_id:gId(),nonce:h,auto_select:false,itp_support:true,callback:async r=>{const m=$('#gmsg');if(m)m.textContent='Entrando…';const {data,error}=await CL.sb.auth.signInWithIdToken({provider:'google',token:r.credential,nonce:raw});if(error){if(m)m.textContent='No se pudo entrar: '+error.message;renderGBtn();return}afterLogin(data.user)}});
+  const el=$('#gbtn');if(el)google.accounts.id.renderButton(el,{theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',locale:'es',width:260})}catch(e){const m=$('#gmsg');if(m)m.textContent='No se pudo cargar Google. Revisa la conexión.'}}
+async function cloudInit(){
+  if(!/^https:/.test(location.protocol)||location.hostname==='localhost'&&!window.__forceCloud)return;
+  try{await loadJS('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js')}catch(e){toast('Sin conexión: trabajando con los datos de este dispositivo.');return}
+  CL.sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'orbita-auth'}});
+  const {data}=await CL.sb.auth.getSession();
+  if(data&&data.session)afterLogin(data.session.user);else gateLogin();
+}
+async function afterLogin(u){
+  const md=u.user_metadata||{};
+  const {data:m,error}=await CL.sb.rpc('join_team',{p_name:md.given_name||md.name||md.full_name||(u.email||'').split('@')[0],p_photo:md.avatar_url||md.picture||null});
+  if(error){if(/not_allowed/.test(error.message)){gate(`<div class="gin"><img src="${LOGO}" alt=""><h1>Sin acceso</h1><p><b>${esc(u.email||'')}</b> todavía no está en el equipo de ÓRBITA.</p><p>Pide al administrador que te añada desde Ajustes → Equipo.</p><div class="btns" style="justify-content:center"><button type="button" class="b pri" id="gout2">Usar otra cuenta</button></div></div>`);$('#gout2').onclick=()=>cloudSignOut();return}
+    toast('Error al entrar: '+error.message);gateLogin();return}
+  CL.me=m;CL.email=u.email||'';CL.on=true;
+  const hadLocal=(S.tasks.length+S.clients.length+S.events.length+(S.invoices||[]).length)>0&&!S.cloudSeen;
+  if(hadLocal){try{const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));x.download='orbita-copia-antes-de-la-nube-'+TODAY()+'.json';document.body.appendChild(x);x.click();x.remove()}catch(e){}}
+  S.settings.me=m.user_id;S.settings.gEmail=CL.email;S.cloudSeen=true;
+  await pull();gate('');
+  if(hadLocal)toast('Guardé una copia de lo que había en este dispositivo antes de pasar a la nube.');
+  CL.sb.channel('orbita').on('postgres_changes',{event:'*',schema:'public',table:'items'},()=>schedPull()).on('postgres_changes',{event:'*',schema:'public',table:'members'},()=>schedPull()).subscribe();
+  addEventListener('online',()=>{queuePush();schedPull()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedPull()});
+}
+let pullT=null;function schedPull(){clearTimeout(pullT);pullT=setTimeout(()=>{if(CL.pushing||CL.timer){schedPull();return}pull()},700)}
+async function pullAllowed(){if(!isAdmin())return;const {data}=await CL.sb.from('allowed').select('*');CL.allowed=data||[]}
+async function pull(){
+  const [a,b]=await Promise.all([CL.sb.from('members').select('*'),CL.sb.from('items').select('*')]);
+  if(a.error||b.error){toast('No se pudieron cargar los datos de la nube.');return}
+  const cols=COLORS;
+  S.members=a.data.map((r,i)=>({id:r.user_id,name:r.name||r.email.split('@')[0],email:r.email,role:r.role,color:r.color&&r.color!=='#99d3f0'?r.color:cols[i%cols.length],photo:r.photo||'',now:r.now,busy:r.busy}));
+  const me0=a.data.find(r=>r.user_id===meId());if(me0)CL.me=me0;
+  const by={task:[],client:[],event:[],invoice:[],project:[]};S.trash=[];CL.snap={};
+  b.data.forEach(r=>{if(r.deleted){if(isAdmin())S.trash.push({kind:KL[r.kind],item:r.data,at:Date.parse(r.updated_at),cloud:true});return}if(by[r.kind]){by[r.kind].push(r.data);CL.snap[r.id]=JSON.stringify(r.data)}});
+  S.tasks=by.task;S.clients=by.client;S.invoices=by.invoice;S.projects=by.project;
+  S.events=by.event.concat(...S.members.filter(m=>m.id!==meId()&&Array.isArray(m.busy)).map(m=>m.busy.map((x,k)=>({...x,id:'busy_'+m.id+'_'+k,_pseudo:true,title:'',type:x.type||'reunion',shared:false,owner:m.id,assignee:m.id,busyTeam:true}))));
+  S.trash.sort((x,y)=>y.at-x.at);
+  await pullAllowed();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(!D)render();publishMe();
+}
+const scopeOf=(k,o)=>k==='task'||k==='event'?(o.shared===false?'solo':'equipo'):k==='project'?'equipo':(o.scope==='solo'?'solo':'equipo');
+function queuePush(){clearTimeout(CL.timer);CL.timer=setTimeout(()=>{CL.timer=null;push()},500)}
+async function push(){
+  if(!CL.on)return;if(CL.pushing){CL.again=true;return}CL.pushing=true;
+  try{const rows=[],seen=new Set();
+    Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;seen.add(o.id);const j=JSON.stringify(o);if(CL.snap[o.id]!==j){const r={id:o.id,kind:k,scope:scopeOf(k,o),data:o};if(isAdmin())r.deleted=false;rows.push(r)}}));
+    if(rows.length){const {error}=await CL.sb.from('items').upsert(rows);if(error){toast('No se pudo guardar en la nube: '+error.message);return}rows.forEach(r=>CL.snap[r.id]=JSON.stringify(r.data))}
+    const gone=Object.keys(CL.snap).filter(id=>!seen.has(id));
+    for(const id of gone){if(isAdmin()){await CL.sb.from('items').update({deleted:true}).eq('id',id)}delete CL.snap[id]}
+    publishMe();
+  }finally{CL.pushing=false;if(CL.again){CL.again=false;push()}}
+}
+let lastPub='';
+function publishMe(){if(!CL.on)return;const me_=meId();
+  const now=S.tasks.some(t=>t.assignee===me_&&t.shared===false&&t.status==='haciendo')?{priv:true,at:Date.now()}:null;
+  const busy=S.events.filter(e=>!e._pseudo&&(e.owner||e.assignee)===me_&&e.shared===false&&e.busyTeam).map(e=>({date:e.date,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',allDay:!!e.allDay,type:e.type}));
+  const k=JSON.stringify([!!now,busy]);if(k===lastPub)return;lastPub=k;
+  CL.sb.from('members').update({now,busy}).eq('user_id',me_).then(()=>{});
+}
+async function cloudSignOut(){try{await CL.sb.auth.signOut()}catch(e){}try{google.accounts.id.disableAutoSelect()}catch(e){}CL.on=false;CL.me=null;localStorage.removeItem(KEY);location.reload()}
+function importBackup(d){
+  if(!d||!Array.isArray(d.tasks))throw 0;const me_=meId(),map={};(d.members||[]).forEach(m=>map[m.id]=me_);
+  const fx=v=>map[v]||v;let n=0;
+  const add=(k,arr,fn)=>(arr||[]).forEach(o=>{if(S[k].some(x=>x.id===o.id))return;fn&&fn(o);S[k].push(o);n++});
+  add('projects',d.projects);
+  add('clients',d.clients,o=>{o.owner=fx(o.owner)||me_});
+  add('tasks',d.tasks,o=>{o.assignee=fx(o.assignee);['revBy','appBy'].forEach(f=>{if(o[f])o[f]=fx(o[f])});(o.steps||[]).forEach(x=>['revBy','appBy','chgBy'].forEach(f=>{if(x[f])x[f]=fx(x[f])}))});
+  add('events',d.events,o=>{o.owner=fx(o.owner||o.assignee);o.assignee=fx(o.assignee)});
+  add('invoices',d.invoices,o=>{o.owner=fx(o.owner);(o.shares||[]).forEach(x=>x.m=fx(x.m))});
+  save();return n;
+}
+window.__orbitaImport=d=>importBackup(d);
+
 /* ---------- Facturación ---------- */
 const EUR=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
 const eur=n=>EUR.format(+n||0);
@@ -797,7 +884,7 @@ function fInvoice(){
 const GSCOPE='openid email profile https://www.googleapis.com/auth/calendar.events';
 const G={tok:'',exp:0,client:null,cid:''};
 const ADMINS=['cdbermudezs@gmail.com'];
-const isAdmin=()=>ADMINS.includes((S.settings.gEmail||'').toLowerCase());
+const isAdmin=()=>CL.me?CL.me.role==='admin':ADMINS.includes((S.settings.gEmail||'').toLowerCase());
 const dev=()=>isAdmin()&&!!S.settings.dev;
 const G_DEFAULT='597807189643-4u4m1hi02ahi2msecj2mdegoankrh605.apps.googleusercontent.com';
 const gId=()=>(S.settings.gClientId||G_DEFAULT).trim();
@@ -859,6 +946,9 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;unlock();
   switch(a){
   case 'close':closeS();break;
+  case 'sbOut':if(b.dataset.sure){cloudSignOut()}else{b.dataset.sure=1;b.textContent='Pulsa otra vez para salir'}break;
+  case 'invite':{const i=$('#newMail'),e=(i.value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Escribe un correo válido.');break}const {error}=await CL.sb.from('allowed').upsert({email:e,role:'member'});if(error){toast('No se pudo invitar.');break}await pullAllowed();toast('Invitado: '+e+'. Recuerda añadirlo también como usuario de prueba en Google.');render()}break;
+  case 'uninvite':{if(b.dataset.sure){await CL.sb.from('allowed').delete().eq('email',v);await pullAllowed();render()}else{b.dataset.sure=1;b.textContent='?'}}break;
   case 'stStart':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);x.status='haciendo';syncTask(t);save();toast('«'+x.t+'» en marcha.')}break;
   case 'stOpen':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);DK='sub';D={...x,status:stS(x),_tid:t.id};drawS();$('#sheet').hidden=false;document.body.classList.add('lock')}break;
   case 'subRev':{const r=document.querySelector('#sb [data-f=status][value=revision]');if(r)r.checked=true;if(commit()){save();closeS()}}break;
@@ -914,7 +1004,7 @@ document.addEventListener('click',async e=>{
   case 'theme':S.settings.theme=v;save();break;
   case 'ayudaOn':S.settings.ayuda=true;save();break;
   case 'addMem':{const i=$('#newMem'),n=i.value.trim();if(n){S.members.push({id:uid(),name:n,color:COLORS[S.members.length%COLORS.length]});save()}}break;
-  case 'delMem':if(!dev())break;if(b.dataset.sure){S.members=S.members.filter(m=>m.id!==id);S.tasks.forEach(t=>{if(t.assignee===id)t.assignee=meId()});S.events.forEach(x=>{if(x.assignee===id)x.assignee=meId()});save()}else{b.dataset.sure=1;b.textContent='?';toast('Pulsa otra vez para quitar. Sus tareas pasarán a ti.')}break;
+  case 'delMem':if(!dev())break;if(b.dataset.sure){if(CL.on){const mm=mem(id);if(mm){await CL.sb.from('members').delete().eq('user_id',id);if(mm.email)await CL.sb.from('allowed').delete().eq('email',mm.email)}}S.members=S.members.filter(m=>m.id!==id);S.tasks.forEach(t=>{if(t.assignee===id)t.assignee=meId()});S.events.forEach(x=>{if(x.assignee===id)x.assignee=meId()});save()}else{b.dataset.sure=1;b.textContent='?';toast('Pulsa otra vez para quitar. Sus tareas pasarán a ti.')}break;
   case 'addProj':{const i=$('#newProj'),n=i.value.trim();if(n){S.projects.push({id:uid(),name:n});save()}}break;
   case 'delProj':if(!dev())break;if(b.dataset.sure){S.projects=S.projects.filter(p=>p.id!==id);S.tasks.forEach(t=>{if(t.projectId===id)t.projectId=''});if(UI.proj===id)UI.proj='';save()}else{b.dataset.sure=1;b.textContent='?';toast('Pulsa otra vez para borrar. Las tareas se quedan sin proyecto.')}break;
   case 'perm':try{await Notification.requestPermission()}catch(err){}permUI();if(Notification.permission==='granted')notify('Así sonarán tus avisos.');break;
@@ -930,16 +1020,16 @@ document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.calcm!==undefined){const c=UI.calc;if(i.checked)c.sel[i.dataset.calcm]=0;else delete c.sel[i.dataset.calcm];const ids=Object.keys(c.sel),p=eqP(ids.length);ids.forEach((k,j)=>c.sel[k]=p[j]);render();return}
   if(i.dataset.calc){UI.calc[i.dataset.calc]=i.value;$('#cresw').innerHTML=calcRes();return}
   if(i.dataset.set){S.settings[i.dataset.set]=i.type==='checkbox'?i.checked:i.value;if(i.dataset.set==='me'){UI.scope='todas'}save()}
-  else if(i.dataset.mem){const m=mem(i.dataset.mem),n=i.value.trim();if(m&&n){m.name=n;save()}}
+  else if(i.dataset.mem){const m=mem(i.dataset.mem),n=i.value.trim();if(m&&n){m.name=n;if(CL.on)CL.sb.from('members').update({name:n}).eq('user_id',m.id).then(({error})=>{if(error)toast('No se pudo cambiar el nombre.')});save()}}
   else if(i.dataset.proj){const p=proj(i.dataset.proj),n=i.value.trim();if(p&&n){p.name=n;save()}}
-  else if(i.id==='imp'&&i.files[0]&&dev()){i.files[0].text().then(t=>{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.tasks))throw 0;S=d;save();toast('Copia restaurada.')}).catch(()=>toast('Ese archivo no es una copia de Lumiret.'));i.value=''}
+  else if(i.id==='imp'&&i.files[0]&&dev()){i.files[0].text().then(t=>{const n=importBackup(JSON.parse(t));toast('Copia importada: '+n+' elementos.')}).catch(()=>toast('Ese archivo no es una copia de ÓRBITA.'));i.value=''}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){UI.q=t.value;$('#clist').innerHTML=cliList()}else if(t.dataset.calc){UI.calc[t.dataset.calc]=t.value;$('#cresw').innerHTML=calcRes()}else if(t.dataset.calcp!==undefined){UI.calc.sel[t.dataset.calcp]=t.value;$('#cresw').innerHTML=calcRes()}});
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.f2==='sub'){e.preventDefault();const t=byId('tasks',f.dataset.id),i=f.querySelector('input'),v=i.value.trim();if(t&&v){t.steps.push({id:uid(),t:v,done:false,status:'pendiente'});syncTask(t);save();const ni=document.querySelector(`form[data-id="${t.id}"] input`);ni&&ni.focus()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&D)closeS();if(e.key==='Enter'&&e.target.matches('div[data-a]')){e.preventDefault();e.target.click()}if(e.key==='Enter'&&e.target.id==='stepIn'){e.preventDefault();$('[data-a=dAdd]').click()}});
 $('#fab').onclick=()=>{unlock();if(UI.tab==='facturas')openS('invoice',newInv());else if(UI.tab==='clientes')openS('client',{...newCli(),status:UI.ctab==='captacion'?'visitar':'cliente'});else if(UI.tab==='calendario')openS('event',newEv({shared:UI.cal!=='individual'}));else openS('task',newTask({today:false,shared:UI.tab==='tareas'?UI.cal!=='individual':true,assignee:UI.tab==='tareas'&&UI.calMem?UI.calMem:meId()}))};
 
-route();render();checkT();checkAt();
+route();render();checkT();checkAt();cloudInit();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
