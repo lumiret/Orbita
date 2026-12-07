@@ -361,7 +361,7 @@ function seed(){
 }
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!S||!S.v||S.sample)S=seed();
-if(!S.gcal)S.gcal=[];if(!S.trash)S.trash=[];if(!S.invoices)S.invoices=[];S.clients.forEach(c=>{if(!c.scope)c.scope='equipo';if(!c.owner)c.owner=S.settings.me});S.invoices.forEach(i=>{if(!i.scope)i.scope='equipo';if(!i.owner)i.owner=S.settings.me});if(S.settings.bote===undefined)S.settings.bote=10;if(S.settings.gPush===undefined)S.settings.gPush=true;
+S.gcal=[];if(!S.trash)S.trash=[];if(!S.invoices)S.invoices=[];S.clients.forEach(c=>{if(!c.scope)c.scope='equipo';if(!c.owner)c.owner=S.settings.me});S.invoices.forEach(i=>{if(!i.scope)i.scope='equipo';if(!i.owner)i.owner=S.settings.me});if(S.settings.bote===undefined)S.settings.bote=10;if(S.settings.gPush===undefined)S.settings.gPush=true;
 if(S.v===6){S.v=7;const keep=new Set([S.settings.me]);S.members=S.members.filter(m=>keep.has(m.id));const m0=S.members[0];if(m0&&!S.settings.gEmail&&m0.name==='Carlos')m0.name='Tú'}
 if(S.v!==7){S.v=7;S.members.forEach(m=>{if(m.name==='Yo')m.name='Carlos'})}
 S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Vacaciones')e.title='Ocupado'}if(e.shared===undefined)e.shared=true;if(!e.owner)e.owner=e.assignee});
@@ -562,8 +562,8 @@ function vCal(){
   return `<div class="calh"><h1>${esc(cap(first.toLocaleDateString('es-ES',{month:'long'})))}<small>${y}</small></h1><button type="button" class="ib" data-a="mon" data-v="-1" aria-label="Mes anterior">‹</button><button type="button" class="b" data-a="day" data-v="${TODAY()}">Hoy</button><button type="button" class="ib" data-a="mon" data-v="1" aria-label="Mes siguiente">›</button></div>
   <div class="seg cseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${UI.cal===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}</div>
   ${UI.cal==='equipo'?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
-  <p class="gst">${S.settings.gEmail?(S.gerr?`<span class="late">Google: ${esc(S.gerr)}</span> <button type="button" class="lnk" data-a="gSync">Reintentar</button>`:S.gsync?`Google Calendar · actualizado ${esc(new Date(S.gsync).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))} · ${(S.gcal||[]).length} eventos <button type="button" class="lnk" data-a="gSync">Actualizar</button>`:'<button type="button" class="lnk" data-a="gSync">Cargar Google Calendar</button>'):'Google Calendar sin conectar · <a href="#ajustes">Entrar con Google</a>'}</p>
-  <p class="cnote">${UI.cal==='individual'?'Solo lo ves tú: es privado.':UI.cal==='equipo'?(UI.calMem?'Agenda de <b>'+esc((mem(UI.calMem)||{}).name||'')+'</b>, incluidos sus ratos ocupados (en rojo).':'Lo ve todo el equipo. Toca una persona para ver su agenda.'):Object.keys(ET).filter(k=>k!=='ocupado').map(k=>`<span class="lgd t-${k}">${ET[k]}</span>`).join('')+'<span class="lgd priv">Privado</span><span class="lgd tk">Tarea</span>'+(S.settings.gEmail?'<span class="lgd t-google">Google</span>':'')}</p>
+  <p class="gst">${S.settings.gEmail?(S.gerr?`<span class="late">Google: ${esc(S.gerr)}</span> <button type="button" class="lnk" data-a="gSync">Reintentar</button>`:S.gsync?`Tus citas de ÓRBITA en Google · sincronizado ${esc(new Date(S.gsync).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))} <button type="button" class="lnk" data-a="gSync">Actualizar</button>`:'<button type="button" class="lnk" data-a="gSync">Sincronizar con Google</button>'):'Google Calendar sin conectar · <a href="#ajustes">Entrar con Google</a>'}</p>
+  <p class="cnote">${UI.cal==='individual'?'Solo lo ves tú: es privado.':UI.cal==='equipo'?(UI.calMem?'Agenda de <b>'+esc((mem(UI.calMem)||{}).name||'')+'</b>, incluidos sus ratos ocupados (en rojo).':'Lo ve todo el equipo. Toca una persona para ver su agenda.'):Object.keys(ET).filter(k=>k!=='ocupado').map(k=>`<span class="lgd t-${k}">${ET[k]}</span>`).join('')+'<span class="lgd priv">Privado</span><span class="lgd tk">Tarea</span>'}</p>
   <div class="cg">${cells}</div>
   <h2 class="sh">${esc(cap(fmtD(UI.day)))}<span>${day.length} cosas</span></h2>${day.map(x=>!x.o?`<div class="row"><span class="time">${allD(x.e)?'<small style="font-size:12px">Todo el día</small>':esc(x.e.time)}</span><span class="rt"><b>Ocupado</b><small>Personal · ${esc((mem(x.e.assignee)||{}).name||'')}</small></span></div>`:x.g?gRow(x.o):x.ev?evRow(x.o):taskCard(x.o)).join('')||empty('Día libre. Pulsa + para añadir algo.')}`;
 }
@@ -794,7 +794,7 @@ function fInvoice(){
 }
 
 /* ---------- Google ---------- */
-const GSCOPE='openid email profile https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
+const GSCOPE='openid email profile https://www.googleapis.com/auth/calendar.events';
 const G={tok:'',exp:0,client:null,cid:''};
 const ADMINS=['cdbermudezs@gmail.com'];
 const isAdmin=()=>ADMINS.includes((S.settings.gEmail||'').toLowerCase());
@@ -823,17 +823,18 @@ async function gSignIn(){
 let gBusy=false;
 async function gSync(quiet){
   if(!S.settings.gEmail||gBusy)return;gBusy=true;
-  try{const a=new Date();a.setDate(1);a.setMonth(a.getMonth()-2);const z=new Date(a);z.setMonth(z.getMonth()+6);
-    const q='?singleEvents=true&orderBy=startTime&maxResults=500&timeMin='+encodeURIComponent(a.toISOString())+'&timeMax='+encodeURIComponent(z.toISOString());
-    let cals=[{id:'primary',backgroundColor:'#4285f4',summary:'Principal'}];
-    try{const cl=await gFetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=50');const L=(cl.items||[]).filter(c=>c.selected!==false&&!c.hidden&&!c.deleted);if(L.length)cals=L.slice(0,20)}catch(e){if(String(e.message)==='401')throw e}
-    const own=new Set(S.events.map(e=>e.gid).filter(Boolean)),out=[];let fails=0;
-    await Promise.all(cals.map(async c=>{try{const r=await gFetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(c.id)+'/events'+q);
-      (r.items||[]).filter(x=>x.status!=='cancelled'&&!own.has(x.id)&&x.start).forEach(x=>{
-        const sd=x.start.dateTime?new Date(x.start.dateTime):null,ed=x.end&&x.end.dateTime?new Date(x.end.dateTime):null,d0=sd?ymd(sd):x.start.date;
-        let d1=ed?ymd(ed):'';if(x.end&&x.end.date){const d=parseD(x.end.date);d.setDate(d.getDate()-1);d1=ymd(d)}
-        out.push({id:'g_'+x.id,title:x.summary||'(Sin título)',date:d0,dateEnd:d1&&d1>d0?d1:'',time:sd?pad(sd.getHours())+':'+pad(sd.getMinutes()):'',end:ed?pad(ed.getHours())+':'+pad(ed.getMinutes()):'',place:x.location||'',link:okU(x.htmlLink)?x.htmlLink:'',col:/^#[0-9a-f]{6}$/i.test(c.backgroundColor||'')?c.backgroundColor:'#4285f4',cal:c.summaryOverride||c.summary||''})})}catch(e){fails++}}));
-    S.gcal=out;S.gsync=Date.now();S.gerr='';save();if(!quiet)toast('Google Calendar actualizado: '+out.length+' eventos de '+cals.length+' calendario'+(cals.length===1?'':'s')+(fails?' ('+fails+' sin acceso)':'')+'.');
+  try{const a=new Date();a.setDate(1);a.setMonth(a.getMonth()-3);const z=new Date(a);z.setMonth(z.getMonth()+9);
+    const r=await gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&maxResults=500&privateExtendedProperty='+encodeURIComponent('orbita=1')+'&timeMin='+encodeURIComponent(a.toISOString())+'&timeMax='+encodeURIComponent(z.toISOString()));
+    let added=0,upd=0;
+    (r.items||[]).forEach(x=>{if(!x.start)return;let od={};try{od=JSON.parse(((x.extendedProperties||{}).private||{}).od||'{}')}catch(e){}
+      const sd=x.start.dateTime?new Date(x.start.dateTime):null,ed=x.end&&x.end.dateTime?new Date(x.end.dateTime):null,d0=sd?ymd(sd):x.start.date;
+      let d1=ed?ymd(ed):'';if(x.end&&x.end.date){const d=parseD(x.end.date);d.setDate(d.getDate()-1);d1=ymd(d)}
+      const ex=S.events.find(e=>e.gid===x.id||(od.id&&e.id===od.id));
+      if(x.status==='cancelled'){if(ex){S.events=S.events.filter(e=>e!==ex);upd++}return}
+      const f={gid:x.id,title:(x.summary||'').replace(/^🎥\s*/,'')||od.title||'(Sin título)',date:d0,dateEnd:d1&&d1>d0?d1:'',time:sd?pad(sd.getHours())+':'+pad(sd.getMinutes()):'',end:ed?pad(ed.getHours())+':'+pad(ed.getMinutes()):'',allDay:!sd,place:x.location||od.place||''};
+      if(ex){Object.assign(ex,f);upd++}
+      else{S.events.push({id:od.id||uid(),type:od.type||'visita',shared:od.shared!==false,owner:od.owner||meId(),assignee:meId(),clientId:od.clientId||'',reason:od.reason||'',busyTeam:!!od.busyTeam,notes:od.notes||'',...f});added++}});
+    S.gcal=[];S.gsync=Date.now();S.gerr='';save();if(!quiet)toast('Sincronizado con Google'+(added?': '+added+' cita'+(added===1?'':'s')+' nueva'+(added===1?'':'s'):'')+'.');
   }catch(e){S.gerr=gErr(e);save();toast(S.gerr)}finally{gBusy=false}
 }
 async function gPush(e){
@@ -842,7 +843,8 @@ async function gPush(e){
   const nx=d=>{const x=parseD(d);x.setDate(x.getDate()+1);return ymd(x)};
   const body={summary:'🎥 '+e.title.replace(/^🎥\s*/,''),location:e.place||'',description:(e.notes?e.notes+'\n':'')+'Creado desde ÓRBITA',
     start:allD(e)?{date:e.date}:{dateTime:e.date+'T'+e.time+':00',timeZone:tz},
-    end:allD(e)?{date:nx(last)}:{dateTime:last+'T'+endS(e)+':00',timeZone:tz}};
+    end:allD(e)?{date:nx(last)}:{dateTime:last+'T'+endS(e)+':00',timeZone:tz},
+    extendedProperties:{private:{orbita:'1',od:JSON.stringify({id:e.id,title:e.title,type:e.type,shared:e.shared!==false,owner:e.owner||meId(),clientId:e.clientId||'',place:e.place||'',reason:e.reason||'',busyTeam:!!e.busyTeam,allDay:!!e.allDay,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',notes:(e.notes||'').slice(0,300)})}}};
   try{const base='https://www.googleapis.com/calendar/v3/calendars/primary/events';
     const r=e.gid?await gFetch(base+'/'+encodeURIComponent(e.gid),{method:'PATCH',body:JSON.stringify(body)}):await gFetch(base,{method:'POST',body:JSON.stringify(body)});
     if(r&&r.id&&!e.gid){const x=S.events.find(y=>y.id===e.id);if(x){x.gid=r.id;save()}}
