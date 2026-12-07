@@ -208,6 +208,9 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 #gate{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 80% 0%,#24425a,#152632 55%,#0d1a24);color:#fff;display:grid;place-items:center;padding:24px}
 #gate[hidden]{display:none}.gin{max-width:340px;text-align:center}.gin img{width:110px;animation:float 6s ease-in-out infinite}.gin h1{font-size:40px;letter-spacing:.08em;margin-top:8px}
 .gsub{color:var(--sky);font-weight:700;margin:0 0 18px}.gin p{color:#c9dbe8}#gbtn{display:flex;justify-content:center;margin:18px 0 8px;min-height:44px}.gsm{font-size:13px}
+.cpic{display:inline-block;border-radius:50%;overflow:hidden;flex:none;background:var(--sf2)}.cpic img{width:100%;height:100%;object-fit:cover;display:block}
+.cpic.sm{width:40px;height:40px}.cpic.xs{width:18px;height:18px;vertical-align:-4px;margin-right:6px}.cpic.in{width:100%;height:100%;border-radius:14px}.cpic.lg{width:72px;height:72px}
+.clav .cpic.in{border-radius:14px}.cphoto{display:flex;align-items:center;gap:14px;margin-bottom:14px}.clav.big{width:72px;height:72px;font-size:22px;border-radius:50%}
 .hello{padding:8px 0 4px}.hello .hi{margin:0;color:var(--mut);font-weight:600}.hello h1{font-size:clamp(26px,7vw,34px);margin-top:2px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;overflow:hidden;position:relative}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#99d3f033,transparent 70%)}
@@ -398,7 +401,12 @@ function taskCard(t){
 function evRow(e){const c=cli(e.clientId);return `<button type="button" class="row" data-a="editEvent" data-id="${esc(e.id)}"><span class="time">${allD(e)?'<small style="font-size:12px">Todo el día</small>':esc(e.time)}${e.end?`<small style="display:block;font-size:12px;color:var(--mut)">${esc(e.end)}</small>`:''}</span><span class="rt"><b>${esc(e.title)}</b><small>${esc(ET[e.type]||'')}${e.type==='ocupado'&&RS[e.reason]?' · '+RS[e.reason]:''} · ${esc(fmtD(e.date))}${e.dateEnd&&e.dateEnd>e.date?' → '+esc(fmtD(e.dateEnd)):''}${c?' · '+esc(c.name):''}${e.place?' · '+esc(e.place):''}</small></span>${av(e.assignee)}</button>`}
 const cVis=()=>S.clients.filter(c=>c.scope!=='solo'||c.owner===meId());
 const cSc=L=>UI.cscope==='equipo'?L.filter(c=>c.scope!=='solo'):UI.cscope==='individual'?L.filter(c=>c.scope==='solo'):L;
-function cliRow(c){return `<button type="button" class="row ${c.scope==='solo'?'solo':''}" data-a="editClient" data-id="${esc(c.id)}"><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.next?' · seguimiento '+esc(fmtD(c.next)):''}</small></span><span class="pill s-${esc(c.status)}">${esc(CS[c.status]||'')}</span></button>`}
+const workLeft=t=>(t.steps||[]).length?t.steps.filter(x=>!['hecho','revision','aprobada'].includes(stS(x))).length:(t.status==='hecho'||isRev(t.status)?0:1);
+const cliPic=(c,cls)=>c&&c.photo&&(okU(c.photo)||/^data:image\/(webp|jpeg|png);base64,/.test(c.photo))?`<span class="cpic ${cls||''}"><img src="${esc(c.photo)}" alt="" referrerpolicy="no-referrer"></span>`:'';
+async function shrinkImg(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+  const S2=128,cv=document.createElement('canvas');cv.width=cv.height=S2;const ctx=cv.getContext('2d');const m=Math.min(img.width,img.height);
+  ctx.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S2,S2);let u=cv.toDataURL('image/webp',.72);if(!u.startsWith('data:image/webp'))u=cv.toDataURL('image/jpeg',.75);URL.revokeObjectURL(img.src);return u}
+function cliRow(c){return `<button type="button" class="row ${c.scope==='solo'?'solo':''}" data-a="editClient" data-id="${esc(c.id)}">${cliPic(c,'sm')}<span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.next?' · seguimiento '+esc(fmtD(c.next)):''}</small></span><span class="pill s-${esc(c.status)}">${esc(CS[c.status]||'')}</span></button>`}
 const focusT=()=>S.tasks.find(t=>t.today&&t.status!=='hecho'&&t.assignee===meId())||S.tasks.find(t=>t.assignee===meId()&&t.status!=='hecho'&&t.due&&t.due<=TODAY());
 function mmss(ms){ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return pad(Math.floor(s/60))+':'+pad(s%60)}
 function nowBlock(){
@@ -447,7 +455,7 @@ function moti(m,mine){
   const t=TODAY(),seed=[...t].reduce((a,c)=>a+c.charCodeAt(0),0),pick=a=>a[seed%a.length];
   const off=S.events.find(e=>e.type==='ocupado'&&e.assignee===m.id&&inDay(e,t)&&allD(e));
   const red=mine.filter(x=>ageC(x)==='a3').length,doing=mine.filter(x=>x.status==='haciendo'),n=mine.length;
-  const parts=mine.reduce((a,x)=>a+((x.steps||[]).length?x.steps.filter(y=>stS(y)!=='hecho').length:1),0);
+  const parts=mine.reduce((a,x)=>a+workLeft(x),0);
   const evs=S.events.filter(e=>e.assignee===m.id&&inDay(e,t)&&e.type!=='ocupado').length;
   const cs=parts+' cosa'+(parts===1?'':'s');
   if(off&&off.reason==='vacaciones')return {h:'De vacaciones',s:pick(['¡A desconectar!','¡Recarga pilas!','¡Disfruta, astronauta!'])};
@@ -460,13 +468,13 @@ function moti(m,mine){
 }
 function vInicio(){
   const m=me(),t=TODAY();
-  const mine=vis().filter(x=>x.assignee===m.id&&x.status!=='hecho').sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
+  const mine=vis().filter(x=>x.assignee===m.id&&workLeft(x)>0).sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
   const top=mine;
   const team=S.members.map(x=>({m:x,d:doing(x)}));
   return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(m.name)}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p><span class="splash" aria-hidden="true">${esc(mo.s)}</span>`})()}</section>
   ${(()=>{const rv=[];vis().forEach(t=>{const ok=x=>!t.shared||x.revBy!==meId(),st=t.steps||[];if(st.length)st.forEach(x=>{if(stS(x)==='revision'&&ok(x))rv.push({t,x})});else if(t.status==='revision'&&ok(t))rv.push({t,x:t})});return rv.length?`<section class="box revbox"><div class="bh"><h2>Para revisar</h2><a href="#tareas" data-a="trev">${rv.length} · Revisar</a></div>${rv.map(({t,x})=>`<a class="mt" href="#tareas"><span class="mdot rv"></span><span class="mtt"><b class="mcl">${esc(cli(t.clientId)?cli(t.clientId).name:proj(t.projectId)?proj(t.projectId).name:'Sin cliente')}</b> – ${esc(x===t?t.title:x.t)}</span><span class="md">${esc((mem(x.revBy)||{}).name||'')}</span></a>`).join('')}</section>`:''})()}
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
-  ${top.map(x=>{const late=x.due&&x.due<t;return `<a class="mt" href="#tareas"><span class="mdot ${ageC(x)||(late?'lt':'')}"></span><span class="mtt"><b class="mcl">${esc(cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente')}</b> – ${esc(x.title)}${(x.steps||[]).length?` <small class="mpart">${x.steps.filter(y=>stS(y)!=='hecho').length} partes</small>`:''}</span><span class="md ${late?'late':''}">${x.status==='haciendo'?'<b class="enl">En ello</b>':esc(x.due?fmtD(x.due):'')}</span></a>`}).join('')||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
+  ${top.map(x=>{const late=x.due&&x.due<t;return `<a class="mt" href="#tareas"><span class="mdot ${ageC(x)||(late?'lt':'')}"></span><span class="mtt"><b class="mcl">${esc(cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente')}</b> – ${esc(x.title)}${(x.steps||[]).length?` <small class="mpart">${workLeft(x)} parte${workLeft(x)===1?'':'s'}</small>`:''}</span><span class="md ${late?'late':''}">${x.status==='haciendo'?'<b class="enl">En ello</b>':esc(x.due?fmtD(x.due):'')}</span></a>`}).join('')||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
   <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>${S.members.length<2?'<p class="emp" style="font-size:14px">Añade a tu equipo en <a href="#ajustes">Ajustes</a>.</p>':''}
   ${team.map(({m:x,d})=>`<button type="button" class="tm" ${d.id?`data-a="${d.k==='ev'?'editEvent':'editTask'}" data-id="${esc(d.id)}"`:''}><span class="avw" style="--dc:${DC[d.st]}">${avH(x,"lg")}</span><span class="rt"><b class="tn">${esc(x.name)}</b><span class="tx">${esc(d.txt)}${d.sub?' · '+esc(d.sub):''}</span></span><span class="stp2 ${stc(d.st)}">${STL[d.st]}</span></button>`).join('')}</section>
   ${S.sample?'<p class="emp" style="font-size:13px;text-align:center">Datos de ejemplo: puedes borrarlos en Ajustes.</p>':''}`;
@@ -483,7 +491,7 @@ function jobCard(t,mode){
   const rows=st.filter(x=>mode==='done'||(mode==='rev'?isRev(stS(x)):stS(x)===(mode==='doing'?'haciendo':'pendiente')));
   const revUI=(x,sid)=>{const s2=x.status||stS(x),by=mem(x.revBy),ap=mem(x.appBy);if(s2==='revision')return `<div class="revb"><small>Enviado por ${esc(by?by.name:'—')}</small>${t.shared&&x.revBy===meId()?'<small class="rw">Esperando a que lo revise otra persona</small>':`<span class="rbtns"><button type="button" class="b sm pri" data-a="approve" data-id="${esc(t.id)}" data-s="${sid}">${t.shared?'Aprobar':'Aprobar y terminar'}</button><button type="button" class="b sm" data-a="changes" data-id="${esc(t.id)}" data-s="${sid}">Pedir cambios</button></span>`}</div>`;if(s2==='aprobada')return `<div class="revb ok"><small>Aprobado por ${esc(ap?ap.name:'—')}</small><button type="button" class="b sm pri" data-a="finish" data-id="${esc(t.id)}" data-s="${sid}">Listo del todo ✓</button></div>`;return ''};
   return `<article class="job ${mode!=='done'?ageC(t):''} ${t.shared?'':'priv'} ${mode==='done'?'done':''}">
-  <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>${t.start&&mode!=='done'?`<span class="age ${ageC(t)}">${esc(ageL(t))}</span>`:''}
+  <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${cliPic(c,'xs')}${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>${t.start&&mode!=='done'?`<span class="age ${ageC(t)}">${esc(ageL(t))}</span>`:''}
   <span class="meta">${t.due?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(fmtD(t.due))}</span>`:''}${st.length?`<span>${dn}/${st.length} hechas</span>`:''}<span>${t.shared?'Equipo':'Individual'}</span></span></button>
   <div class="jav">${av(t.assignee)}</div>
   ${st.length?`<div class="prog"><i style="width:${pc}%"></i></div>`:''}
@@ -531,7 +539,7 @@ const MEGA=[['megaAll','Todo'],['megaBranding','Branding'],['megaBrutos','Brutos
 const FOLD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 function ourCard(c){
   const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho');
-  return `<article class="cl ${c.scope==='solo'?'solo':''}"><button type="button" class="clh" data-a="editClient" data-id="${esc(c.id)}"><span class="clav">${esc(ini(c.name))}</span><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.contact?' · '+esc(c.contact):''}</small></span></button>
+  return `<article class="cl ${c.scope==='solo'?'solo':''}"><button type="button" class="clh" data-a="editClient" data-id="${esc(c.id)}"><span class="clav">${c.photo?cliPic(c,"in"):esc(ini(c.name))}</span><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.contact?' · '+esc(c.contact):''}</small></span></button>
   <div class="mega">${MEGA.map(([k,l])=>okU(c[k])?`<a class="mg ${k==='megaAll'?'all':''}" href="${esc(c[k])}" target="_blank" rel="noopener">${FOLD}<span>${l}</span></a>`:`<button type="button" class="mg off" data-a="editClient" data-id="${esc(c.id)}">${FOLD}<span>${l}</span><i>+</i></button>`).join('')}</div>
   ${jobs.length?`<a class="cljobs" href="#tareas">${jobs.length} trabajo${jobs.length>1?'s':''} en marcha: ${jobs.map(t=>esc(t.title)).join(', ')}</a>`:''}
   ${(()=>{const iv=invVis().filter(i=>i.clientId===c.id);return iv.length?`<button type="button" class="cljobs" data-a="fcliGo" data-id="${esc(c.id)}">${iv.length} factura${iv.length>1?'s':''} · ${eur(iv.reduce((a,i)=>a+(+i.base||0),0))} · ${iv.filter(i=>i.status!=='cobrada').length} pendiente${iv.filter(i=>i.status!=='cobrada').length===1?'':'s'}</button>`:''})()}</article>`;
@@ -644,6 +652,7 @@ function fClient(){
   const tk=S.tasks.filter(t=>t.clientId===D.id);
   return `<h2>${D._new?'Nuevo cliente':esc(D.name)}</h2>
   <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="csc" data-f="scope" value="equipo" ${D.scope!=='solo'?'checked':''}><span>Equipo · Lumiret</span></label><label><input type="radio" name="csc" data-f="scope" value="solo" ${D.scope==='solo'?'checked':''}><span>Individual · solo tú</span></label></div>
+  <div class="cphoto">${D.photo?cliPic(D,'lg'):`<span class="clav big">${esc(ini(D.name||'?'))}</span>`}<div><label class="b fileb" style="margin:0">${D.photo?'Cambiar foto':'Añadir foto'}<input type="file" id="cliPhoto" accept="image/*" hidden></label>${D.photo?'<button type="button" class="b" data-a="cliPhotoX" style="margin-left:6px">Quitar</button>':''}<small class="emp" style="display:block;font-size:12px;margin-top:4px">Se reduce sola a una miniatura de pocos KB.</small></div></div>
   ${fl('Nombre del negocio',inp('name',D.name,'text','Ej. Bar La Playa'))}
   <div class="g2">${fl('Tipo',inp('type',D.type,'text','Bar, cafetería…'))}${fl('Zona',inp('zone',D.zone,'text','Centro, Somió…'))}</div>
   ${fl('Estado',`<select class="sel2" data-f="status">${opts(Object.entries(CS),D.status)}</select>`)}
@@ -946,6 +955,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;unlock();
   switch(a){
   case 'close':closeS();break;
+  case 'cliPhotoX':collect();D.photo='';drawS();break;
   case 'sbOut':if(b.dataset.sure){cloudSignOut()}else{b.dataset.sure=1;b.textContent='Pulsa otra vez para salir'}break;
   case 'invite':{const i=$('#newMail'),e=(i.value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Escribe un correo válido.');break}const {error}=await CL.sb.from('allowed').upsert({email:e,role:'member'});if(error){toast('No se pudo invitar.');break}await pullAllowed();toast('Invitado: '+e+'. Recuerda añadirlo también como usuario de prueba en Google.');render()}break;
   case 'uninvite':{if(b.dataset.sure){await CL.sb.from('allowed').delete().eq('email',v);await pullAllowed();render()}else{b.dataset.sure=1;b.textContent='?'}}break;
@@ -1016,6 +1026,7 @@ document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.rd&&D){collect();if(DK==='invoice'&&i.dataset.f==='scope'&&D.scope!=='solo'&&+D.bote===0)D.bote=String(S.settings.bote);if(DK==='invoice'&&i.dataset.f==='clientId'&&!D._touched){const w=workedOn(D.clientId),p=eqP(w.length);D.shares=w.map((m,k)=>({m,pct:p[k]}))}drawS();return}
   if(D&&i.dataset.sh!==undefined){collect();D._touched=true;const p=eqP(D.shares.length);D.shares.forEach((x,k)=>x.pct=p[k]);drawS();return}
   if(D&&i.dataset.shp!==undefined){collect();D._touched=true;drawS();return}
+  if(D&&i.id==='cliPhoto'&&i.files[0]){collect();shrinkImg(i.files[0]).then(u=>{D.photo=u;drawS();toast('Foto lista ('+Math.round(u.length*3/4/1024)+' KB).')}).catch(()=>toast('No se pudo leer la imagen.'));return}
   if(D&&i.id==='invFile'&&i.files[0]){const f=i.files[0];if(f.size>20e6){toast('El archivo pesa más de 20 MB.');return}const fid=uid();collect();fPut(fid,f).then(()=>{D.fileId=fid;D.fileName=f.name;drawS()}).catch(()=>toast('No se pudo guardar el archivo.'));return}
   if(i.dataset.calcm!==undefined){const c=UI.calc;if(i.checked)c.sel[i.dataset.calcm]=0;else delete c.sel[i.dataset.calcm];const ids=Object.keys(c.sel),p=eqP(ids.length);ids.forEach((k,j)=>c.sel[k]=p[j]);render();return}
   if(i.dataset.calc){UI.calc[i.dataset.calc]=i.value;$('#cresw').innerHTML=calcRes();return}
