@@ -190,6 +190,10 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .subs .enl{font-size:12px;background:#99d3f033;padding:3px 8px;border-radius:9px}
 .stpf{display:grid;grid-template-columns:120px minmax(0,1fr) 40px;gap:8px;align-items:center;margin-bottom:6px}.ss{min-height:40px!important;font-size:14px!important;padding:0 6px!important}
 .gs{max-width:88%;line-height:1.35}
+.greet{padding-bottom:48px}
+.splash{position:absolute;z-index:2;right:16px;bottom:14px;max-width:62%;text-align:center;color:#ffff55;font-weight:800;font-size:15px;text-shadow:2px 2px 0 #3f3f15;transform:rotate(-8deg);animation:splash .55s ease-in-out infinite alternate;white-space:nowrap}
+@keyframes splash{from{transform:rotate(-8deg) scale(.94)}to{transform:rotate(-8deg) scale(1.08)}}
+.mcl{font-weight:800}
 .mpart{font-size:12px;color:var(--mut);font-weight:600}
 .hello{padding:8px 0 4px}.hello .hi{margin:0;color:var(--mut);font-weight:600}.hello h1{font-size:clamp(26px,7vw,34px);margin-top:2px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;overflow:hidden;position:relative}
@@ -428,22 +432,23 @@ function moti(m,mine){
   const red=mine.filter(x=>ageC(x)==='a3').length,doing=mine.filter(x=>x.status==='haciendo'),n=mine.length;
   const parts=mine.reduce((a,x)=>a+((x.steps||[]).length?x.steps.filter(y=>stS(y)!=='hecho').length:1),0);
   const evs=S.events.filter(e=>e.assignee===m.id&&inDay(e,t)&&e.type!=='ocupado').length;
-  if(off&&off.reason==='vacaciones')return pick(['Estás de vacaciones: desconecta, que aquí todo sigue en órbita.','Vacaciones: hoy toca descansar y recargar pilas.']);
-  if(off)return pick(['Hoy tienes el día ocupado. Lo de aquí puede esperar.','Día ocupado fuera: cuando vuelvas, todo seguirá aquí.']);
-  if(!n&&!evs)return pick(['Nada pendiente hoy. ¡Disfruta de tu día libre!','Día despejado: aprovecha para descansar o adelantar ideas.','Sin tareas a la vista. Hoy el día es tuyo.']);
-  if(parts>=8||red>=2)return pick([`Tienes ${parts} cosas por sacar. Poco a poco se saca todo: empieza por la que lleva más días.`,`Día cargado, pero paso a paso se llega. Primero lo que está en rojo.`,`Mucho trabajo hoy (${parts} cosas). Una a una, sin agobios: se puede con todo.`]);
-  if(doing.length)return pick([`Vas bien con «${doing[0].title}». Termínalo y a por lo siguiente.`,`Ya estás en marcha con «${doing[0].title}». ¡Sigue así!`]);
-  if(parts>=4)return pick([`Tienes ${parts} cosas. Buen ritmo y se sacan todas.`,`${parts} cosas para estos días: empieza por una pequeña y coge carrerilla.`]);
-  return pick([`Día tranquilo: ${parts} cosa${parts===1?'':'s'} pendiente${parts===1?'':'s'}. Una a una y listo.`,`Poquito hoy: ${parts} cosa${parts===1?'':'s'}. Te va a sobrar tiempo.`,`Hoy es un buen día para dejarlo todo listo.`]);
+  const cs=parts+' cosa'+(parts===1?'':'s');
+  if(off&&off.reason==='vacaciones')return {h:'De vacaciones',s:pick(['¡A desconectar!','¡Recarga pilas!','¡Disfruta, astronauta!'])};
+  if(off)return {h:'Hoy tienes el día ocupado',s:pick(['¡Esto espera!','¡Mañana más!'])};
+  if(!n&&!evs)return {h:'Día libre',s:pick(['¡Disfruta tu día libre!','¡Hoy el día es tuyo!','¡A descansar!'])};
+  if(parts>=8||red>=2)return {h:'Mucho trabajo hoy · '+cs,s:pick(['¡Poco a poco se saca todo!','¡Primero lo rojo!','¡Paso a paso!','¡Tú puedes!'])};
+  if(doing.length)return {h:'En marcha · '+cs,s:pick(['¡Sigue así!','¡Vas genial!','¡Ya queda menos!'])};
+  if(parts>=4)return {h:'Buen ritmo hoy · '+cs,s:pick(['¡Coge carrerilla!','¡Una a una!','¡A por ello!'])};
+  return {h:'Día tranquilo · '+cs,s:pick(['¡Hoy vuela!','¡Pan comido!','¡Te sobra tiempo!'])};
 }
 function vInicio(){
   const m=me(),t=TODAY();
   const mine=vis().filter(x=>x.assignee===m.id&&x.status!=='hecho').sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
   const top=mine;
   const team=S.members.map(x=>({m:x,d:doing(x)}));
-  return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(m.name)}</h1><p class="gs">${esc(moti(m,mine))}</p></section>
+  return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(m.name)}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p><span class="splash" aria-hidden="true">${esc(mo.s)}</span>`})()}</section>
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
-  ${top.map(x=>{const late=x.due&&x.due<t;return `<a class="mt" href="#tareas"><span class="mdot ${ageC(x)||(late?'lt':'')}"></span><span class="mtt">${esc(x.shared&&cli(x.clientId)?cli(x.clientId).name+' · ':'')}${esc(x.title)}${(x.steps||[]).length?` <small class="mpart">${x.steps.filter(y=>stS(y)!=='hecho').length} partes</small>`:''}</span><span class="md ${late?'late':''}">${x.status==='haciendo'?'<b class="enl">En ello</b>':esc(x.due?fmtD(x.due):'')}</span></a>`}).join('')||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
+  ${top.map(x=>{const late=x.due&&x.due<t;return `<a class="mt" href="#tareas"><span class="mdot ${ageC(x)||(late?'lt':'')}"></span><span class="mtt"><b class="mcl">${esc(cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente')}</b> – ${esc(x.title)}${(x.steps||[]).length?` <small class="mpart">${x.steps.filter(y=>stS(y)!=='hecho').length} partes</small>`:''}</span><span class="md ${late?'late':''}">${x.status==='haciendo'?'<b class="enl">En ello</b>':esc(x.due?fmtD(x.due):'')}</span></a>`}).join('')||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
   <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>${S.members.length<2?'<p class="emp" style="font-size:14px">Añade a tu equipo en <a href="#ajustes">Ajustes</a>.</p>':''}
   ${team.map(({m:x,d})=>`<button type="button" class="tm" ${d.id?`data-a="${d.k==='ev'?'editEvent':'editTask'}" data-id="${esc(d.id)}"`:''}><span class="avw" style="--dc:${DC[d.st]}">${avH(x,"lg")}</span><span class="rt"><b class="tn">${esc(x.name)}</b><span class="tx">${esc(d.txt)}${d.sub?' · '+esc(d.sub):''}</span></span><span class="stp2 ${stc(d.st)}">${STL[d.st]}</span></button>`).join('')}</section>
   ${S.sample?'<p class="emp" style="font-size:13px;text-align:center">Datos de ejemplo: puedes borrarlos en Ajustes.</p>':''}`;
