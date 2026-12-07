@@ -202,6 +202,7 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .sdo.rv{color:#8f7ae6}.mdot.rv{background:#8f7ae6}
 .chg{grid-column:1/-1;font-size:12px;color:var(--ambk);margin:0 0 6px}
 .revbox{border-color:#8f7ae688}
+.tseg button{padding:0 6px;font-size:13px}.cdot.rv{background:#8f7ae6}.tseg .cnum{background:#8f7ae6;color:#fff}
 .hello{padding:8px 0 4px}.hello .hi{margin:0;color:var(--mut);font-weight:600}.hello h1{font-size:clamp(26px,7vw,34px);margin-top:2px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;overflow:hidden;position:relative}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#99d3f033,transparent 70%)}
@@ -362,10 +363,10 @@ if(!S.gcal)S.gcal=[];if(!S.trash)S.trash=[];if(!S.invoices)S.invoices=[];S.clien
 if(S.v===6){S.v=7;const keep=new Set([S.settings.me]);S.members=S.members.filter(m=>keep.has(m.id));const m0=S.members[0];if(m0&&!S.settings.gEmail&&m0.name==='Carlos')m0.name='Tú'}
 if(S.v!==7){S.v=7;S.members.forEach(m=>{if(m.name==='Yo')m.name='Carlos'})}
 S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Vacaciones')e.title='Ocupado'}if(e.shared===undefined)e.shared=true;if(!e.owner)e.owner=e.assignee});
-const UI={cscope:'todo',fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
+const UI={trev:false,cscope:'todo',fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
 let ac=null,T=null;try{T=JSON.parse(localStorage.getItem('lumiret-timer')||'null')}catch(e){}
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+function save(){S.tasks.forEach(t=>{if(t.status==='hecho'){if(!t.doneAt)t.doneAt=Date.now()}else delete t.doneAt;(t.steps||[]).forEach(x=>{if(stS(x)==='hecho'){if(!x.doneAt)x.doneAt=Date.now()}else delete x.doneAt})});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
 const meId=()=>S.settings.me;
 const me=()=>S.members.find(m=>m.id===meId())||S.members[0];
 const mem=id=>S.members.find(m=>m.id===id);
@@ -457,7 +458,7 @@ function vInicio(){
   const top=mine;
   const team=S.members.map(x=>({m:x,d:doing(x)}));
   return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(m.name)}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p><span class="splash" aria-hidden="true">${esc(mo.s)}</span>`})()}</section>
-  ${(()=>{const rv=[];vis().filter(t=>t.shared).forEach(t=>{const st=t.steps||[];if(st.length)st.forEach(x=>{if(stS(x)==='revision'&&x.revBy!==meId())rv.push({t,x})});else if(t.status==='revision'&&t.revBy!==meId())rv.push({t,x:t})});return rv.length?`<section class="box revbox"><div class="bh"><h2>Para revisar</h2><a href="#tareas">${rv.length} · Revisar</a></div>${rv.map(({t,x})=>`<a class="mt" href="#tareas"><span class="mdot rv"></span><span class="mtt"><b class="mcl">${esc(cli(t.clientId)?cli(t.clientId).name:proj(t.projectId)?proj(t.projectId).name:'Sin cliente')}</b> – ${esc(x===t?t.title:x.t)}</span><span class="md">${esc((mem(x.revBy)||{}).name||'')}</span></a>`).join('')}</section>`:''})()}
+  ${(()=>{const rv=[];vis().filter(t=>t.shared).forEach(t=>{const st=t.steps||[];if(st.length)st.forEach(x=>{if(stS(x)==='revision'&&x.revBy!==meId())rv.push({t,x})});else if(t.status==='revision'&&t.revBy!==meId())rv.push({t,x:t})});return rv.length?`<section class="box revbox"><div class="bh"><h2>Para revisar</h2><a href="#tareas" data-a="trev">${rv.length} · Revisar</a></div>${rv.map(({t,x})=>`<a class="mt" href="#tareas"><span class="mdot rv"></span><span class="mtt"><b class="mcl">${esc(cli(t.clientId)?cli(t.clientId).name:proj(t.projectId)?proj(t.projectId).name:'Sin cliente')}</b> – ${esc(x===t?t.title:x.t)}</span><span class="md">${esc((mem(x.revBy)||{}).name||'')}</span></a>`).join('')}</section>`:''})()}
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${top.map(x=>{const late=x.due&&x.due<t;return `<a class="mt" href="#tareas"><span class="mdot ${ageC(x)||(late?'lt':'')}"></span><span class="mtt"><b class="mcl">${esc(cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente')}</b> – ${esc(x.title)}${(x.steps||[]).length?` <small class="mpart">${x.steps.filter(y=>stS(y)!=='hecho').length} partes</small>`:''}</span><span class="md ${late?'late':''}">${x.status==='haciendo'?'<b class="enl">En ello</b>':esc(x.due?fmtD(x.due):'')}</span></a>`}).join('')||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
   <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>${S.members.length<2?'<p class="emp" style="font-size:14px">Añade a tu equipo en <a href="#ajustes">Ajustes</a>.</p>':''}
@@ -486,6 +487,14 @@ function jobCard(t,mode){
   ${mode==='doing'&&st.length?'<p class="enello" style="margin:6px 0 0">Para terminar una parte, tócala y márcala como hecha.</p>':''}
   ${!st.length&&mode!=='done'&&mode!=='rev'?`<div class="jf"><button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}" ${t.status==='haciendo'?'aria-pressed="true"':''}>${t.status==='pendiente'?'Empezar →':'En ello ✓'}</button>${t.status==='haciendo'?'<span class="enello">Para terminarla, entra en la tarea</span>':''}</div>`:''}</article>`;
 }
+function revView(revs,rdone){
+  const mineW=revs.filter(t=>((t.steps||[]).length?t.steps.some(x=>isRev(stS(x))&&x.revBy===meId()):t.revBy===meId()));
+  const toMe=revs.filter(t=>!mineW.includes(t));
+  return `<p class="cnote">Aquí llega lo que se termina en el equipo. Otra persona lo aprueba y quien lo hizo lo da por listo.</p>
+  <h2 class="sh">Para que revises<span>${toMe.length}</span></h2>${toMe.map(t=>jobCard(t,'rev')).join('')||empty('Nada que revisar ahora.')}
+  <h2 class="sh">Tus envíos<span>${mineW.length}</span></h2>${mineW.map(t=>jobCard(t,'rev')).join('')||empty('No tienes nada esperando revisión.')}
+  <h2 class="sh">Terminado esta semana<span>${rdone.length}</span></h2>${rdone.map(t=>{const c=cli(t.clientId),parts=(t.steps||[]).filter(x=>stS(x)==='hecho');return `<a class="row" href="#tareas" style="pointer-events:none"><span class="sdn">✓</span><span class="rt"><b>${esc(c?c.name:'Sin cliente')} – ${esc(t.title)}</b><small>${parts.length?esc(parts.map(x=>x.t).join(', ')):'Terminada'}${t.status==='hecho'?' · completa':''}</small></span></a>`}).join('')||empty('Aún no se ha terminado nada esta semana.')}`;
+}
 function vTareas(){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'';
   let ts=vis();
@@ -495,15 +504,15 @@ function vTareas(){
   const mine=t=>!t.shared?0:t.assignee===meId()?1:2;
   ts.sort((a,b)=>mine(a)-mine(b)||prio(a,b));
   const has=(t,s2)=>{const m2=x=>s2==='revision'?isRev(x):x===s2;return (t.steps||[]).length?t.steps.some(x=>m2(stS(x))):m2(t.status)};
-  const revs=ts.filter(t=>t.status!=='hecho'&&has(t,'revision')),pend=ts.filter(t=>t.status!=='hecho'&&has(t,'pendiente')),doing=ts.filter(t=>t.status!=='hecho'&&has(t,'haciendo')),dn=ts.filter(t=>t.status==='hecho');
+  const allV=vis().filter(t=>t.shared),revs=allV.filter(t=>t.status!=='hecho'&&has(t,'revision')),nRev=revs.reduce((a,t)=>a+((t.steps||[]).length?t.steps.filter(x=>stS(x)==='revision'&&x.revBy!==meId()).length:(t.status==='revision'&&t.revBy!==meId()?1:0)),0),wk=Date.now()-7*864e5,rdone=allV.filter(t=>(t.doneAt&&t.doneAt>wk)||(t.steps||[]).some(x=>x.doneAt&&x.doneAt>wk)),revs0=ts.filter(t=>t.status!=='hecho'&&has(t,'revision')),pend=ts.filter(t=>t.status!=='hecho'&&has(t,'pendiente')),doing=ts.filter(t=>t.status!=='hecho'&&has(t,'haciendo')),dn=ts.filter(t=>t.status==='hecho');
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']];
   return `<div class="vh"><h1>Tareas</h1></div>
-  <div class="seg cseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${f===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}</div>
-  ${f==='equipo'?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
+  <div class="seg cseg tseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${!UI.trev&&f===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}<button type="button" data-a="trev" aria-pressed="${UI.trev}"><i class="cdot rv"></i>Revisión${nRev?`<i class="cnum">${nRev}</i>`:''}</button></div>
+  ${UI.trev?revView(revs,rdone):`
+  ${!UI.trev&&f==='equipo'?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
   <h2 class="sh">Haciendo<span>${doing.length}</span></h2>${doing.map(t=>jobCard(t,'doing')).join('')||empty('Nada en marcha ahora. Pulsa ▶ en una tarea para empezarla.')}
-  <h2 class="sh">En revisión<span>${revs.length}</span></h2>${revs.map(t=>jobCard(t,'rev')).join('')||empty('Nada esperando revisión.')}
   <h2 class="sh">Pendientes<span>${pend.length}</span></h2>${pend.map(t=>jobCard(t,'pend')).join('')||empty('Nada pendiente.')}
-  ${dn.length&&dev()?`<details class="dn"><summary>Hechas (${dn.length}) · modo desarrollador</summary>${dn.map(t=>jobCard(t,'done').replace('</article>',`<div class="jf"><button type="button" class="adv" data-a="reopen" data-id="${esc(t.id)}">Reabrir</button></div></article>`)).join('')}</details>`:''}`;
+  `}${!UI.trev&&dn.length&&dev()?`<details class="dn"><summary>Hechas (${dn.length}) · modo desarrollador</summary>${dn.map(t=>jobCard(t,'done').replace('</article>',`<div class="jf"><button type="button" class="adv" data-a="reopen" data-id="${esc(t.id)}">Reabrir</button></div></article>`)).join('')}</details>`:''}`;
 }
 function cliList(){
   const q=UI.q.trim().toLowerCase(),ours=UI.ctab!=='captacion';
@@ -888,7 +897,8 @@ document.addEventListener('click',async e=>{
   case 'tview':S.settings.tview=v;save();break;
   case 'cstat':UI.cstat=v;render();break;
   case 'ctab':UI.ctab=v;UI.cstat='';render();break;
-  case 'calf':UI.cal=v;if(v!=='equipo')UI.calMem='';render();break;
+  case 'trev':UI.trev=true;render();break;
+  case 'calf':UI.trev=false;UI.cal=v;if(v!=='equipo')UI.calMem='';render();break;
   case 'calm':UI.calMem=v;render();break;
   case 'day':UI.day=v;UI.month=v.slice(0,7);render();break;
   case 'mon':{const [y,m]=UI.month.split('-').map(Number),d=new Date(y,m-1+(+v),1);UI.month=d.getFullYear()+'-'+pad(d.getMonth()+1);render()}break;
