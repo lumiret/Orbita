@@ -203,6 +203,8 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .chg{grid-column:1/-1;font-size:12px;color:var(--ambk);margin:0 0 6px}
 .revbox{border-color:#8f7ae688}
 .tseg button{padding:0 6px;font-size:13px}.cdot.rv{background:#8f7ae6}.tseg .cnum{background:#8f7ae6;color:#fff}
+.gst{font-size:12.5px;color:var(--mut);margin:8px 2px 0}.lnk{background:none;border:0;color:var(--skyd);font-weight:700;padding:0 2px;min-height:28px;cursor:pointer;font-size:12.5px}
+.gdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
 .hello{padding:8px 0 4px}.hello .hi{margin:0;color:var(--mut);font-weight:600}.hello h1{font-size:clamp(26px,7vw,34px);margin-top:2px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;overflow:hidden;position:relative}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#99d3f033,transparent 70%)}
@@ -546,7 +548,7 @@ function calItems(k){
     if(!evVis(e)){if(pm&&e.assignee===pm)out.push({o:null,ev:true,cls:'t-ocupado',lab:'Personal',all:allD(e),e});return}
     const team=e.shared!==false;if(!ok(team))return;if(pm&&e.assignee!==pm)return;if(e.type==='ocupado'&&!pm)return;
     out.push({o:e,ev:true,cls:'t-'+e.type+(team?'':' priv'),lab:e.type==='ocupado'?(RS[e.reason]||'Ocupado'):e.title,all:allD(e)})});
-  if(f!=='equipo')(S.gcal||[]).filter(g=>inDay(g,k)).forEach(g=>out.push({o:g,ev:true,g:true,cls:'t-google',lab:g.title,all:allD(g)}));
+  if(f!=='equipo')(S.gcal||[]).filter(g=>inDay(g,k)).forEach(g=>out.push({o:g,ev:true,g:true,cls:'t-google',col:g.col,lab:g.title,all:allD(g)}));
   vis().filter(t=>t.due===k&&t.status!=='hecho').forEach(t=>{if(!ok(t.shared))return;if(pm&&t.assignee!==pm)return;out.push({o:t,ev:false,cls:t.shared?'team':'solo priv',lab:t.title})});
   return out;
 }
@@ -554,12 +556,13 @@ function vCal(){
   const [y,m]=UI.month.split('-').map(Number),first=new Date(y,m-1,1),off=(first.getDay()+6)%7,dim=new Date(y,m,0).getDate(),weeks=Math.ceil((off+dim)/7);
   let cells=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'].map((d,i)=>`<span class="cw ${i===6?'sun':''}">${d}</span>`).join('');
   for(let i=0;i<weeks*7;i++){const d=new Date(y,m-1,1-off+i),k=ymd(d),it=calItems(k),out=d.getMonth()!==m-1;
-    cells+=`<div class="cc ${it.some(x=>x.cls==='t-ocupado'&&x.all)?'occ':''} ${out?'out':''} ${k===TODAY()?'tdy':''} ${k===UI.day?'sel':''}" data-a="day" data-v="${k}" role="button" tabindex="0" aria-label="${d.getDate()}, ${it.length} cosas"><span class="cn ${i%7===6?'sun':''}">${d.getDate()}</span>${it.slice(0,3).map(x=>`<span class="ch ${x.cls} ${x.ev?'':'tk'}">${esc(x.lab)}</span>`).join('')}${it.length>3?`<span class="more">+${it.length-3}</span>`:''}</div>`}
+    cells+=`<div class="cc ${it.some(x=>x.cls==='t-ocupado'&&x.all)?'occ':''} ${out?'out':''} ${k===TODAY()?'tdy':''} ${k===UI.day?'sel':''}" data-a="day" data-v="${k}" role="button" tabindex="0" aria-label="${d.getDate()}, ${it.length} cosas"><span class="cn ${i%7===6?'sun':''}">${d.getDate()}</span>${it.slice(0,3).map(x=>`<span class="ch ${x.cls} ${x.ev?'':'tk'}"${x.col?` style="background:${okC(x.col)};color:#fff"`:''}>${esc(x.lab)}</span>`).join('')}${it.length>3?`<span class="more">+${it.length-3}</span>`:''}</div>`}
   const day=calItems(UI.day);
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']];
-  return `<div class="calh"><h1>${esc(cap(first.toLocaleDateString('es-ES',{month:'long'})))}<small>${y}</small></h1><button type="button" class="ib" data-a="mon" data-v="-1" aria-label="Mes anterior">‹</button>${S.settings.gEmail?'<button type="button" class="ib" data-a="gSync" aria-label="Sincronizar con Google" title="Sincronizar con Google">↻</button>':''}<button type="button" class="b" data-a="day" data-v="${TODAY()}">Hoy</button><button type="button" class="ib" data-a="mon" data-v="1" aria-label="Mes siguiente">›</button></div>
+  return `<div class="calh"><h1>${esc(cap(first.toLocaleDateString('es-ES',{month:'long'})))}<small>${y}</small></h1><button type="button" class="ib" data-a="mon" data-v="-1" aria-label="Mes anterior">‹</button><button type="button" class="b" data-a="day" data-v="${TODAY()}">Hoy</button><button type="button" class="ib" data-a="mon" data-v="1" aria-label="Mes siguiente">›</button></div>
   <div class="seg cseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${UI.cal===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}</div>
   ${UI.cal==='equipo'?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
+  <p class="gst">${S.settings.gEmail?(S.gerr?`<span class="late">Google: ${esc(S.gerr)}</span> <button type="button" class="lnk" data-a="gSync">Reintentar</button>`:S.gsync?`Google Calendar · actualizado ${esc(new Date(S.gsync).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))} · ${(S.gcal||[]).length} eventos <button type="button" class="lnk" data-a="gSync">Actualizar</button>`:'<button type="button" class="lnk" data-a="gSync">Cargar Google Calendar</button>'):'Google Calendar sin conectar · <a href="#ajustes">Entrar con Google</a>'}</p>
   <p class="cnote">${UI.cal==='individual'?'Solo lo ves tú: es privado.':UI.cal==='equipo'?(UI.calMem?'Agenda de <b>'+esc((mem(UI.calMem)||{}).name||'')+'</b>, incluidos sus ratos ocupados (en rojo).':'Lo ve todo el equipo. Toca una persona para ver su agenda.'):Object.keys(ET).filter(k=>k!=='ocupado').map(k=>`<span class="lgd t-${k}">${ET[k]}</span>`).join('')+'<span class="lgd priv">Privado</span><span class="lgd tk">Tarea</span>'+(S.settings.gEmail?'<span class="lgd t-google">Google</span>':'')}</p>
   <div class="cg">${cells}</div>
   <h2 class="sh">${esc(cap(fmtD(UI.day)))}<span>${day.length} cosas</span></h2>${day.map(x=>!x.o?`<div class="row"><span class="time">${allD(x.e)?'<small style="font-size:12px">Todo el día</small>':esc(x.e.time)}</span><span class="rt"><b>Ocupado</b><small>Personal · ${esc((mem(x.e.assignee)||{}).name||'')}</small></span></div>`:x.g?gRow(x.o):x.ev?evRow(x.o):taskCard(x.o)).join('')||empty('Día libre. Pulsa + para añadir algo.')}`;
@@ -697,7 +700,7 @@ function render(){
   const sc=document.querySelector('.mch [aria-pressed=true]');if(sc&&sc.parentNode)sc.parentNode.scrollLeft=sc.offsetLeft-16;
   permUI();
 }
-addEventListener('hashchange',()=>{route();render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{route();render();scrollTo(0,0);if(UI.tab==='calendario'&&S.settings.gEmail&&(!S.gsync||Date.now()-S.gsync>10*60000))gSync(true)});
 
 /* ---------- avisos y temporizador ---------- */
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3200)}
@@ -791,7 +794,7 @@ function fInvoice(){
 }
 
 /* ---------- Google ---------- */
-const GSCOPE='openid email profile https://www.googleapis.com/auth/calendar.events';
+const GSCOPE='openid email profile https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 const G={tok:'',exp:0,client:null,cid:''};
 const ADMINS=['cdbermudezs@gmail.com'];
 const isAdmin=()=>ADMINS.includes((S.settings.gEmail||'').toLowerCase());
@@ -817,17 +820,21 @@ async function gSignIn(){
     if(u.given_name||u.name)m.name=u.given_name||u.name;if(okU(u.picture))m.photo=u.picture;S.settings.gEmail=u.email||'';save();toast('Conectado como '+(u.email||m.name));await gSync()}
   catch(e){toast(gErr(e))}
 }
-async function gSync(){
-  if(!S.settings.gEmail)return;
-  try{const a=new Date();a.setDate(1);a.setMonth(a.getMonth()-1);const z=new Date(a);z.setMonth(z.getMonth()+4);
-    const r=await gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin='+encodeURIComponent(a.toISOString())+'&timeMax='+encodeURIComponent(z.toISOString()));
-    const own=new Set(S.events.map(e=>e.gid).filter(Boolean));
-    S.gcal=(r.items||[]).filter(x=>x.status!=='cancelled'&&!own.has(x.id)&&x.start).map(x=>{
-      const sd=x.start.dateTime?new Date(x.start.dateTime):null,ed=x.end&&x.end.dateTime?new Date(x.end.dateTime):null,d0=sd?ymd(sd):x.start.date;
-      let d1=ed?ymd(ed):'';if(x.end&&x.end.date){const d=parseD(x.end.date);d.setDate(d.getDate()-1);d1=ymd(d)}
-      return {id:'g_'+x.id,title:x.summary||'(Sin título)',date:d0,dateEnd:d1&&d1>d0?d1:'',time:sd?pad(sd.getHours())+':'+pad(sd.getMinutes()):'',end:ed?pad(ed.getHours())+':'+pad(ed.getMinutes()):'',place:x.location||'',link:okU(x.htmlLink)?x.htmlLink:''}});
-    S.gsync=Date.now();save();toast('Google Calendar actualizado.');
-  }catch(e){toast(gErr(e))}
+let gBusy=false;
+async function gSync(quiet){
+  if(!S.settings.gEmail||gBusy)return;gBusy=true;
+  try{const a=new Date();a.setDate(1);a.setMonth(a.getMonth()-2);const z=new Date(a);z.setMonth(z.getMonth()+6);
+    const q='?singleEvents=true&orderBy=startTime&maxResults=500&timeMin='+encodeURIComponent(a.toISOString())+'&timeMax='+encodeURIComponent(z.toISOString());
+    let cals=[{id:'primary',backgroundColor:'#4285f4',summary:'Principal'}];
+    try{const cl=await gFetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=50');const L=(cl.items||[]).filter(c=>c.selected!==false&&!c.hidden&&!c.deleted);if(L.length)cals=L.slice(0,20)}catch(e){if(String(e.message)==='401')throw e}
+    const own=new Set(S.events.map(e=>e.gid).filter(Boolean)),out=[];let fails=0;
+    await Promise.all(cals.map(async c=>{try{const r=await gFetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(c.id)+'/events'+q);
+      (r.items||[]).filter(x=>x.status!=='cancelled'&&!own.has(x.id)&&x.start).forEach(x=>{
+        const sd=x.start.dateTime?new Date(x.start.dateTime):null,ed=x.end&&x.end.dateTime?new Date(x.end.dateTime):null,d0=sd?ymd(sd):x.start.date;
+        let d1=ed?ymd(ed):'';if(x.end&&x.end.date){const d=parseD(x.end.date);d.setDate(d.getDate()-1);d1=ymd(d)}
+        out.push({id:'g_'+x.id,title:x.summary||'(Sin título)',date:d0,dateEnd:d1&&d1>d0?d1:'',time:sd?pad(sd.getHours())+':'+pad(sd.getMinutes()):'',end:ed?pad(ed.getHours())+':'+pad(ed.getMinutes()):'',place:x.location||'',link:okU(x.htmlLink)?x.htmlLink:'',col:/^#[0-9a-f]{6}$/i.test(c.backgroundColor||'')?c.backgroundColor:'#4285f4',cal:c.summaryOverride||c.summary||''})})}catch(e){fails++}}));
+    S.gcal=out;S.gsync=Date.now();S.gerr='';save();if(!quiet)toast('Google Calendar actualizado: '+out.length+' eventos de '+cals.length+' calendario'+(cals.length===1?'':'s')+(fails?' ('+fails+' sin acceso)':'')+'.');
+  }catch(e){S.gerr=gErr(e);save();toast(S.gerr)}finally{gBusy=false}
 }
 async function gPush(e){
   if(!e||!S.settings.gEmail||!S.settings.gPush||e.assignee!==meId())return;
@@ -842,7 +849,7 @@ async function gPush(e){
   }catch(err){toast('No se guardó en Google: '+gErr(err))}
 }
 function gOut(){try{if(G.tok&&window.google)google.accounts.oauth2.revoke(G.tok,()=>{})}catch(e){}G.tok='';const m=me();delete m.photo;S.settings.gEmail='';S.gcal=[];S.gsync=0;save();toast('Cuenta de Google desconectada.')}
-function gRow(g){return `${g.link?`<a class="row" href="${esc(g.link)}" target="_blank" rel="noopener">`:'<div class="row">'}<span class="time">${allD(g)?'<small style="font-size:12px">Todo el día</small>':esc(g.time)}</span><span class="rt"><b>${esc(g.title)}</b><small>Google Calendar${g.place?' · '+esc(g.place):''}</small></span>${g.link?'</a>':'</div>'}`}
+function gRow(g){return `${g.link?`<a class="row" href="${esc(g.link)}" target="_blank" rel="noopener">`:'<div class="row">'}<span class="time">${allD(g)?'<small style="font-size:12px">Todo el día</small>':esc(g.time)}</span><span class="rt"><b>${esc(g.title)}</b><small><i class="gdot" style="background:${okC(g.col||'#4285f4')}"></i>${esc(g.cal||'Google Calendar')}${g.place?' · '+esc(g.place):''}</small></span>${g.link?'</a>':'</div>'}`}
 
 /* ---------- eventos ---------- */
 const byId=(l,id)=>S[l].find(x=>x.id===id);
