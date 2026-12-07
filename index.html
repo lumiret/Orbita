@@ -143,6 +143,8 @@ details.dn{margin-top:20px}details.dn summary{font-size:16px}
 .gbtn{display:inline-flex;align-items:center;gap:10px}.gbtn svg{width:20px;height:20px;background:#fff;border-radius:50%;padding:2px}
 .t-google{background:light-dark(#e6e9f5,#2c3352);color:light-dark(#2b3a7a,#dfe4ff)}
 a.row{color:inherit;text-decoration:none}
+.devs{border-color:#e5484d66}
+body.isdev .brand small::after{content:" · DEV";color:#ff7b7f;font-weight:800}
 .hello{padding:8px 0 4px}.hello .hi{margin:0;color:var(--mut);font-weight:600}.hello h1{font-size:clamp(26px,7vw,34px);margin-top:2px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;overflow:hidden;position:relative}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#99d3f033,transparent 70%)}
@@ -296,7 +298,7 @@ function seed(){
 }
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!S||!S.v||S.sample)S=seed();
-if(!S.gcal)S.gcal=[];if(S.settings.gPush===undefined)S.settings.gPush=true;
+if(!S.gcal)S.gcal=[];if(!S.trash)S.trash=[];if(S.settings.gPush===undefined)S.settings.gPush=true;
 if(S.v===6){S.v=7;const keep=new Set([S.settings.me]);S.members=S.members.filter(m=>keep.has(m.id));const m0=S.members[0];if(m0&&!S.settings.gEmail&&m0.name==='Carlos')m0.name='Tú'}
 if(S.v!==7){S.v=7;S.members.forEach(m=>{if(m.name==='Yo')m.name='Carlos'})}
 S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Vacaciones')e.title='Ocupado'}if(e.shared===undefined)e.shared=true;if(!e.owner)e.owner=e.assignee});
@@ -410,7 +412,7 @@ function vTareas(){
   ${f==='equipo'?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
   <h2 class="sh">Pendientes<span>${pend.length}</span></h2>${pend.map(jobCard).join('')||empty('Nada pendiente.')}
   <h2 class="sh">Haciendo<span>${doing.length}</span></h2>${doing.map(jobCard).join('')||empty('Nada en marcha ahora.')}
-  ${dn.length?`<details class="dn"><summary>Hechas (${dn.length})</summary>${dn.map(jobCard).join('')}</details>`:''}`;
+  ${dn.length&&dev()?`<details class="dn"><summary>Hechas (${dn.length}) · modo desarrollador</summary>${dn.map(t=>jobCard(t).replace('</article>',`<div class="jf"><button type="button" class="adv" data-a="reopen" data-id="${esc(t.id)}">Reabrir</button></div></article>`)).join('')}</details>`:''}`;
 }
 function cliList(){
   const q=UI.q.trim().toLowerCase(),ours=UI.ctab!=='captacion';
@@ -483,15 +485,17 @@ function vAjustes(){
   <details style="margin-top:8px"><summary>ID de cliente de Google (configuración)</summary><input class="inp" data-set="gClientId" value="${esc(S.settings.gClientId||'')}" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off"></details></section>
   <section class="set"><h2>Tú</h2><label class="fl"><span>Tu nombre</span><input class="inp" data-mem="${esc(meId())}" value="${esc(me().name)}"></label>
   <label class="fl"><span>Estás usando la app como</span><select class="sel2" data-set="me">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===meId()?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label></section>
-  <section class="set"><h2>Equipo</h2>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre">${m.id===meId()?'<span></span>':`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`}</div>`).join('')}
+  <section class="set"><h2>Equipo</h2>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre">${m.id===meId()?'<span></span>':dev()?`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`:'<span></span>'}</div>`).join('')}
   <div class="ln"><span></span><input class="inp" id="newMem" placeholder="Nombre de la nueva persona"><button type="button" class="b" data-a="addMem">Añadir</button></div></section>
-  <section class="set"><h2>Proyectos</h2>${S.projects.map(p=>`<div class="ln"><span></span><input class="inp" data-proj="${esc(p.id)}" value="${esc(p.name)}" aria-label="Proyecto"><button type="button" class="x" data-a="delProj" data-id="${esc(p.id)}" aria-label="Borrar">×</button></div>`).join('')}
+  <section class="set"><h2>Proyectos</h2>${S.projects.map(p=>`<div class="ln"><span></span><input class="inp" data-proj="${esc(p.id)}" value="${esc(p.name)}" aria-label="Proyecto">${dev()?`<button type="button" class="x" data-a="delProj" data-id="${esc(p.id)}" aria-label="Borrar">×</button>`:'<span></span>'}</div>`).join('')}
   <div class="ln"><span></span><input class="inp" id="newProj" placeholder="Nuevo proyecto"><button type="button" class="b" data-a="addProj">Añadir</button></div></section>
   <section class="set"><h2>Apariencia</h2><div class="seg">${[['system','Automático'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button type="button" data-a="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div></section>
   <section class="set"><label class="sw"><span><b>Ayuda para trabajar</b><br><span style="font-size:14px;color:var(--mut)">Pasos pequeños, temporizador y 3 tareas para hoy</span></span><input type="checkbox" data-set="ayuda" ${S.settings.ayuda?'checked':''}></label></section>
   <section class="set"><h2>Avisos</h2><p>Para que suenen los avisos de tareas y el temporizador.</p><div class="btns"><button type="button" class="b" id="perm" data-a="perm">Activar notificaciones</button></div></section>
   <section class="set"><h2>Datos</h2><p>Por ahora todo se guarda en este dispositivo. El siguiente paso será la cuenta del equipo para compartirlo entre móviles.</p>
-  <div class="btns"><button type="button" class="b" data-a="exp">Copia de seguridad</button><label class="b" style="display:inline-grid;place-items:center">Restaurar<input type="file" id="imp" accept="application/json" hidden></label>${S.sample?'<button type="button" class="b warn" data-a="clearSample">Borrar datos de ejemplo</button>':''}</div></section>`;
+  <div class="btns"><button type="button" class="b" data-a="exp">Copia de seguridad</button>${dev()?'<label class="b" style="display:inline-grid;place-items:center">Restaurar copia<input type="file" id="imp" accept="application/json" hidden></label>':''}</div></section>
+  ${isAdmin()?`<section class="set devs"><label class="sw"><span><b>Modo desarrollador</b><br><span style="font-size:14px;color:var(--mut)">Solo tú (administrador). Permite borrar, ver lo terminado y restaurar.</span></span><input type="checkbox" data-set="dev" ${S.settings.dev?'checked':''}></label>
+  ${dev()?`<h2 style="margin-top:12px">Papelera <span class="cnum">${(S.trash||[]).length}</span></h2>${(S.trash||[]).length?(S.trash||[]).map((x,i)=>`<div class="ln"><span class="pill">${({tasks:'Tarea',clients:'Cliente',events:'Cita'})[x.kind]||''}</span><span>${esc(x.item.title||x.item.name||'')}<br><small style="color:var(--mut)">${esc(new Date(x.at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span><button type="button" class="b" data-a="restore" data-v="${i}">Restaurar</button></div>`).join('')+'<div class="btns"><button type="button" class="b warn" data-a="purge">Vaciar papelera</button></div>':'<p>Vacía.</p>'}`:''}</section>`:''}`;
 }
 
 /* ---------- formularios ---------- */
@@ -500,7 +504,7 @@ const opts=(l,v,none)=>(none?`<option value="">${none}</option>`:'')+l.map(([k,n
 const fl=(l,h)=>`<label class="fl"><span>${l}</span>${h}</label>`;
 const inp=(f,v,t='text',ph='')=>`<input class="inp" type="${t}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}">`;
 const MEM=()=>S.members.map(m=>[m.id,m.name]),PRJ=()=>S.projects.map(p=>[p.id,p.name]),CLI=()=>S.clients.map(c=>[c.id,c.name]);
-const foot=(del)=>`<div class="btns" style="margin-top:6px"><button type="button" class="b pri" data-a="saveS">Guardar</button><button type="button" class="b" data-a="close">Cancelar</button>${del?'<button type="button" class="b warn" data-a="delS">Borrar</button>':''}</div>`;
+const foot=(d0)=>{const del=d0&&dev();return `<div class="btns" style="margin-top:6px"><button type="button" class="b pri" data-a="saveS">Guardar</button><button type="button" class="b" data-a="close">Cancelar</button>${del?'<button type="button" class="b warn" data-a="delS">Borrar</button>':''}</div>`};
 function fTask(){
   const st=D.steps||[];
   return `<h2>${D._new?'Nueva tarea':'Tarea'}</h2>
@@ -571,6 +575,7 @@ function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==
 function render(){
   applyTheme();
   $('#tabs').innerHTML=TABS.filter(t=>t[0]!=='ayuda'||S.settings.ayuda).map(([k,l,p])=>`<a class="tab" href="#${k}" ${UI.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</a>`).join('');
+  document.body.classList.toggle('isdev',dev());
   $('#meBtn').innerHTML=okU(me().photo)?`<img src="${esc(me().photo)}" alt="" referrerpolicy="no-referrer" data-i="${esc(ini(me().name))}" onerror="this.replaceWith(this.dataset.i)">`:esc(ini(me().name));
   $('#view').innerHTML=VIEWS[UI.tab]();
   $('#fab').hidden=UI.tab==='ajustes';
@@ -598,6 +603,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkT();
 /* ---------- Google ---------- */
 const GSCOPE='openid email profile https://www.googleapis.com/auth/calendar.events';
 const G={tok:'',exp:0,client:null,cid:''};
+const ADMINS=['cdbermudezs@gmail.com'];
+const isAdmin=()=>ADMINS.includes((S.settings.gEmail||'').toLowerCase());
+const dev=()=>isAdmin()&&!!S.settings.dev;
 const G_DEFAULT='597807189643-4u4m1hi02ahi2msecj2mdegoankrh605.apps.googleusercontent.com';
 const gId=()=>(S.settings.gClientId||G_DEFAULT).trim();
 function gLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>res();sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)})}
@@ -656,7 +664,10 @@ document.addEventListener('click',async e=>{
   case 'gSync':gSync();break;
   case 'gOut':gOut();break;
   case 'saveS':{const isEv=DK==='event',eid=D&&D.id;if(commit()){save();closeS();if(isEv)gPush(S.events.find(x=>x.id===eid))}}break;
-  case 'delS':if(b.dataset.sure){const l=LISTS[DK];if(DK==='event'&&D.gid&&S.settings.gEmail&&S.settings.gPush)gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(D.gid),{method:'DELETE'}).catch(()=>{});S[l]=S[l].filter(x=>x.id!==D.id);if(DK==='client')S.tasks.forEach(t=>{if(t.clientId===D.id)t.clientId=''});save();closeS()}else{b.dataset.sure=1;b.textContent='Pulsa otra vez para borrar'}break;
+  case 'delS':if(!dev())break;if(b.dataset.sure){const l=LISTS[DK],it=S[l].find(x=>x.id===D.id);if(DK==='event'&&D.gid&&S.settings.gEmail&&S.settings.gPush)gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(D.gid),{method:'DELETE'}).catch(()=>{});S[l]=S[l].filter(x=>x.id!==D.id);if(it){if(it.gid)delete it.gid;(S.trash=S.trash||[]).unshift({kind:l,item:it,at:Date.now()})}save();closeS();toast('Movido a la papelera.')}else{b.dataset.sure=1;b.textContent='Pulsa otra vez: a la papelera'}break;
+  case 'restore':{const i=+b.dataset.v,tr=(S.trash||[])[i];if(tr){S[tr.kind].unshift(tr.item);S.trash.splice(i,1);save();toast('Restaurado.');if(tr.kind==='events')gPush(tr.item)}}break;
+  case 'purge':if(b.dataset.sure){S.trash=[];save();toast('Papelera vaciada.')}else{b.dataset.sure=1;b.textContent='Pulsa otra vez: se borra para siempre'}break;
+  case 'reopen':{const t=byId('tasks',id);if(t&&dev()){t.status='haciendo';save();toast('Tarea reabierta.')}}break;
   case 'dStep':collect();{const s=D.steps.find(x=>x.id===b.dataset.s);if(s)s.done=!s.done}drawS();break;
   case 'dDel':collect();D.steps=D.steps.filter(x=>x.id!==b.dataset.s);drawS();break;
   case 'dAdd':{const i=$('#stepIn'),t=i.value.trim();collect();if(t)D.steps.push({id:uid(),t,done:false});drawS();$('#stepIn').focus()}break;
@@ -684,9 +695,9 @@ document.addEventListener('click',async e=>{
   case 'theme':S.settings.theme=v;save();break;
   case 'ayudaOn':S.settings.ayuda=true;save();break;
   case 'addMem':{const i=$('#newMem'),n=i.value.trim();if(n){S.members.push({id:uid(),name:n,color:COLORS[S.members.length%COLORS.length]});save()}}break;
-  case 'delMem':if(b.dataset.sure){S.members=S.members.filter(m=>m.id!==id);S.tasks.forEach(t=>{if(t.assignee===id)t.assignee=meId()});S.events.forEach(x=>{if(x.assignee===id)x.assignee=meId()});save()}else{b.dataset.sure=1;b.textContent='?';toast('Pulsa otra vez para quitar. Sus tareas pasarán a ti.')}break;
+  case 'delMem':if(!dev())break;if(b.dataset.sure){S.members=S.members.filter(m=>m.id!==id);S.tasks.forEach(t=>{if(t.assignee===id)t.assignee=meId()});S.events.forEach(x=>{if(x.assignee===id)x.assignee=meId()});save()}else{b.dataset.sure=1;b.textContent='?';toast('Pulsa otra vez para quitar. Sus tareas pasarán a ti.')}break;
   case 'addProj':{const i=$('#newProj'),n=i.value.trim();if(n){S.projects.push({id:uid(),name:n});save()}}break;
-  case 'delProj':if(b.dataset.sure){S.projects=S.projects.filter(p=>p.id!==id);S.tasks.forEach(t=>{if(t.projectId===id)t.projectId=''});if(UI.proj===id)UI.proj='';save()}else{b.dataset.sure=1;b.textContent='?';toast('Pulsa otra vez para borrar. Las tareas se quedan sin proyecto.')}break;
+  case 'delProj':if(!dev())break;if(b.dataset.sure){S.projects=S.projects.filter(p=>p.id!==id);S.tasks.forEach(t=>{if(t.projectId===id)t.projectId=''});if(UI.proj===id)UI.proj='';save()}else{b.dataset.sure=1;b.textContent='?';toast('Pulsa otra vez para borrar. Las tareas se quedan sin proyecto.')}break;
   case 'perm':try{await Notification.requestPermission()}catch(err){}permUI();if(Notification.permission==='granted')notify('Así sonarán tus avisos.');break;
   case 'exp':{const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));x.download='lumiret-copia-'+TODAY()+'.json';document.body.appendChild(x);x.click();x.remove();toast('Copia descargada.')}break;
   case 'clearSample':if(b.dataset.sure){const m=me();S.tasks=[];S.clients=[];S.events=[];S.members=[{...m}];S.settings.me=m.id;S.sample=false;save();toast('Listo: empiezas de cero.')}else{b.dataset.sure=1;b.textContent='Pulsa otra vez: se borra todo'}break;
@@ -697,7 +708,7 @@ document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.set){S.settings[i.dataset.set]=i.type==='checkbox'?i.checked:i.value;if(i.dataset.set==='me'){UI.scope='todas'}save()}
   else if(i.dataset.mem){const m=mem(i.dataset.mem),n=i.value.trim();if(m&&n){m.name=n;save()}}
   else if(i.dataset.proj){const p=proj(i.dataset.proj),n=i.value.trim();if(p&&n){p.name=n;save()}}
-  else if(i.id==='imp'&&i.files[0]){i.files[0].text().then(t=>{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.tasks))throw 0;S=d;save();toast('Copia restaurada.')}).catch(()=>toast('Ese archivo no es una copia de Lumiret.'));i.value=''}
+  else if(i.id==='imp'&&i.files[0]&&dev()){i.files[0].text().then(t=>{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.tasks))throw 0;S=d;save();toast('Copia restaurada.')}).catch(()=>toast('Ese archivo no es una copia de Lumiret.'));i.value=''}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){UI.q=e.target.value;$('#clist').innerHTML=cliList()}});
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.f2==='sub'){e.preventDefault();const t=byId('tasks',f.dataset.id),i=f.querySelector('input'),v=i.value.trim();if(t&&v){t.steps.push({id:uid(),t:v,done:false});if(t.status==='hecho')t.status='haciendo';save();const ni=document.querySelector(`form[data-id="${t.id}"] input`);ni&&ni.focus()}}});
