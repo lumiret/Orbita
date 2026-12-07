@@ -598,7 +598,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkT();
 /* ---------- Google ---------- */
 const GSCOPE='openid email profile https://www.googleapis.com/auth/calendar.events';
 const G={tok:'',exp:0,client:null,cid:''};
-const gId=()=>(S.settings.gClientId||'').trim();
+const G_DEFAULT='597807189643-4u4m1hi02ahi2msecj2mdegoankrh605.apps.googleusercontent.com';
+const gId=()=>(S.settings.gClientId||G_DEFAULT).trim();
 function gLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>res();sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)})}
 async function gToken(prompt){
   if(G.tok&&Date.now()<G.exp-60000)return G.tok;
