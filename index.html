@@ -166,6 +166,16 @@ body.isdev .brand small::after{content:" · DEV";color:#ff7b7f;font-weight:800}
 .cres span{flex:1;color:var(--mut)}.cres b{font-size:17px;white-space:nowrap}.cres .bk b{color:var(--skyd)}
 button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:100%;text-align:start;cursor:pointer}
 .tabs .tab{font-size:10.5px}
+.row.inv.solo{border-style:dashed;border-color:light-dark(#9aa8b5,#4b6075)}
+.ct2{font-size:16px;margin-bottom:10px}
+.chart{display:flex;flex-direction:column;gap:8px}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:170px;align-items:end}
+.bc{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.bs{width:100%;max-width:26px;display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;min-height:0;background:var(--sf2)}
+.bs i{display:block;min-height:0}.ba{background:var(--skyd)}.bb{background:var(--amb)}
+.bv{font-size:9.5px;font-weight:800;color:var(--mut);margin-bottom:2px;white-space:nowrap}
+.bl{font-size:10px;color:var(--mut);margin-top:4px;text-transform:capitalize}
+.lgn{display:flex;gap:14px;font-size:12px;color:var(--mut);font-weight:700}.lgn i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .hello{padding:8px 0 4px}.hello .hi{margin:0;color:var(--mut);font-weight:600}.hello h1{font-size:clamp(26px,7vw,34px);margin-top:2px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;overflow:hidden;position:relative}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#99d3f033,transparent 70%)}
@@ -319,11 +329,11 @@ function seed(){
 }
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!S||!S.v||S.sample)S=seed();
-if(!S.gcal)S.gcal=[];if(!S.trash)S.trash=[];if(!S.invoices)S.invoices=[];if(S.settings.bote===undefined)S.settings.bote=10;if(S.settings.gPush===undefined)S.settings.gPush=true;
+if(!S.gcal)S.gcal=[];if(!S.trash)S.trash=[];if(!S.invoices)S.invoices=[];S.invoices.forEach(i=>{if(!i.scope)i.scope='equipo';if(!i.owner)i.owner=S.settings.me});if(S.settings.bote===undefined)S.settings.bote=10;if(S.settings.gPush===undefined)S.settings.gPush=true;
 if(S.v===6){S.v=7;const keep=new Set([S.settings.me]);S.members=S.members.filter(m=>keep.has(m.id));const m0=S.members[0];if(m0&&!S.settings.gEmail&&m0.name==='Carlos')m0.name='Tú'}
 if(S.v!==7){S.v=7;S.members.forEach(m=>{if(m.name==='Yo')m.name='Carlos'})}
 S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Vacaciones')e.title='Ocupado'}if(e.shared===undefined)e.shared=true;if(!e.owner)e.owner=e.assignee});
-const UI={ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
+const UI={fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
 let ac=null,T=null;try{T=JSON.parse(localStorage.getItem('lumiret-timer')||'null')}catch(e){}
 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
@@ -585,6 +595,7 @@ function collect(){document.querySelectorAll('#sb [data-f]').forEach(i=>{if(i.ty
 function commit(){
   collect();if(DK==='client')MEGA.forEach(([k])=>{if(D[k]&&!okU(D[k]))D[k]='https://'+D[k].replace(/^\w+:\/\//,'')});if(DK==='event'&&D.type==='ocupado'&&!D.title)D.title=RS[D.reason]||'Ocupado';if(DK==='event'&&D.allDay){D.time='';D.end=''}if(DK==='event'&&(D.vis!=='solo'||D.type==='ocupado'))D.busyTeam=false;if(DK==='event'){if(D.vis==='solo')D.assignee=meId();if(!D.multi||!D.dateEnd||D.dateEnd<=D.date)D.dateEnd='';delete D.multi}const nm=DK==='client'?'name':DK==='invoice'?'clientId':'title';
   if(!D[nm]){toast(DK==='invoice'?'Elige el cliente de la factura.':'Escribe un nombre primero.');return false}
+  if(DK==='invoice'&&D.scope==='solo'){D.shares=[{m:meId(),pct:100}];D.bote='0';D.owner=meId()}
   if(DK==='invoice'){if(!(+D.base>0)){toast('Pon el importe de la factura.');return false}const su=D.shares.reduce((a,x)=>a+(+x.pct||0),0);if(D.shares.length&&Math.abs(su-100)>0.05){toast('El reparto debe sumar 100 % (ahora '+r2(su)+' %).');return false}}
   if(DK==='task'&&D.today&&!S.tasks.some(t=>t.id===D.id&&t.today)&&S.tasks.filter(t=>t.today&&t.status!=='hecho'&&t.assignee===D.assignee&&t.id!==D.id).length>=3){toast('Ya hay 3 tareas para hoy. Quita una primero.');return false}
   const arr=S[LISTS[DK]],was=arr.find(x=>x.id===D.id),o={...D};delete o._new;delete o._touched;if(DK==='task'){o.shared=o.tvis!=='solo';if(!o.shared)o.assignee=meId();delete o.tvis}if(DK==='event'){o.shared=o.vis!=='solo';delete o.vis;if(!o.owner)o.owner=meId()}
@@ -633,30 +644,40 @@ function split(inv){const base=+inv.base||0,bote=r2(base*(+inv.bote||0)/100),rem
 const eqP=n=>{if(!n)return[];const b=Math.floor(10000/n)/100,a=Array(n).fill(b);a[0]=r2(100-b*(n-1));return a};
 const workedOn=cid=>{const ids=new Set();S.tasks.forEach(t=>{if(t.clientId===cid)ids.add(t.assignee)});S.events.forEach(e=>{if(e.clientId===cid)ids.add(e.assignee)});return S.members.filter(m=>ids.has(m.id)).map(m=>m.id)};
 const seeAll=()=>isAdmin()||!S.settings.gEmail;
-const invVis=()=>(S.invoices||[]).filter(i=>seeAll()||(i.shares||[]).some(x=>x.m===meId()));
+const invVis=()=>(S.invoices||[]).filter(i=>i.scope!=='solo'||i.owner===meId());
+const invScope=L=>UI.fscope==='equipo'?L.filter(i=>i.scope!=='solo'):UI.fscope==='individual'?L.filter(i=>i.scope==='solo'):L;
+const MES=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1)};
+const kEur=n=>n>=1000?(Math.round(n/100)/10).toString().replace('.',',')+'k':String(Math.round(n));
+function months12(){const d=new Date(),o=[];for(let k=11;k>=0;k--){const x=new Date(d.getFullYear(),d.getMonth()-k,1);o.push(x.getFullYear()+'-'+pad(x.getMonth()+1))}return o}
+function bars(rows,la,lb){const mx=Math.max(1,...rows.map(r=>r.a+r.b));return `<div class="chart"><div class="bars">${rows.map(r=>`<div class="bc" title="${esc(cap(MES(r.k).toLocaleDateString('es-ES',{month:'long',year:'numeric'})))}: ${esc(eur(r.a+r.b))}"><span class="bv">${r.a+r.b?kEur(r.a+r.b):''}</span><div class="bs" style="height:${(r.a+r.b)/mx*100}%"><i class="ba" style="flex:${r.a}"></i><i class="bb" style="flex:${r.b}"></i></div><span class="bl">${esc(MES(r.k).toLocaleDateString('es-ES',{month:'short'}).replace('.',''))}</span></div>`).join('')}</div><div class="lgn"><span><i class="ba"></i>${la}</span><span><i class="bb"></i>${lb}</span></div></div>`}
 const inPer=(d,p)=>{const t=TODAY();return p==='todo'||(p==='mes'?(d||'').slice(0,7)===t.slice(0,7):(d||'').slice(0,4)===t.slice(0,4))};
 const nextNum=()=>{const y=TODAY().slice(0,4),n=(S.invoices||[]).filter(i=>(i.date||'').startsWith(y)).length+1;return y+'-'+String(n).padStart(3,'0')};
-const newInv=()=>({id:uid(),number:nextNum(),clientId:UI.fcli||'',date:TODAY(),concept:'',base:'',iva:'21',status:'pendiente',bote:String(S.settings.bote),shares:[],fileId:'',fileName:'',link:'',notes:'',_new:true});
+const newInv=()=>({scope:UI.fscope==='individual'?'solo':'equipo',owner:meId(),id:uid(),number:nextNum(),clientId:UI.fcli||'',date:TODAY(),concept:'',base:'',iva:'21',status:'pendiente',bote:String(S.settings.bote),shares:[],fileId:'',fileName:'',link:'',notes:'',_new:true});
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('orbita-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function fPut(id,blob){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('f','readwrite');tx.objectStore('f').put(blob,id);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function fGet(id){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('f').objectStore('f').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 function invRow(i){const c=cli(i.clientId),sp=split(i),mine=sp.shares.find(x=>x.m===meId());
-  return `<button type="button" class="row inv" data-a="editInv" data-id="${esc(i.id)}"><span class="rt"><b>${esc(c?c.name:'Sin cliente')}</b><small>${i.number?'Nº '+esc(i.number)+' · ':''}${esc(fmtD(i.date))}${i.concept?' · '+esc(i.concept):''}</small><span class="avs">${sp.shares.map(x=>av(x.m)).join('')}${i.fileId||okU(i.link)?'<span class="pill">PDF</span>':''}</span></span>
-  <span class="ir"><b>${eur(seeAll()?sp.base:(mine?mine.amt:0))}</b>${seeAll()?'':'<small>tu parte</small>'}<span class="pill ${i.status==='cobrada'?'s-cliente':'s-interesado'}">${i.status==='cobrada'?'Cobrada':'Pendiente'}</span></span></button>`}
+  return `<button type="button" class="row inv ${i.scope==='solo'?'solo':''}" data-a="editInv" data-id="${esc(i.id)}"><span class="rt"><b>${esc(c?c.name:'Sin cliente')}</b><small>${i.number?'Nº '+esc(i.number)+' · ':''}${esc(fmtD(i.date))}${i.concept?' · '+esc(i.concept):''}</small><span class="avs">${sp.shares.map(x=>av(x.m)).join('')}${i.fileId||okU(i.link)?'<span class="pill">PDF</span>':''}</span></span>
+  <span class="ir"><b>${eur(sp.base)}</b>${i.scope==='solo'?'<small>individual</small>':mine?`<small>tu parte ${eur(mine.amt)}</small>`:''}<span class="pill ${i.status==='cobrada'?'s-cliente':'s-interesado'}">${i.status==='cobrada'?'Cobrada':'Pendiente'}</span></span></button>`}
 function calcRes(){const c=UI.calc,bote=c.bote===''?+S.settings.bote:+c.bote,ids=Object.keys(c.sel),sp=split({base:c.amount,iva:c.iva,bote,shares:ids.map(m=>({m,pct:c.sel[m]}))}),su=ids.reduce((a,m)=>a+(+c.sel[m]||0),0);
   return `<div class="cres"><div><span>Base</span><b>${eur(sp.base)}</b></div><div><span>IVA</span><b>${eur(sp.total-sp.base)}</b></div><div><span>Total factura</span><b>${eur(sp.total)}</b></div><div class="bk"><span>Bote (${r2(bote)} %)</span><b>${eur(sp.bote)}</b></div><div><span>Para repartir</span><b>${eur(sp.rem)}</b></div>${sp.shares.map(x=>`<div>${av(x.m)}<span>${esc((mem(x.m)||{}).name||'')} · ${x.pct} %</span><b>${eur(x.amt)}</b></div>`).join('')}${ids.length&&Math.abs(su-100)>0.05?`<p class="late">Los porcentajes suman ${r2(su)} %: deben sumar 100 %.</p>`:''}</div>`}
 function vFact(){
   const ft=UI.ftab,sum=(a,f)=>a.reduce((x,i)=>x+f(i),0);
   let body='';
   if(ft==='facturas'){
-    const L=invVis().sort((a,b)=>(a.date||'')<(b.date||'')?1:-1),mes=L.filter(i=>inPer(i.date,'mes'));
+    const L=invScope(invVis()).sort((a,b)=>(a.date||'')<(b.date||'')?1:-1),mes=L.filter(i=>inPer(i.date,'mes'));
     const sh=L.filter(i=>(!UI.fstat||i.status===UI.fstat)&&(!UI.fcli||i.clientId===UI.fcli));
-    body=`${seeAll()?`<div class="kpis"><div><small>Facturado este mes</small><b>${eur(sum(mes,i=>+i.base||0))}</b></div><div><small>Cobrado este mes</small><b>${eur(sum(mes.filter(i=>i.status==='cobrada'),i=>+i.base||0))}</b></div><div><small>Pendiente de cobro</small><b class="${L.some(i=>i.status!=='cobrada')?'late':''}">${eur(sum(L.filter(i=>i.status!=='cobrada'),i=>+i.base||0))}</b></div><div class="bk"><small>Bote (cobrado)</small><b>${eur(sum(L.filter(i=>i.status==='cobrada'),i=>split(i).bote))}</b></div></div>`:''}
+    const gr={};sh.forEach(i=>{const k=(i.date||'').slice(0,7);(gr[k]=gr[k]||[]).push(i)});
+    body=`${`<div class="kpis"><div><small>Facturado este mes</small><b>${eur(sum(mes,i=>+i.base||0))}</b></div><div><small>Cobrado este mes</small><b>${eur(sum(mes.filter(i=>i.status==='cobrada'),i=>+i.base||0))}</b></div><div><small>Pendiente de cobro</small><b class="${L.some(i=>i.status!=='cobrada')?'late':''}">${eur(sum(L.filter(i=>i.status!=='cobrada'),i=>+i.base||0))}</b></div><div class="bk"><small>Bote (cobrado)</small><b>${eur(sum(L.filter(i=>i.status==='cobrada'),i=>split(i).bote))}</b></div></div>`}
     <div class="chips">${[['','Todas'],['pendiente','Pendientes'],['cobrada','Cobradas']].map(([k,l])=>`<button type="button" class="chip" data-a="fstat" data-v="${k}" aria-pressed="${UI.fstat===k}">${l}</button>`).join('')}${UI.fcli?`<button type="button" class="chip" data-a="fcliGo" data-id="" aria-pressed="true">${esc((cli(UI.fcli)||{}).name||'')} ×</button>`:''}</div>
-    ${sh.map(invRow).join('')||empty(L.length?'No hay facturas con este filtro.':'Aún no hay facturas. Pulsa + para subir la primera.')}`;
+    ${Object.keys(gr).sort().reverse().map(k=>`<h2 class="sh">${esc(cap(MES(k).toLocaleDateString('es-ES',{month:'long',year:'numeric'})))}<span>${eur(sum(gr[k],i=>+i.base||0))} · ${gr[k].length} factura${gr[k].length===1?'':'s'}</span></h2>${gr[k].map(invRow).join('')}`).join('')||empty(L.length?'No hay facturas con este filtro.':'Aún no hay facturas. Pulsa + para subir la primera.')}`;
   }else if(ft==='ganancias'){
-    const p=UI.fper,L=invVis().filter(i=>inPer(i.date,p)),ppl=seeAll()?S.members:[me()];
-    body=`<div class="chips">${[['mes','Este mes'],['año','Este año'],['todo','Todo']].map(([k,l])=>`<button type="button" class="chip" data-a="fper" data-v="${k}" aria-pressed="${p===k}">${l}</button>`).join('')}</div>
+    const p=UI.fper,A=invVis(),L=invScope(A).filter(i=>inPer(i.date,p)),ppl=seeAll()?S.members:[me()],M=months12();
+    const myRows=M.map(k=>{const inv=A.filter(i=>(i.date||'').startsWith(k));let a=0,b=0;inv.forEach(i=>{const x=split(i).shares.find(y=>y.m===meId());if(x){if(i.scope==='solo')b+=x.amt;else a+=x.amt}});return {k,a:r2(a),b:r2(b)}});
+    const teamRows=M.map(k=>{const inv=A.filter(i=>i.scope!=='solo'&&(i.date||'').startsWith(k));return {k,a:r2(sum(inv,i=>split(i).rem)),b:r2(sum(inv,i=>split(i).bote))}});
+    body=`<article class="earn"><h2 class="ct2">Mis ganancias por mes</h2>${bars(myRows,'Equipo','Individual')}</article>
+    <article class="earn"><h2 class="ct2">Facturación de Lumiret por mes</h2>${bars(teamRows,'Repartido','Bote')}</article>
+    <div class="chips">${[['mes','Este mes'],['año','Este año'],['todo','Todo']].map(([k,l])=>`<button type="button" class="chip" data-a="fper" data-v="${k}" aria-pressed="${p===k}">${l}</button>`).join('')}</div>
     ${seeAll()?(()=>{const c=sum(L.filter(i=>i.status==='cobrada'),i=>split(i).bote),pe=sum(L.filter(i=>i.status!=='cobrada'),i=>split(i).bote);return `<article class="earn bote"><div class="eh"><span class="clav">€</span><span class="rt"><b>Bote de Lumiret</b><small>Lo que se queda la empresa</small></span><span class="ea"><b>${eur(c)}</b><small>cobrado</small></span></div>${pe?`<p class="pend">+ ${eur(pe)} pendiente de cobro</p>`:''}</article>`})():''}
     ${ppl.map(m=>{const rows=L.map(i=>({i,x:split(i).shares.find(y=>y.m===m.id)})).filter(r=>r.x),c=sum(rows.filter(r=>r.i.status==='cobrada'),r=>r.x.amt),pe=sum(rows.filter(r=>r.i.status!=='cobrada'),r=>r.x.amt);
       return `<article class="earn"><div class="eh">${avH(m,'lg')}<span class="rt"><b>${esc(m.name)}</b><small>${rows.length} factura${rows.length===1?'':'s'}</small></span><span class="ea"><b>${eur(c)}</b><small>cobrado</small></span></div>${pe?`<p class="pend">+ ${eur(pe)} pendiente de cobro</p>`:''}
@@ -668,11 +689,12 @@ function vFact(){
     <h3 style="font-size:15px;margin:4px 0 6px">Quién cobra</h3>${S.members.map(m=>`<div class="shr ${c.sel[m.id]!==undefined?'on':''}"><label class="shc"><input type="checkbox" data-calcm="${esc(m.id)}" ${c.sel[m.id]!==undefined?'checked':''}>${avH(m)}<span>${esc(m.name)}</span></label>${c.sel[m.id]!==undefined?`<input class="inp pct" type="number" min="0" max="100" data-calcp="${esc(m.id)}" value="${esc(c.sel[m.id])}" aria-label="Porcentaje"><span class="amt">%</span>`:'<span></span><span></span>'}</div>`).join('')}
     <div class="btns"><button type="button" class="b" data-a="calcEq">Repartir a partes iguales</button></div></div><div id="cresw">${calcRes()}</div>`;
   }
-  return `<div class="vh"><h1>Facturas</h1></div><div class="seg cseg">${[['facturas','Facturas'],['ganancias','Ganancias'],['calc','Calculadora']].map(([k,l])=>`<button type="button" data-a="ftab" data-v="${k}" aria-pressed="${ft===k}">${l}</button>`).join('')}</div><div style="height:12px"></div>${body}`;
+  return `<div class="vh"><h1>Facturas</h1></div><div class="seg cseg">${[['facturas','Facturas'],['ganancias','Ganancias'],['calc','Calculadora']].map(([k,l])=>`<button type="button" data-a="ftab" data-v="${k}" aria-pressed="${ft===k}">${l}</button>`).join('')}</div>${ft!=='calc'?`<div class="seg cseg" style="margin-top:10px">${[['todo','Todo'],['equipo','Equipo'],['individual','Individual']].map(([k,l])=>`<button type="button" data-a="fscope" data-v="${k}" aria-pressed="${UI.fscope===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}</div>`:''}<div style="height:12px"></div>${body}`;
 }
 function fInvoice(){
   const sp=split(D),su=(D.shares||[]).reduce((a,x)=>a+(+x.pct||0),0),w=D.clientId?workedOn(D.clientId):[];
   return `<h2>${D._new?'Nueva factura':'Factura'}</h2>
+  <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="equipo" ${D.scope!=='solo'?'checked':''}><span>Equipo · Lumiret</span></label><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="solo" ${D.scope==='solo'?'checked':''}><span>Individual · solo tú</span></label></div>
   ${fl('Cliente',`<select class="sel2" data-f="clientId" data-rd="1">${opts(CLI(),D.clientId,'Elige cliente')}</select>`)}
   <div class="g2">${fl('Nº de factura',inp('number',D.number,'text','2026-001'))}${fl('Fecha',inp('date',D.date,'date'))}</div>
   ${fl('Concepto',inp('concept',D.concept,'text','Pack redes diciembre'))}
@@ -680,12 +702,12 @@ function fInvoice(){
   <p class="emp" style="margin-top:-4px">Total de la factura: <b>${eur(sp.total)}</b></p>
   <div class="rad" style="margin-bottom:12px">${[['pendiente','Pendiente de cobro'],['cobrada','Cobrada']].map(([k,l])=>`<label><input type="radio" name="is" data-f="status" value="${k}" ${D.status===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
   <div class="helpbox"><h3>Archivo de la factura</h3>${D.fileId?`<div class="ln"><span class="pill">PDF</span><span>${esc(D.fileName)}</span><button type="button" class="b" data-a="openFile" data-v="${esc(D.fileId)}">Ver</button></div>`:''}<label class="b fileb">${D.fileId?'Cambiar archivo':'Subir PDF o foto'}<input type="file" id="invFile" accept="application/pdf,image/*" hidden></label>${fl('o enlace (MEGA)',inp('link',D.link||'','url','https://mega.nz/…'))}</div>
-  <div class="helpbox"><h3>Reparto</h3>${w.length?`<p class="emp" style="margin:0 0 8px">Trabajaron en este cliente: <b>${w.map(id=>esc(mem(id).name)).join(', ')}</b></p>`:''}
+  ${D.scope==='solo'?'<div class="helpbox"><h3>Reparto</h3><p class="emp" style="margin:0">Factura individual: no lleva bote ni reparto. Cuenta entera en tus ganancias y solo la ves tú.</p></div>':`<div class="helpbox"><h3>Reparto</h3>${w.length?`<p class="emp" style="margin:0 0 8px">Trabajaron en este cliente: <b>${w.map(id=>esc(mem(id).name)).join(', ')}</b></p>`:''}
   ${fl('Bote de la empresa (%)',`<input class="inp" type="number" min="0" max="100" data-f="bote" data-rd="1" value="${esc(D.bote)}">`)}
   <p class="botel">Bote: <b>${eur(sp.bote)}</b> · Para repartir: <b>${eur(sp.rem)}</b></p>
   ${S.members.map(m=>{const x=(D.shares||[]).find(y=>y.m===m.id),a=x&&sp.shares.find(y=>y.m===m.id);return `<div class="shr ${x?'on':''}"><label class="shc"><input type="checkbox" data-sh="${esc(m.id)}" ${x?'checked':''}>${avH(m)}<span>${esc(m.name)}</span></label>${x?`<input class="inp pct" type="number" min="0" max="100" step="0.01" data-shp="${esc(m.id)}" value="${esc(x.pct)}" aria-label="Porcentaje de ${esc(m.name)}"><span class="amt">${eur(a.amt)}</span>`:'<span></span><span></span>'}</div>`}).join('')}
   <div class="btns"><button type="button" class="b" data-a="eqSplit">Repartir a partes iguales</button></div>
-  ${(D.shares||[]).length&&Math.abs(su-100)>0.05?`<p class="late">Los porcentajes suman ${r2(su)} %: deben sumar 100 %.</p>`:''}</div>
+  ${(D.shares||[]).length&&Math.abs(su-100)>0.05?`<p class="late">Los porcentajes suman ${r2(su)} %: deben sumar 100 %.</p>`:''}</div>`}
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}${foot(!D._new)}`;
 }
 
@@ -750,6 +772,7 @@ document.addEventListener('click',async e=>{
   switch(a){
   case 'close':closeS();break;
   case 'ftab':UI.ftab=v;render();break;
+  case 'fscope':UI.fscope=v;render();break;
   case 'fstat':UI.fstat=v;render();break;
   case 'fper':UI.fper=v;render();break;
   case 'fcliGo':UI.fcli=id||'';UI.ftab='facturas';if(location.hash!=='#facturas')location.hash='facturas';else render();break;
@@ -801,7 +824,7 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('change',e=>{const i=e.target;
-  if(i.dataset.rd&&D){collect();if(DK==='invoice'&&i.dataset.f==='clientId'&&!D._touched){const w=workedOn(D.clientId),p=eqP(w.length);D.shares=w.map((m,k)=>({m,pct:p[k]}))}drawS();return}
+  if(i.dataset.rd&&D){collect();if(DK==='invoice'&&i.dataset.f==='scope'&&D.scope!=='solo'&&+D.bote===0)D.bote=String(S.settings.bote);if(DK==='invoice'&&i.dataset.f==='clientId'&&!D._touched){const w=workedOn(D.clientId),p=eqP(w.length);D.shares=w.map((m,k)=>({m,pct:p[k]}))}drawS();return}
   if(D&&i.dataset.sh!==undefined){collect();D._touched=true;const p=eqP(D.shares.length);D.shares.forEach((x,k)=>x.pct=p[k]);drawS();return}
   if(D&&i.dataset.shp!==undefined){collect();D._touched=true;drawS();return}
   if(D&&i.id==='invFile'&&i.files[0]){const f=i.files[0];if(f.size>20e6){toast('El archivo pesa más de 20 MB.');return}const fid=uid();collect();fPut(fid,f).then(()=>{D.fileId=fid;D.fileName=f.name;drawS()}).catch(()=>toast('No se pudo guardar el archivo.'));return}
