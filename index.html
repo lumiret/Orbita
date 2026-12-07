@@ -183,6 +183,12 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .adv[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#152632}
 .jf{align-items:center;gap:10px}.enello{font-size:12px;color:var(--mut);order:-1;margin-right:auto}
 .mdot.a1{background:#2fcf8a}.mdot.a2{background:#f4b740}.mdot.a3{background:#e5484d}.enl{color:var(--skyd);font-weight:800}
+.subs li{grid-template-columns:34px minmax(0,1fr) auto}
+.sgo{width:28px;height:28px;border-radius:50%;border:2px solid var(--skyd);background:none;color:var(--skyd);font-size:11px;padding:0 0 0 2px;display:grid;place-items:center}
+.sdo{color:var(--skyd);font-size:18px;text-align:center}.sdn{color:var(--mut);text-align:center;font-weight:800}
+.stt{background:none;border:0;padding:8px 0;text-align:start;font-size:15px;min-height:38px}.stt small{color:var(--mut)}
+.subs .enl{font-size:12px;background:#99d3f033;padding:3px 8px;border-radius:9px}
+.stp2{display:grid;grid-template-columns:120px minmax(0,1fr) 40px;gap:8px;align-items:center;margin-bottom:6px}.ss{min-height:40px!important;font-size:14px!important;padding:0 6px!important}
 .hello{padding:8px 0 4px}.hello .hi{margin:0;color:var(--mut);font-weight:600}.hello h1{font-size:clamp(26px,7vw,34px);margin-top:2px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;overflow:hidden;position:relative}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#99d3f033,transparent 70%)}
@@ -401,7 +407,7 @@ function doing(m){
     const tx={edicion:'Editando '+(cn?'para '+cn:'«'+cur.title+'»'),grabacion:'Grabando '+(cn?'en '+cn:'«'+cur.title+'»'),visita:'Visitando '+(cn||'«'+cur.title+'»'),reunion:'En una reunión'+(cn?' con '+cn:''),entrega:'Preparando una entrega'+(cn?' para '+cn:'')}[cur.type]||'En «'+cur.title+'»';
     return {st:cur.type,id:cur.id,k:'ev',txt:tx,sub:'Hasta las '+endS(cur)}}
   const tk=S.tasks.find(x=>x.assignee===m.id&&x.status==='haciendo');
-  if(tk){const p=proj(tk.projectId),v=tk.shared||m.id===meId();return {st:'edicion',id:v?tk.id:'',k:'task',txt:v?'Editando «'+tk.title+'»':'Trabajando en una tarea',sub:v&&p?p.name:''}}
+  if(tk){const c=cli(tk.clientId),v=tk.shared||m.id===meId(),sx=(tk.steps||[]).find(y=>stS(y)==='haciendo');return {st:'edicion',id:v?tk.id:'',k:'task',txt:v?(sx?sx.t:'Editando «'+tk.title+'»'):'Trabajando en una tarea',sub:v?(c?c.name:tk.title):''}}
   const nx=evs.find(e=>toM(e.time)>mins&&evVis(e));
   return {st:'free',id:nx?nx.id:'',k:'ev',txt:'Sin nada en marcha',sub:nx?'Luego: '+nx.title+' a las '+nx.time:''};
 }
@@ -430,16 +436,21 @@ const ageD=t=>{if(!t.start)return -1;return Math.round((parseD(TODAY())-parseD(t
 const ageC=t=>{const d=ageD(t);return t.status==='hecho'||d<0?'':d>=7?'a3':d>=4?'a2':'a1'};
 const ageL=t=>{const d=ageD(t);return d<0?'':d<=0?'Grabado hoy':d===1?'Grabado ayer':'Grabado hace '+d+' días'};
 const prio=(a,b)=>ageD(b)-ageD(a)||byDue(a,b);
-function jobCard(t){
-  const c=cli(t.clientId),p=proj(t.projectId),late=t.due&&t.due<TODAY()&&t.status!=='hecho',st=t.steps||[],dn=st.filter(x=>x.done).length,pc=st.length?Math.round(100*dn/st.length):0;
-  return `<article class="job ${ageC(t)} ${t.shared?'':'priv'} ${t.status==='hecho'?'done':''}">
-  <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>${t.start&&t.status!=='hecho'?`<span class="age ${ageC(t)}">${esc(ageL(t))}</span>`:''}
-  <span class="meta">${t.due?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(fmtD(t.due))}</span>`:''}${st.length?`<span>${dn}/${st.length}</span>`:''}<span>${t.shared?'Equipo':'Individual'}</span></span></button>
+const stS=x=>x.status||(x.done?'hecho':'pendiente');
+function syncTask(t){const st=t.steps||[];st.forEach(x=>{x.status=stS(x);x.done=x.status==='hecho'});if(!st.length)return;t.status=st.every(x=>x.status==='hecho')?'hecho':st.some(x=>x.status==='haciendo')?'haciendo':'pendiente';if(t.status==='hecho')t.today=false}
+function jobCard(t,mode){
+  const c=cli(t.clientId),p=proj(t.projectId),late=t.due&&t.due<TODAY()&&t.status!=='hecho',st=t.steps||[],dn=st.filter(x=>stS(x)==='hecho').length,pc=st.length?Math.round(100*dn/st.length):0;
+  mode=mode||(t.status==='hecho'?'done':t.status==='haciendo'?'doing':'pend');
+  const rows=st.filter(x=>mode==='done'||stS(x)===(mode==='doing'?'haciendo':'pendiente'));
+  return `<article class="job ${mode!=='done'?ageC(t):''} ${t.shared?'':'priv'} ${mode==='done'?'done':''}">
+  <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>${t.start&&mode!=='done'?`<span class="age ${ageC(t)}">${esc(ageL(t))}</span>`:''}
+  <span class="meta">${t.due?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(fmtD(t.due))}</span>`:''}${st.length?`<span>${dn}/${st.length} hechas</span>`:''}<span>${t.shared?'Equipo':'Individual'}</span></span></button>
   <div class="jav">${av(t.assignee)}</div>
   ${st.length?`<div class="prog"><i style="width:${pc}%"></i></div>`:''}
-  <ul class="subs">${st.map(x=>`<li class="${x.done?'on':''}"><button type="button" class="sck ${x.done?'on':''}" data-a="sub" data-id="${esc(t.id)}" data-s="${esc(x.id)}" aria-label="Marcar subtarea">${x.done?'✓':''}</button><span>${esc(x.t)}</span></li>`).join('')}</ul>
-  <form class="subadd" data-f2="sub" data-id="${esc(t.id)}"><input class="inp" placeholder="+ Subtarea (editar fotos, reel…)" aria-label="Nueva subtarea"></form>
-  ${t.status!=='hecho'?`<div class="jf"><button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}" ${t.status==='haciendo'?'aria-pressed="true"':''}>${t.status==='pendiente'?'Empezar →':'En ello ✓'}</button>${t.status==='haciendo'?'<span class="enello">Para terminarla, entra en la tarea</span>':''}</div>`:''}</article>`;
+  ${st.length?`<ul class="subs">${rows.map(x=>{const s2=stS(x);return `<li class="${s2==='hecho'?'on':''}">${s2==='pendiente'?`<button type="button" class="sgo" data-a="stStart" data-id="${esc(t.id)}" data-s="${esc(x.id)}" aria-label="Empezar ${esc(x.t)}">▶</button>`:s2==='haciendo'?`<span class="sdo" title="En ello">●</span>`:'<span class="sdn">✓</span>'}<button type="button" class="stt" data-a="stOpen" data-id="${esc(t.id)}" data-s="${esc(x.id)}">${esc(x.t)}${x.due?`<small> · entrega ${esc(fmtD(x.due))}</small>`:''}</button>${s2==='haciendo'?'<span class="enl">En ello</span>':''}</li>`}).join('')}</ul>`:''}
+  ${mode==='pend'?`<form class="subadd" data-f2="sub" data-id="${esc(t.id)}"><input class="inp" placeholder="+ Subtarea (editar fotos, reel…)" aria-label="Nueva subtarea"></form>`:''}
+  ${mode==='doing'&&st.length?'<p class="enello" style="margin:6px 0 0">Para terminar una parte, tócala y márcala como hecha.</p>':''}
+  ${!st.length&&mode!=='done'?`<div class="jf"><button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}" ${t.status==='haciendo'?'aria-pressed="true"':''}>${t.status==='pendiente'?'Empezar →':'En ello ✓'}</button>${t.status==='haciendo'?'<span class="enello">Para terminarla, entra en la tarea</span>':''}</div>`:''}</article>`;
 }
 function vTareas(){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'';
@@ -449,14 +460,15 @@ function vTareas(){
   if(pm)ts=ts.filter(t=>t.assignee===pm);
   const mine=t=>!t.shared?0:t.assignee===meId()?1:2;
   ts.sort((a,b)=>mine(a)-mine(b)||prio(a,b));
-  const pend=ts.filter(t=>t.status==='pendiente'),doing=ts.filter(t=>t.status==='haciendo'),dn=ts.filter(t=>t.status==='hecho');
+  const has=(t,s2)=>(t.steps||[]).length?(t.steps.some(x=>stS(x)===s2)):t.status===s2;
+  const pend=ts.filter(t=>t.status!=='hecho'&&has(t,'pendiente')),doing=ts.filter(t=>t.status!=='hecho'&&has(t,'haciendo')),dn=ts.filter(t=>t.status==='hecho');
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']];
   return `<div class="vh"><h1>Tareas</h1></div>
   <div class="seg cseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${f===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}</div>
   ${f==='equipo'?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
-  <h2 class="sh">Pendientes<span>${pend.length}</span></h2>${pend.map(jobCard).join('')||empty('Nada pendiente.')}
-  <h2 class="sh">Haciendo<span>${doing.length}</span></h2>${doing.map(jobCard).join('')||empty('Nada en marcha ahora.')}
-  ${dn.length&&dev()?`<details class="dn"><summary>Hechas (${dn.length}) · modo desarrollador</summary>${dn.map(t=>jobCard(t).replace('</article>',`<div class="jf"><button type="button" class="adv" data-a="reopen" data-id="${esc(t.id)}">Reabrir</button></div></article>`)).join('')}</details>`:''}`;
+  <h2 class="sh">Haciendo<span>${doing.length}</span></h2>${doing.map(t=>jobCard(t,'doing')).join('')||empty('Nada en marcha ahora. Pulsa ▶ en una tarea para empezarla.')}
+  <h2 class="sh">Pendientes<span>${pend.length}</span></h2>${pend.map(t=>jobCard(t,'pend')).join('')||empty('Nada pendiente.')}
+  ${dn.length&&dev()?`<details class="dn"><summary>Hechas (${dn.length}) · modo desarrollador</summary>${dn.map(t=>jobCard(t,'done').replace('</article>',`<div class="jf"><button type="button" class="adv" data-a="reopen" data-id="${esc(t.id)}">Reabrir</button></div></article>`)).join('')}</details>`:''}`;
 }
 function cliList(){
   const q=UI.q.trim().toLowerCase(),ours=UI.ctab!=='captacion';
@@ -562,7 +574,7 @@ function fTask(){
   <div class="g2">${fl('Fecha de grabación / inicio',inp('start',D.start||'','date'))}${fl('Fecha límite',inp('due',D.due,'date'))}</div>
   <div class="g2">${D.tvis==='solo'?'':fl('Quién lo hace',`<select class="sel2" data-f="assignee">${opts(MEM(),D.assignee)}</select>`)}${fl('Proyecto',`<select class="sel2" data-f="projectId">${opts(PRJ(),D.projectId,'Sin proyecto')}</select>`)}</div>
   <div class="helpbox"><h3>Subtareas</h3>
-   ${st.map(s=>`<div class="stp ${s.done?'on':''}"><button type="button" class="ck ${s.done?'on':''}" data-a="dStep" data-s="${esc(s.id)}" aria-label="Marcar subtarea">${s.done?'✓':''}</button><span>${esc(s.t)}</span><button type="button" class="x" data-a="dDel" data-s="${esc(s.id)}" aria-label="Borrar subtarea">×</button></div>`).join('')}
+   ${st.map(s=>`<div class="stp2"><select class="sel2 ss" data-stp="${esc(s.id)}" aria-label="Estado de ${esc(s.t)}">${opts([['pendiente','Pendiente'],['haciendo','En ello'],['hecho','Hecha']],stS(s))}</select><span>${esc(s.t)}</span><button type="button" class="x" data-a="dDel" data-s="${esc(s.id)}" aria-label="Borrar subtarea">×</button></div>`).join('')}
    <div class="g2" style="grid-template-columns:minmax(0,1fr) auto;margin:8px 0 2px"><input class="inp" id="stepIn" placeholder="Editar fotos, editar reel…"><button type="button" class="b" data-a="dAdd">+</button></div></div>
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}
   ${S.settings.ayuda?`<div class="helpbox"><h3>Ayuda para trabajar</h3>
@@ -570,6 +582,13 @@ function fTask(){
    <label class="sw"><span>Para hoy (máximo 3)</span><input type="checkbox" data-f="today" ${D.today?'checked':''}></label>
    ${fl('Aviso a esta hora',inp('at',D.at,'datetime-local'))}</div>`:''}${foot(!D._new)}`;
 }
+function fSub(){const t=byId('tasks',D._tid),c=t&&cli(t.clientId);
+  return `<h2>${esc(D.t||'Subtarea')}</h2><p class="emp" style="margin-top:-6px">${esc(c?c.name+' · ':'')}${esc(t?t.title:'')}</p>
+  ${fl('Nombre',inp('t',D.t,'text','Editar fotos'))}
+  <div class="rad" style="margin-bottom:12px">${[['pendiente','Pendiente'],['haciendo','En ello'],['hecho','Hecha']].map(([k,l])=>`<label><input type="radio" name="sst" data-f="status" value="${k}" ${stS(D)===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
+  ${fl('Fecha de entrega',inp('due',D.due||'','date'))}
+  ${stS(D)!=='hecho'?'<button type="button" class="b pri" data-a="subDone" style="width:100%;margin-bottom:10px">Marcar como hecha</button>':''}
+  <div class="btns"><button type="button" class="b pri" data-a="saveS">Guardar</button><button type="button" class="b" data-a="close">Cancelar</button>${dev()?'<button type="button" class="b warn" data-a="subDel">Borrar</button>':''}</div>`}
 function fClient(){
   const tk=S.tasks.filter(t=>t.clientId===D.id);
   return `<h2>${D._new?'Nuevo cliente':esc(D.name)}</h2>
@@ -604,17 +623,17 @@ const newCli=()=>({scope:UI.cscope==='individual'?'solo':'equipo',owner:meId(),i
 const newEv=o=>({owner:meId(),shared:true,id:uid(),title:'',type:'visita',date:UI.day,dateEnd:'',time:'',end:'',place:'',allDay:false,reason:'trabajo',busyTeam:false,assignee:meId(),clientId:'',notes:'',_new:true,...o});
 const LISTS={task:'tasks',client:'clients',event:'events',invoice:'invoices'};
 function openS(k,o){DK=k;D=JSON.parse(JSON.stringify(o));if(k==='task')D.tvis=D.shared===false?'solo':'equipo';if(k==='event'){D.vis=D.shared===false?'solo':'equipo';D.multi=!!(D.dateEnd&&D.dateEnd>D.date)}drawS();$('#sheet').hidden=false;document.body.classList.add('lock');if(D._new)setTimeout(()=>{const f=$('#sb input[data-f]');f&&f.focus()},60)}
-function drawS(){$('#sb').innerHTML=DK==='task'?fTask():DK==='client'?fClient():DK==='invoice'?fInvoice():fEvent()}
+function drawS(){$('#sb').innerHTML=DK==='sub'?fSub():DK==='task'?fTask():DK==='client'?fClient():DK==='invoice'?fInvoice():fEvent()}
 function closeS(){$('#sheet').hidden=true;document.body.classList.remove('lock');D=null}
-function collect(){document.querySelectorAll('#sb [data-f]').forEach(i=>{if(i.type==='radio'&&!i.checked)return;D[i.dataset.f]=i.type==='checkbox'?i.checked:i.value.trim()});
+function collect(){if(DK==='task')document.querySelectorAll('#sb [data-stp]').forEach(sel=>{const x=(D.steps||[]).find(y=>y.id===sel.dataset.stp);if(x){x.status=sel.value;x.done=sel.value==='hecho'}});document.querySelectorAll('#sb [data-f]').forEach(i=>{if(i.type==='radio'&&!i.checked)return;D[i.dataset.f]=i.type==='checkbox'?i.checked:i.value.trim()});
   if(DK==='invoice'){const sh=[];document.querySelectorAll('#sb [data-sh]').forEach(c=>{if(!c.checked)return;const p=document.querySelector('#sb [data-shp="'+c.dataset.sh+'"]'),old=(D.shares||[]).find(x=>x.m===c.dataset.sh);sh.push({m:c.dataset.sh,pct:p?(+p.value||0):(old?old.pct:0)})});D.shares=sh}}
 function commit(){
-  collect();if(DK==='client')MEGA.forEach(([k])=>{if(D[k]&&!okU(D[k]))D[k]='https://'+D[k].replace(/^\w+:\/\//,'')});if(DK==='event'&&D.type==='ocupado'&&!D.title)D.title=RS[D.reason]||'Ocupado';if(DK==='event'&&D.allDay){D.time='';D.end=''}if(DK==='event'&&(D.vis!=='solo'||D.type==='ocupado'))D.busyTeam=false;if(DK==='event'){if(D.vis==='solo')D.assignee=meId();if(!D.multi||!D.dateEnd||D.dateEnd<=D.date)D.dateEnd='';delete D.multi}const nm=DK==='client'?'name':DK==='invoice'?'clientId':'title';
+  collect();if(DK==='sub'){if(!D.t){toast('Ponle nombre.');return false}const t=byId('tasks',D._tid),x=t&&t.steps.find(y=>y.id===D.id);if(!x)return false;const was=t.status;x.t=D.t;x.status=D.status;x.due=D.due||'';syncTask(t);if(t.status==='hecho'&&was!=='hecho')toast('¡Misión cumplida! «'+t.title+'» terminada.');else if(D.status==='hecho')cheer();return true}if(DK==='client')MEGA.forEach(([k])=>{if(D[k]&&!okU(D[k]))D[k]='https://'+D[k].replace(/^\w+:\/\//,'')});if(DK==='event'&&D.type==='ocupado'&&!D.title)D.title=RS[D.reason]||'Ocupado';if(DK==='event'&&D.allDay){D.time='';D.end=''}if(DK==='event'&&(D.vis!=='solo'||D.type==='ocupado'))D.busyTeam=false;if(DK==='event'){if(D.vis==='solo')D.assignee=meId();if(!D.multi||!D.dateEnd||D.dateEnd<=D.date)D.dateEnd='';delete D.multi}const nm=DK==='client'?'name':DK==='invoice'?'clientId':'title';
   if(!D[nm]){toast(DK==='invoice'?'Elige el cliente de la factura.':'Escribe un nombre primero.');return false}
   if(DK==='invoice'&&D.scope==='solo'){D.shares=[{m:meId(),pct:100}];D.bote='0';D.owner=meId()}
   if(DK==='invoice'){if(!(+D.base>0)){toast('Pon el importe de la factura.');return false}const su=D.shares.reduce((a,x)=>a+(+x.pct||0),0);if(D.shares.length&&Math.abs(su-100)>0.05){toast('El reparto debe sumar 100 % (ahora '+r2(su)+' %).');return false}}
   if(DK==='task'&&D.today&&!S.tasks.some(t=>t.id===D.id&&t.today)&&S.tasks.filter(t=>t.today&&t.status!=='hecho'&&t.assignee===D.assignee&&t.id!==D.id).length>=3){toast('Ya hay 3 tareas para hoy. Quita una primero.');return false}
-  const arr=S[LISTS[DK]],was=arr.find(x=>x.id===D.id),o={...D};delete o._new;delete o._touched;if(DK==='task'){o.shared=o.tvis!=='solo';if(!o.shared)o.assignee=meId();delete o.tvis}if(DK==='event'){o.shared=o.vis!=='solo';delete o.vis;if(!o.owner)o.owner=meId()}
+  const arr=S[LISTS[DK]],was=arr.find(x=>x.id===D.id),o={...D};delete o._new;delete o._touched;if(DK==='task'){if(o.status==='hecho'&&(o.steps||[]).length&&(!was||was.status!=='hecho'))o.steps.forEach(x=>{x.status='hecho';x.done=true});syncTask(o);o.shared=o.tvis!=='solo';if(!o.shared)o.assignee=meId();delete o.tvis}if(DK==='event'){o.shared=o.vis!=='solo';delete o.vis;if(!o.owner)o.owner=meId()}
   if(DK==='task'){if(o.status==='hecho'){o.today=false;if(!was||was.status!=='hecho')cheer()}if(was&&was.at!==o.at)o.fired=false}
   if(was)Object.assign(was,o);else arr.unshift(o);return true;
 }
@@ -787,6 +806,10 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;unlock();
   switch(a){
   case 'close':closeS();break;
+  case 'stStart':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);x.status='haciendo';syncTask(t);save();toast('«'+x.t+'» en marcha.')}break;
+  case 'stOpen':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);DK='sub';D={...x,status:stS(x),_tid:t.id};drawS();$('#sheet').hidden=false;document.body.classList.add('lock')}break;
+  case 'subDone':{const r=document.querySelector('#sb [data-f=status][value=hecho]');if(r)r.checked=true;if(commit()){save();closeS()}}break;
+  case 'subDel':if(dev()){if(b.dataset.sure){const t=byId('tasks',D._tid);t.steps=t.steps.filter(y=>y.id!==D.id);syncTask(t);save();closeS()}else{b.dataset.sure=1;b.textContent='Pulsa otra vez'}}break;
   case 'ftab':UI.ftab=v;render();break;
   case 'fscope':UI.fscope=v;render();break;
   case 'cscope':UI.cscope=v;render();break;
@@ -853,7 +876,7 @@ document.addEventListener('change',e=>{const i=e.target;
   else if(i.id==='imp'&&i.files[0]&&dev()){i.files[0].text().then(t=>{const d=JSON.parse(t);if(d.v!==1||!Array.isArray(d.tasks))throw 0;S=d;save();toast('Copia restaurada.')}).catch(()=>toast('Ese archivo no es una copia de Lumiret.'));i.value=''}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){UI.q=t.value;$('#clist').innerHTML=cliList()}else if(t.dataset.calc){UI.calc[t.dataset.calc]=t.value;$('#cresw').innerHTML=calcRes()}else if(t.dataset.calcp!==undefined){UI.calc.sel[t.dataset.calcp]=t.value;$('#cresw').innerHTML=calcRes()}});
-document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.f2==='sub'){e.preventDefault();const t=byId('tasks',f.dataset.id),i=f.querySelector('input'),v=i.value.trim();if(t&&v){t.steps.push({id:uid(),t:v,done:false});if(t.status==='hecho')t.status='haciendo';save();const ni=document.querySelector(`form[data-id="${t.id}"] input`);ni&&ni.focus()}}});
+document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.f2==='sub'){e.preventDefault();const t=byId('tasks',f.dataset.id),i=f.querySelector('input'),v=i.value.trim();if(t&&v){t.steps.push({id:uid(),t:v,done:false,status:'pendiente'});syncTask(t);save();const ni=document.querySelector(`form[data-id="${t.id}"] input`);ni&&ni.focus()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&D)closeS();if(e.key==='Enter'&&e.target.matches('div[data-a]')){e.preventDefault();e.target.click()}if(e.key==='Enter'&&e.target.id==='stepIn'){e.preventDefault();$('[data-a=dAdd]').click()}});
 $('#fab').onclick=()=>{unlock();if(UI.tab==='facturas')openS('invoice',newInv());else if(UI.tab==='clientes')openS('client',{...newCli(),status:UI.ctab==='captacion'?'visitar':'cliente'});else if(UI.tab==='calendario')openS('event',newEv({shared:UI.cal!=='individual'}));else openS('task',newTask({today:false,shared:UI.tab==='tareas'?UI.cal!=='individual':true,assignee:UI.tab==='tareas'&&UI.calMem?UI.calMem:meId()}))};
 
