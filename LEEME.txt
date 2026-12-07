@@ -1,0 +1,44 @@
+ÓRBITA · LUMIRET — INSTALACIÓN Y CUENTA DE GOOGLE
+==================================================
+
+PARTE 1 · PUBLICAR LA APP (GitHub Pages, gratis)
+-------------------------------------------------
+1) Descomprime el ZIP. Verás: index.html, manifest.webmanifest, sw.js, LEEME.txt y la carpeta "icons".
+2) Entra en https://github.com (crea cuenta si no tienes).
+3) "+" arriba a la derecha > "New repository" > nombre: orbita > Public > "Create repository".
+4) Pulsa "uploading an existing file", arrastra TODO lo de dentro de la carpeta (incluida "icons")
+   y pulsa "Commit changes". (Si ya existía, sube los archivos encima para sustituirlos.)
+5) "Settings" > "Pages" > Branch: "main" y "/ (root)" > "Save".
+6) En 1-2 minutos tu app estará en:  https://TU-USUARIO.github.io/orbita/
+   Apunta esa dirección: la necesitas en la parte 2.
+
+PARTE 2 · ENTRAR CON GOOGLE (una sola vez, ~10 minutos, desde ordenador)
+-----------------------------------------------------------------------
+1) Ve a https://console.cloud.google.com y entra con tu cuenta de Google.
+2) Arriba, "Seleccionar proyecto" > "Proyecto nuevo" > nombre: ORBITA > "Crear".
+3) Menú > "APIs y servicios" > "Biblioteca" > busca "Google Calendar API" > "Habilitar".
+4) Menú > "APIs y servicios" > "Pantalla de consentimiento de OAuth" (o "Google Auth Platform"):
+   - Tipo de usuario: Externo.
+   - Nombre de la app: ÓRBITA. Correo de asistencia: el tuyo.
+   - En "Usuarios de prueba" (Público / Audience), añade los Gmail de Carlos, Carmen y José.
+     Mientras la app esté "en pruebas", solo esos correos pueden entrar. Es lo que queremos.
+5) Menú > "APIs y servicios" > "Credenciales" > "Crear credenciales" > "ID de cliente de OAuth":
+   - Tipo: Aplicación web. Nombre: ÓRBITA web.
+   - "Orígenes de JavaScript autorizados": añade  https://TU-USUARIO.github.io
+     (sin /orbita al final y sin barra final).
+   - "Crear" y copia el "ID de cliente" (termina en .apps.googleusercontent.com).
+6) Abre tu app (https://TU-USUARIO.github.io/orbita/) > Ajustes > Cuenta de Google >
+   "ID de cliente de Google (configuración)" > pega el ID.
+   Pásame ese ID y lo dejo puesto dentro de la app para que Carmen y José no tengan que pegarlo.
+7) Pulsa "Entrar con Google" y acepta los permisos.
+   Como la app está en pruebas, Google avisará de que "no está verificada": pulsa
+   "Continuar". Es normal en apps propias.
+
+PARTE 3 · INSTALAR EN EL MÓVIL
+------------------------------
+- Android: abre la dirección en Chrome > menú ⋮ > "Instalar aplicación".
+- iPhone: ábrela en Safari > Compartir > "Añadir a pantalla de inicio".
+
+A TENER EN CUENTA
+- Por ahora los datos se guardan en cada móvil. Haz "Copia de seguridad" en Ajustes de vez en cuando.
+- La sesión de Google dura 1 hora; al sincronizar después te la pide otra vez con un toque.
