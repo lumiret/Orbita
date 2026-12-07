@@ -166,6 +166,7 @@ body.isdev .brand small::after{content:" · DEV";color:#ff7b7f;font-weight:800}
 .cres span{flex:1;color:var(--mut)}.cres b{font-size:17px;white-space:nowrap}.cres .bk b{color:var(--skyd)}
 button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:100%;text-align:start;cursor:pointer}
 .tabs .tab{font-size:10.5px}
+.row.solo,.cl.solo{border-style:dashed;border-color:light-dark(#9aa8b5,#4b6075)}
 .row.inv.solo{border-style:dashed;border-color:light-dark(#9aa8b5,#4b6075)}
 .ct2{font-size:16px;margin-bottom:10px}
 .chart{display:flex;flex-direction:column;gap:8px}
@@ -329,11 +330,11 @@ function seed(){
 }
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!S||!S.v||S.sample)S=seed();
-if(!S.gcal)S.gcal=[];if(!S.trash)S.trash=[];if(!S.invoices)S.invoices=[];S.invoices.forEach(i=>{if(!i.scope)i.scope='equipo';if(!i.owner)i.owner=S.settings.me});if(S.settings.bote===undefined)S.settings.bote=10;if(S.settings.gPush===undefined)S.settings.gPush=true;
+if(!S.gcal)S.gcal=[];if(!S.trash)S.trash=[];if(!S.invoices)S.invoices=[];S.clients.forEach(c=>{if(!c.scope)c.scope='equipo';if(!c.owner)c.owner=S.settings.me});S.invoices.forEach(i=>{if(!i.scope)i.scope='equipo';if(!i.owner)i.owner=S.settings.me});if(S.settings.bote===undefined)S.settings.bote=10;if(S.settings.gPush===undefined)S.settings.gPush=true;
 if(S.v===6){S.v=7;const keep=new Set([S.settings.me]);S.members=S.members.filter(m=>keep.has(m.id));const m0=S.members[0];if(m0&&!S.settings.gEmail&&m0.name==='Carlos')m0.name='Tú'}
 if(S.v!==7){S.v=7;S.members.forEach(m=>{if(m.name==='Yo')m.name='Carlos'})}
 S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Vacaciones')e.title='Ocupado'}if(e.shared===undefined)e.shared=true;if(!e.owner)e.owner=e.assignee});
-const UI={fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
+const UI={cscope:'todo',fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
 let ac=null,T=null;try{T=JSON.parse(localStorage.getItem('lumiret-timer')||'null')}catch(e){}
 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
@@ -361,7 +362,9 @@ function taskCard(t){
   <div class="cside">${av(t.assignee)}${t.status!=='hecho'?`<button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}">${t.status==='pendiente'?'Empezar':'Hecho ✓'}</button>`:''}</div></article>`;
 }
 function evRow(e){const c=cli(e.clientId);return `<button type="button" class="row" data-a="editEvent" data-id="${esc(e.id)}"><span class="time">${allD(e)?'<small style="font-size:12px">Todo el día</small>':esc(e.time)}${e.end?`<small style="display:block;font-size:12px;color:var(--mut)">${esc(e.end)}</small>`:''}</span><span class="rt"><b>${esc(e.title)}</b><small>${esc(ET[e.type]||'')}${e.type==='ocupado'&&RS[e.reason]?' · '+RS[e.reason]:''} · ${esc(fmtD(e.date))}${e.dateEnd&&e.dateEnd>e.date?' → '+esc(fmtD(e.dateEnd)):''}${c?' · '+esc(c.name):''}${e.place?' · '+esc(e.place):''}</small></span>${av(e.assignee)}</button>`}
-function cliRow(c){return `<button type="button" class="row" data-a="editClient" data-id="${esc(c.id)}"><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.next?' · seguimiento '+esc(fmtD(c.next)):''}</small></span><span class="pill s-${esc(c.status)}">${esc(CS[c.status]||'')}</span></button>`}
+const cVis=()=>S.clients.filter(c=>c.scope!=='solo'||c.owner===meId());
+const cSc=L=>UI.cscope==='equipo'?L.filter(c=>c.scope!=='solo'):UI.cscope==='individual'?L.filter(c=>c.scope==='solo'):L;
+function cliRow(c){return `<button type="button" class="row ${c.scope==='solo'?'solo':''}" data-a="editClient" data-id="${esc(c.id)}"><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.next?' · seguimiento '+esc(fmtD(c.next)):''}</small></span><span class="pill s-${esc(c.status)}">${esc(CS[c.status]||'')}</span></button>`}
 const focusT=()=>S.tasks.find(t=>t.today&&t.status!=='hecho'&&t.assignee===meId())||S.tasks.find(t=>t.assignee===meId()&&t.status!=='hecho'&&t.due&&t.due<=TODAY());
 function mmss(ms){ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return pad(Math.floor(s/60))+':'+pad(s%60)}
 function nowBlock(){
@@ -447,7 +450,7 @@ function vTareas(){
 }
 function cliList(){
   const q=UI.q.trim().toLowerCase(),ours=UI.ctab!=='captacion';
-  let l=ours?S.clients.filter(c=>c.status==='cliente'):S.clients.filter(c=>c.status!=='cliente'&&(!UI.cstat||c.status===UI.cstat)&&(UI.cstat==='no'||!S.settings.hideNo||c.status!=='no'));
+  const B=cSc(cVis());let l=ours?B.filter(c=>c.status==='cliente'):B.filter(c=>c.status!=='cliente'&&(!UI.cstat||c.status===UI.cstat)&&(UI.cstat==='no'||!S.settings.hideNo||c.status!=='no'));
   if(q)l=l.filter(c=>[c.name,c.type,c.zone,c.contact].join(' ').toLowerCase().includes(q));
   l.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   return l.map(ours?ourCard:cliRow).join('')||empty(q?'Ningún cliente coincide.':ours?'Aún no hay clientes. Pulsa + para añadir uno.':'No hay negocios aquí.');
@@ -456,15 +459,16 @@ const MEGA=[['megaAll','Todo'],['megaBranding','Branding'],['megaBrutos','Brutos
 const FOLD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 function ourCard(c){
   const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho');
-  return `<article class="cl"><button type="button" class="clh" data-a="editClient" data-id="${esc(c.id)}"><span class="clav">${esc(ini(c.name))}</span><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.contact?' · '+esc(c.contact):''}</small></span></button>
+  return `<article class="cl ${c.scope==='solo'?'solo':''}"><button type="button" class="clh" data-a="editClient" data-id="${esc(c.id)}"><span class="clav">${esc(ini(c.name))}</span><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.contact?' · '+esc(c.contact):''}</small></span></button>
   <div class="mega">${MEGA.map(([k,l])=>okU(c[k])?`<a class="mg ${k==='megaAll'?'all':''}" href="${esc(c[k])}" target="_blank" rel="noopener">${FOLD}<span>${l}</span></a>`:`<button type="button" class="mg off" data-a="editClient" data-id="${esc(c.id)}">${FOLD}<span>${l}</span><i>+</i></button>`).join('')}</div>
   ${jobs.length?`<a class="cljobs" href="#tareas">${jobs.length} trabajo${jobs.length>1?'s':''} en marcha: ${jobs.map(t=>esc(t.title)).join(', ')}</a>`:''}
   ${(()=>{const iv=invVis().filter(i=>i.clientId===c.id);return iv.length?`<button type="button" class="cljobs" data-a="fcliGo" data-id="${esc(c.id)}">${iv.length} factura${iv.length>1?'s':''} · ${eur(iv.reduce((a,i)=>a+(+i.base||0),0))} · ${iv.filter(i=>i.status!=='cobrada').length} pendiente${iv.filter(i=>i.status!=='cobrada').length===1?'':'s'}</button>`:''})()}</article>`;
 }
 function vClientes(){
-  const n=s=>S.clients.filter(c=>c.status===s).length,ours=UI.ctab!=='captacion';
+  const B=cSc(cVis()),n=s=>B.filter(c=>c.status===s).length,ours=UI.ctab!=='captacion';
   return `<div class="vh"><h1>Clientes</h1></div>
-  <div class="seg cseg"><button type="button" data-a="ctab" data-v="nuestros" aria-pressed="${ours}">Nuestros clientes <i class="cnum">${n('cliente')}</i></button><button type="button" data-a="ctab" data-v="captacion" aria-pressed="${!ours}">Captación <i class="cnum">${S.clients.length-n('cliente')}</i></button></div>
+  <div class="seg cseg"><button type="button" data-a="ctab" data-v="nuestros" aria-pressed="${ours}">Nuestros clientes <i class="cnum">${n('cliente')}</i></button><button type="button" data-a="ctab" data-v="captacion" aria-pressed="${!ours}">Captación <i class="cnum">${B.length-n('cliente')}</i></button></div>
+  <div class="seg cseg" style="margin-top:10px">${[['todo','Todo'],['equipo','Equipo'],['individual','Individual']].map(([k,l])=>`<button type="button" data-a="cscope" data-v="${k}" aria-pressed="${UI.cscope===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}</div>
   <input class="search" id="q" type="search" placeholder="Buscar por nombre, tipo o zona" value="${esc(UI.q)}" autocomplete="off" style="margin-top:12px">
   ${ours?'':`<div class="chips"><button type="button" class="chip" data-a="cstat" data-v="" aria-pressed="${!UI.cstat}">Todos</button>${Object.keys(CS).filter(s=>s!=='cliente').map(s=>`<button type="button" class="chip" data-a="cstat" data-v="${s}" aria-pressed="${UI.cstat===s}">${CS[s]}<i>${n(s)}</i></button>`).join('')}</div>
   <label class="tog"><input type="checkbox" data-set="hideNo" ${S.settings.hideNo?'checked':''}>Ocultar los «No interesado» (no se borran)</label>`}
@@ -536,7 +540,7 @@ let D=null,DK='';
 const opts=(l,v,none)=>(none?`<option value="">${none}</option>`:'')+l.map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
 const fl=(l,h)=>`<label class="fl"><span>${l}</span>${h}</label>`;
 const inp=(f,v,t='text',ph='')=>`<input class="inp" type="${t}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}">`;
-const MEM=()=>S.members.map(m=>[m.id,m.name]),PRJ=()=>S.projects.map(p=>[p.id,p.name]),CLI=()=>S.clients.map(c=>[c.id,c.name]);
+const MEM=()=>S.members.map(m=>[m.id,m.name]),PRJ=()=>S.projects.map(p=>[p.id,p.name]),CLI=()=>cVis().map(c=>[c.id,c.name+(c.scope==='solo'?' (individual)':'')]);
 const foot=(d0)=>{const del=d0&&dev();return `<div class="btns" style="margin-top:6px"><button type="button" class="b pri" data-a="saveS">Guardar</button><button type="button" class="b" data-a="close">Cancelar</button>${del?'<button type="button" class="b warn" data-a="delS">Borrar</button>':''}</div>`};
 function fTask(){
   const st=D.steps||[];
@@ -558,7 +562,9 @@ function fTask(){
 }
 function fClient(){
   const tk=S.tasks.filter(t=>t.clientId===D.id);
-  return `<h2>${D._new?'Nuevo cliente':esc(D.name)}</h2>${fl('Nombre del negocio',inp('name',D.name,'text','Ej. Bar La Playa'))}
+  return `<h2>${D._new?'Nuevo cliente':esc(D.name)}</h2>
+  <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="csc" data-f="scope" value="equipo" ${D.scope!=='solo'?'checked':''}><span>Equipo · Lumiret</span></label><label><input type="radio" name="csc" data-f="scope" value="solo" ${D.scope==='solo'?'checked':''}><span>Individual · solo tú</span></label></div>
+  ${fl('Nombre del negocio',inp('name',D.name,'text','Ej. Bar La Playa'))}
   <div class="g2">${fl('Tipo',inp('type',D.type,'text','Bar, cafetería…'))}${fl('Zona',inp('zone',D.zone,'text','Centro, Somió…'))}</div>
   ${fl('Estado',`<select class="sel2" data-f="status">${opts(Object.entries(CS),D.status)}</select>`)}
   <div class="g2">${fl('Persona de contacto',inp('contact',D.contact))}${fl('Teléfono',inp('phone',D.phone,'tel'))}</div>
@@ -584,7 +590,7 @@ function fEvent(){
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}${foot(!D._new)}`;
 }
 const newTask=o=>({id:uid(),title:'',projectId:UI.proj||'',assignee:meId(),status:'pendiente',due:'',shared:true,notes:'',clientId:'',today:false,at:'',fired:false,steps:[],_new:true,...o});
-const newCli=()=>({id:uid(),name:'',type:'',zone:'',status:'visitar',contact:'',phone:'',next:'',notes:'',_new:true});
+const newCli=()=>({scope:UI.cscope==='individual'?'solo':'equipo',owner:meId(),id:uid(),name:'',type:'',zone:'',status:'visitar',contact:'',phone:'',next:'',notes:'',_new:true});
 const newEv=o=>({owner:meId(),shared:true,id:uid(),title:'',type:'visita',date:UI.day,dateEnd:'',time:'',end:'',place:'',allDay:false,reason:'trabajo',busyTeam:false,assignee:meId(),clientId:'',notes:'',_new:true,...o});
 const LISTS={task:'tasks',client:'clients',event:'events',invoice:'invoices'};
 function openS(k,o){DK=k;D=JSON.parse(JSON.stringify(o));if(k==='task')D.tvis=D.shared===false?'solo':'equipo';if(k==='event'){D.vis=D.shared===false?'solo':'equipo';D.multi=!!(D.dateEnd&&D.dateEnd>D.date)}drawS();$('#sheet').hidden=false;document.body.classList.add('lock');if(D._new)setTimeout(()=>{const f=$('#sb input[data-f]');f&&f.focus()},60)}
@@ -773,6 +779,7 @@ document.addEventListener('click',async e=>{
   case 'close':closeS();break;
   case 'ftab':UI.ftab=v;render();break;
   case 'fscope':UI.fscope=v;render();break;
+  case 'cscope':UI.cscope=v;render();break;
   case 'fstat':UI.fstat=v;render();break;
   case 'fper':UI.fper=v;render();break;
   case 'fcliGo':UI.fcli=id||'';UI.ftab='facturas';if(location.hash!=='#facturas')location.hash='facturas';else render();break;
