@@ -483,7 +483,8 @@ function vInicio(){
 const ageD=t=>{if(!t.start)return -1;return Math.round((parseD(TODAY())-parseD(t.start))/864e5)};
 const ageC=t=>{const d=ageD(t);return t.status==='hecho'||d<0?'':d>=7?'a3':d>=4?'a2':'a1'};
 const ageL=t=>{const d=ageD(t);return d<0?'':d<=0?'Grabado hoy':d===1?'Grabado ayer':'Grabado hace '+d+' días'};
-const prio=(a,b)=>ageD(b)-ageD(a)||byDue(a,b);
+const effDue=t=>[t.due,...(t.steps||[]).filter(x=>stS(x)!=='hecho').map(x=>x.due)].filter(Boolean).sort()[0]||'9999';
+const prio=(a,b)=>effDue(a)<effDue(b)?-1:effDue(a)>effDue(b)?1:(ageD(b)-ageD(a));
 const stS=x=>x.status||(x.done?'hecho':'pendiente');
 function syncTask(t){const st=t.steps||[];st.forEach(x=>{x.status=stS(x);x.done=x.status==='hecho'});if(!st.length)return;t.status=st.every(x=>x.status==='hecho')?'hecho':st.some(x=>x.status==='haciendo')?'haciendo':st.some(x=>isRev(x.status))?'revision':'pendiente';if(t.status==='hecho')t.today=false}
 function jobCard(t,mode){
