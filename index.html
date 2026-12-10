@@ -686,8 +686,13 @@ function pickMsg(cat){const r=Math.random(),d=DAYS[TODAY().slice(5)];
   if(cat==='libre'){if(h>=21)pool.push(...FR.noche);if(wd===0||wd===6)pool.push(...FR.finde)}
   else if(cat!=='vacaciones'&&cat!=='ocupado'){pool.push(...FR[h<13?'manana':h<21?'tarde':'noche']);if(wd===1)pool.push(...FR.lunes);if(wd===5)pool.push(...FR.viernes);if(wd===0||wd===6)pool.push(...FR.finde);if(cat!=='libre')pool.push(...FR[AREA()])}
   return {s:rnd(pool)}}
+/* El mensaje se queda unas horas: no cambia al abrir ni al refrescar */
+const MSG_H=3;
+function curMsg(cat){let m=null;try{m=JSON.parse(localStorage.getItem('orbita-msg')||'null')}catch(e){}
+  if(m&&m.cat===cat&&m.day===TODAY()&&Date.now()-m.at<MSG_H*3600e3)return m.o;
+  const o=pickMsg(cat);try{localStorage.setItem('orbita-msg',JSON.stringify({cat,day:TODAY(),at:Date.now(),o}))}catch(e){}return o}
 function msgHTML(o){return `<span class="splash ${o.egg?'long':''}" id="moti" role="status">${esc(o.egg||o.s)}</span>`}
-setInterval(()=>{const el=$('#moti');if(!el||UI.tab!=='inicio'||D)return;const g=el.closest('.greet');if(!g)return;el.classList.add('out');setTimeout(()=>{const n=document.createElement('div');n.innerHTML=msgHTML(pickMsg(g.dataset.cat));el.replaceWith(n.firstChild)},400)},45000);
+setInterval(()=>{const el=$('#moti');if(!el||UI.tab!=='inicio'||D)return;const g=el.closest('.greet');if(!g)return;el.classList.add('out');setTimeout(()=>{const n=document.createElement('div');n.innerHTML=msgHTML(curMsg(g.dataset.cat));el.replaceWith(n.firstChild)},400)},MSG_H*3600e3+5000);
 
 function moti(m,mine){
   const t=TODAY(),seed=[...t].reduce((a,c)=>a+c.charCodeAt(0),0),pick=a=>a[seed%a.length];
@@ -709,7 +714,7 @@ function vInicio(){
   const mine=vis().filter(x=>(x.assignee===m.id||(x.shared&&!x.assignee))&&workLeft(x)>0).sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
   const top=mine;
   const team=S.members.map(x=>({m:x,d:doing(x)}));
-  return `<section class="greet" data-cat="${moti(m,mine).c}">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p>${msgHTML(pickMsg(mo.c))}`})()}</section>
+  return `<section class="greet" data-cat="${moti(m,mine).c}">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p>${msgHTML(curMsg(mo.c))}`})()}</section>
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${(()=>{const rows=[];top.forEach(x=>{const cn=cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente',st=(x.steps||[]).filter(y=>['pendiente','haciendo'].includes(stS(y)));
     if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo',due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo',due:x.due})});
