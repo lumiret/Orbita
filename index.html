@@ -439,14 +439,17 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .sheet::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
 .tmenu{border:0;-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);background:color-mix(in srgb,var(--sf) 82%,transparent)}
 .tseg{display:flex;width:100%}.tseg button{flex:1;padding:0 4px;font-size:13px;white-space:nowrap}
-.fab{left:50%;right:auto;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;padding:0;
+.fab{right:max(18px,calc(50% - 362px));bottom:calc(84px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;padding:0;
   background:linear-gradient(145deg,color-mix(in srgb,var(--area) 70%,#fff),var(--area))!important;color:#fff;
   box-shadow:0 8px 20px -6px color-mix(in srgb,var(--area) 80%,#000),inset 0 1px 0 #ffffff80;transition:transform .15s}
 .fab::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid color-mix(in srgb,var(--area) 35%,transparent)}
 .fab svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 1px 1px #0003)}
-.fab:hover{transform:translateX(-50%) scale(1.06)}.fab:active{transform:translateX(-50%) scale(.92)}
+.fab:hover{transform:scale(1.06)}.fab:active{transform:scale(.92)}
 #view{padding-bottom:150px}
 .greet h1{max-width:72%;position:relative;z-index:1}
+.egg{position:relative;z-index:2;display:block;margin-top:10px;max-width:100%;background:#ffffff14;border:1px solid #ffffff22;border-radius:12px;padding:8px 10px;color:#e9f4fb;font-size:13.5px;line-height:1.35;font-weight:600;animation:eggin .5s ease}
+@keyframes eggin{from{opacity:0;transform:translateY(6px)}}
+#moti.out{opacity:0;transition:opacity .4s}
 /* Para revisar */
 .revbox .bh h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#8f7ae6;margin-right:8px;vertical-align:middle}
 .rvr{display:grid;grid-template-columns:34px minmax(0,1fr) 14px;gap:10px;align-items:center;min-height:54px;color:var(--ink);text-decoration:none}
@@ -609,6 +612,41 @@ const PLANETS=`<svg class="planets" viewBox="0 0 260 190" aria-hidden="true"><de
 <g class="fl2"><circle cx="92" cy="128" r="15" fill="url(#pg2)"/><circle cx="87" cy="123" r="3" fill="#fff" opacity=".35"/></g>
 <g class="fl3"><circle cx="232" cy="146" r="10" fill="url(#pg3)"/></g>
 <g class="fl2"><circle cx="40" cy="96" r="5" fill="#5f7080"/></g></svg>`;
+/* ---------- FRASES (base fija: no se generan, solo se eligen al azar) ---------- */
+const FR={
+ libre:['¡Disfruta tu día libre!','¡Hoy el día es tuyo!','¡A descansar!','¡Modo planeta tranquilo!','¡Órbita libre!','¡Recarga motores!','¡Nada en el radar!','¡Cielo despejado!','¡Día de sofá permitido!','¡Hoy toca vivir!','¡Respira hondo!','¡Ni un asteroide!','¡Gravedad cero!','¡Paz espacial!','¡Mereces este día!'],
+ vacaciones:['¡A desconectar!','¡Recarga pilas!','¡Disfruta, astronauta!','¡Fuera del mapa!','¡Modo avión!','¡Nada de correos!','¡Vacaciones = sagradas!','¡A tomar el sol!','¡Ni mires el móvil!','¡La nave se cuida sola!'],
+ ocupado:['¡Esto espera!','¡Mañana más!','¡Hoy toca otra cosa!','¡Lo de aquí aguanta!','¡Concéntrate en lo tuyo!','¡Una cosa cada vez!','¡Volvemos pronto!'],
+ mucho:['¡Poco a poco se saca todo!','¡Primero lo rojo!','¡Paso a paso!','¡Tú puedes!','¡Una a una!','¡Respira y arranca!','¡Empieza por la fácil!','¡5 minutos y ya!','¡Divide y vencerás!','¡No hace falta perfecto!','¡Lo hecho, hecho está!','¡Hoy despegas!','¡Motores a tope!','¡Cada tick cuenta!','¡Más vale hecho que perfecto!','¡Un cohete también arranca lento!','¡Pide ayuda si hace falta!','¡Café y a por ello!'],
+ marcha:['¡Sigue así!','¡Vas genial!','¡Ya queda menos!','¡Estás en racha!','¡No pares ahora!','¡Velocidad crucero!','¡Así se hace!','¡Imparable!','¡Qué ritmo!','¡Rumbo fijo!','¡Eso es foco!','¡Vas volando!','¡Casi en órbita!','¡Máquina!','¡Todo fluye!'],
+ ritmo:['¡Coge carrerilla!','¡Una a una!','¡A por ello!','¡Buen día para avanzar!','¡Hoy se nota!','¡Arranca por una!','¡Lista lista para despegar!','¡Lo vas a bordar!','¡Dale caña!','¡Hoy cunde!','¡Ritmo y café!','¡A tope!'],
+ tranquilo:['¡Hoy vuela!','¡Pan comido!','¡Te sobra tiempo!','¡Día suave!','¡Fácil y para casa!','¡Sin prisa, sin pausa!','¡Hoy acabas pronto!','¡Esto es un paseo!','¡Día ligero!','¡Rápido y listo!','¡Tranqui, controlas!'],
+ manana:['¡Buenos días, crack!','¡Café y despegue!','¡El día es tuyo!','¡Mañana productiva!','¡A estrenar el día!'],
+ tarde:['¡La tarde también cuenta!','¡Último empujón!','¡Tarde de foco!','¡Merienda y a darle!'],
+ noche:['¡Mañana más!','¡A dormir pronto!','¡Desconecta ya!','¡Las estrellas te esperan!','¡Buenas noches, astronauta!'],
+ lunes:['¡Lunes, pero tú puedes!','¡Lunes de despegue!','¡Semana nueva, misión nueva!'],
+ viernes:['¡Viernes, último empujón!','¡Casi finde!','¡Viernes power!','¡Acaba y a disfrutar!'],
+ finde:['¡Es finde!','¡Finde = recarga!','¡Hoy no se trabaja (mucho)!'],
+ mk:['¡A petarlo en redes!','¡Hoy algo se hace viral!','¡Copy corto, impacto largo!','¡El algoritmo te quiere!','¡Publica y a por otra!','¡Engagement a tope!'],
+ av:['¡Corta, que sobra!','¡Ese reel va a quedar top!','¡Luz, cámara, acción!','¡Render y a otra cosa!','¡Menos es más en edición!','¡Tus planos molan!']
+};
+/* Chistes (salen a veces) */
+const JOKES=['¿Por qué el editor nunca se pierde? Porque siempre sigue la línea de tiempo.','Mi render iba al 99 %… desde el martes.','¿Qué le dice un pixel a otro? ¡Qué bien te veo de cerca!','Exporté el vídeo «final_final_ahora_sí_v3.mp4». Ese era el bueno.','Un astronauta entra en un bar… y no hay ambiente.','¿Cómo se despide un fotógrafo? ¡Hasta otro clic!','Le dije al cliente «es la última corrección»… y se rio.','¿Por qué el móvil fue al psicólogo? Tenía demasiadas notificaciones sin resolver.','El algoritmo y yo tenemos una relación complicada.','¿Qué hace una abeja en el gimnasio? ¡Zum-ba!','Mi superpoder: abrir 47 pestañas y no usar ninguna.','¿Cuál es el colmo de un editor? Que su novia le corte.','Premiere se ha cerrado inesperadamente. Yo también, a veces.','¿Qué planeta es el más elegante? Saturno, siempre con anillo.','Hice una foto a la Luna. Estaba en su mejor fase.','El café no hace preguntas. El café entiende.','¿Por qué los astronautas no discuten? Porque necesitan espacio.','Ctrl + Z para la vida, por favor.','¿Qué le dijo el trípode a la cámara? Yo te sostengo.','Guardar, guardar, guardar. Nunca se sabe.'];
+/* Curiosidades (rarísimas) */
+const FACTS=['Los astronautas crecen unos centímetros en el espacio: la columna se estira sin gravedad.','La Luna se aleja de la Tierra unos 3,8 cm cada año.','Las huellas de los astronautas en la Luna pueden durar millones de años: allí no hay viento.','El Sol tiene más del 99 % de toda la masa del sistema solar.','El monte Olimpo de Marte es unas 2,5 veces más alto que el Everest.','Un día en Venus dura más que un año en Venus.','Los pulpos tienen tres corazones.','Las nutrias se dan la mano para dormir y no separarse.','Los flamencos son rosas por lo que comen.','Hay más árboles en la Tierra que estrellas en la Vía Láctea.','El primer vídeo de YouTube dura 19 segundos y se grabó en un zoo.','Tu cerebro gasta alrededor del 20 % de la energía de tu cuerpo.','Una cucharadita de estrella de neutrones pesaría miles de millones de toneladas.','En el espacio las lágrimas no caen: se quedan pegadas al ojo como una burbuja.','La luz del Sol tarda unos 8 minutos en llegar a la Tierra.'];
+/* Efemérides (solo el día que toca) MM-DD */
+const DAYS={'01-01':'Hoy empieza el año. ¡Página en blanco!','01-08':'Un 8 de enero de 1947 nació David Bowie.','01-09':'Un 9 de enero de 2007 se presentó el primer iPhone.','01-27':'Un 27 de enero de 1756 nació Mozart.','02-11':'Un 11 de febrero de 1847 nació Thomas Edison.','02-12':'Un 12 de febrero de 1809 nació Charles Darwin.','02-14':'Hoy es San Valentín. Y un 14 de febrero de 2005 nació YouTube.','02-15':'Un 15 de febrero de 1564 nació Galileo Galilei.','02-24':'Un 24 de febrero de 1955 nació Steve Jobs.','03-14':'Hoy es el Día de Pi (3,14). Y un 14 de marzo de 1879 nació Einstein.','03-20':'Hoy es el Día Internacional de la Felicidad.','03-21':'Un 21 de marzo de 2006 se publicó el primer tuit.','03-30':'Un 30 de marzo de 1853 nació Vincent van Gogh.','04-12':'Un 12 de abril de 1961 Yuri Gagarin fue el primer humano en el espacio.','04-15':'Un 15 de abril de 1452 nació Leonardo da Vinci.','04-16':'Un 16 de abril de 1889 nació Charlie Chaplin.','04-23':'Hoy es el Día del Libro.','05-04':'May the 4th be with you. ¡Día de Star Wars!','05-11':'Un 11 de mayo de 1904 nació Salvador Dalí.','05-17':'Hoy es el Día de Internet.','05-25':'Hoy es el Día del Orgullo Friki.','06-21':'Hoy es el Día de la Música.','06-29':'Un 29 de junio de 2007 salió a la venta el primer iPhone.','06-30':'Hoy es el Día de las Redes Sociales.','07-10':'Un 10 de julio de 1856 nació Nikola Tesla.','07-16':'Un 16 de julio de 1969 despegó el Apolo 11 hacia la Luna.','07-17':'Hoy es el Día Mundial del Emoji. 🚀','07-20':'Un 20 de julio de 1969 el Apolo 11 llegó a la Luna.','08-06':'Un 6 de agosto de 1991 la World Wide Web se abrió al público.','08-19':'Hoy es el Día Mundial de la Fotografía. 📸','09-08':'Hoy es el Día de Asturias. ¡Puxa Asturies!','10-01':'Hoy es el Día Internacional del Café. ☕','10-04':'Un 4 de octubre de 1957 se lanzó el Sputnik, el primer satélite.','10-06':'Un 6 de octubre de 2010 nació Instagram.','10-25':'Un 25 de octubre de 1881 nació Pablo Picasso.','10-28':'Hoy es el Día Mundial de la Animación.','10-31':'Hoy es Halloween. 🎃','11-07':'Un 7 de noviembre de 1867 nació Marie Curie.','11-13':'Hoy es el Día Mundial de la Amabilidad.','12-10':'Un 10 de diciembre de 1815 nació Ada Lovelace, pionera de la programación. Y hoy se entregan los Nobel.','12-24':'Hoy es Nochebuena. 🎄','12-25':'¡Feliz Navidad! 🎄','12-28':'Hoy es el Día de los Inocentes. Y un 28 de diciembre de 1895 los Lumière hicieron la primera proyección de cine.','12-31':'Último día del año. ¡Lo has dado todo!'};
+function pickMsg(cat){const r=Math.random(),d=DAYS[TODAY().slice(5)];
+  if(d&&r<.05)return {egg:'📅 '+d};
+  if(r<.08)return {egg:'💡 '+rnd(FACTS)};
+  if(r<.16)return {egg:'😄 '+rnd(JOKES)};
+  const h=new Date().getHours(),wd=new Date().getDay(),pool=[...(FR[cat]||FR.tranquilo),...(FR[cat]||FR.tranquilo)];
+  if(cat==='libre'){if(h>=21)pool.push(...FR.noche);if(wd===0||wd===6)pool.push(...FR.finde)}
+  else if(cat!=='vacaciones'&&cat!=='ocupado'){pool.push(...FR[h<13?'manana':h<21?'tarde':'noche']);if(wd===1)pool.push(...FR.lunes);if(wd===5)pool.push(...FR.viernes);if(wd===0||wd===6)pool.push(...FR.finde);if(cat!=='libre')pool.push(...FR[AREA()])}
+  return {s:rnd(pool)}}
+function msgHTML(o){return o.egg?`<span class="egg" id="moti">${esc(o.egg)}</span>`:`<span class="splash" id="moti" aria-hidden="true">${esc(o.s)}</span>`}
+setInterval(()=>{const el=$('#moti');if(!el||UI.tab!=='inicio'||D)return;const g=el.closest('.greet');if(!g)return;el.classList.add('out');setTimeout(()=>{const n=document.createElement('div');n.innerHTML=msgHTML(pickMsg(g.dataset.cat));el.replaceWith(n.firstChild)},400)},45000);
+
 function moti(m,mine){
   const t=TODAY(),seed=[...t].reduce((a,c)=>a+c.charCodeAt(0),0),pick=a=>a[seed%a.length];
   const off=S.events.find(e=>e.type==='ocupado'&&e.assignee===m.id&&inDay(e,t)&&allD(e));
@@ -616,20 +654,20 @@ function moti(m,mine){
   const parts=mine.reduce((a,x)=>a+workLeft(x),0);
   const evs=S.events.filter(e=>e.assignee===m.id&&inDay(e,t)&&e.type!=='ocupado').length;
   const cs=parts+' cosa'+(parts===1?'':'s');
-  if(off&&off.reason==='vacaciones')return {h:'De vacaciones',s:pick(['¡A desconectar!','¡Recarga pilas!','¡Disfruta, astronauta!'])};
-  if(off)return {h:'Hoy tienes el día ocupado',s:pick(['¡Esto espera!','¡Mañana más!'])};
-  if(!n&&!evs)return {h:'Día libre',s:pick(['¡Disfruta tu día libre!','¡Hoy el día es tuyo!','¡A descansar!'])};
-  if(parts>=8||red>=2)return {h:'Mucho trabajo hoy · '+cs,s:pick(['¡Poco a poco se saca todo!','¡Primero lo rojo!','¡Paso a paso!','¡Tú puedes!'])};
-  if(doing.length)return {h:'En marcha · '+cs,s:pick(['¡Sigue así!','¡Vas genial!','¡Ya queda menos!'])};
-  if(parts>=4)return {h:'Buen ritmo hoy · '+cs,s:pick(['¡Coge carrerilla!','¡Una a una!','¡A por ello!'])};
-  return {h:'Día tranquilo · '+cs,s:pick(['¡Hoy vuela!','¡Pan comido!','¡Te sobra tiempo!'])};
+  if(off&&off.reason==='vacaciones')return {h:'De vacaciones',c:'vacaciones'};
+  if(off)return {h:'Hoy tienes el día ocupado',c:'ocupado'};
+  if(!n&&!evs)return {h:'Día libre',c:'libre'};
+  if(parts>=8||red>=2)return {h:'Mucho trabajo hoy · '+cs,c:'mucho'};
+  if(doing.length)return {h:'En marcha · '+cs,c:'marcha'};
+  if(parts>=4)return {h:'Buen ritmo hoy · '+cs,c:'ritmo'};
+  return {h:'Día tranquilo · '+cs,c:'tranquilo'};
 }
 function vInicio(){
   const m=me(),t=TODAY();
   const mine=vis().filter(x=>(x.assignee===m.id||(x.shared&&!x.assignee))&&workLeft(x)>0).sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
   const top=mine;
   const team=S.members.map(x=>({m:x,d:doing(x)}));
-  return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+', '+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p><span class="splash" aria-hidden="true">${esc(mo.s)}</span>`})()}</section>
+  return `<section class="greet" data-cat="${moti(m,mine).c}">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p>${msgHTML(pickMsg(mo.c))}`})()}</section>
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${(()=>{const rows=[];top.forEach(x=>{const cn=cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente',st=(x.steps||[]).filter(y=>['pendiente','haciendo'].includes(stS(y)));
     if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo',due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo',due:x.due})});
