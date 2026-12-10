@@ -529,6 +529,9 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .tg i{position:absolute;inset:0;border-radius:999px;background:light-dark(#e3e3e8,#3a3a3f);transition:background .2s}
 .tg i::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0003;transition:transform .2s}
 .tg input:checked+i{background:#34c759}.tg input:checked+i::after{transform:translateX(18px)}.tg input:focus-visible+i{outline:3px solid var(--sky);outline-offset:2px}
+#tmbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 14px 6px;background:repeating-linear-gradient(135deg,#ffd43b,#ffd43b 12px,#ffc61a 12px,#ffc61a 24px);color:#3a2f00;font-size:13px}
+#tmbar button{border:0;border-radius:8px;background:#3a2f00;color:#ffd43b;font-weight:700;padding:5px 12px;cursor:pointer}
+body.tmode .bar{padding-top:8px}
 /* Para revisar */
 .revbox .bh h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#8f7ae6;margin-right:8px;vertical-align:middle}
 .rvr{display:grid;grid-template-columns:34px minmax(0,1fr) 14px;gap:10px;align-items:center;min-height:54px;color:var(--ink);text-decoration:none}
@@ -581,7 +584,16 @@ S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Va
 const UI={trev:false,cscope:'todo',fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
 let ac=null,T=null;try{T=JSON.parse(localStorage.getItem('lumiret-timer')||'null')}catch(e){}
 
-function save(){if(CL.on)queuePush();S.tasks.forEach(t=>{if(t.status==='hecho'){if(!t.doneAt)t.doneAt=Date.now()}else delete t.doneAt;(t.steps||[]).forEach(x=>{if(stS(x)==='hecho'){if(!x.doneAt)x.doneAt=Date.now()}else delete x.doneAt})});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+/* ---------- Modo prueba: ver la app como un miembro del equipo, sin tocar la nube ---------- */
+let TM=null;
+function testOn(){if(TM)return;TM={real:JSON.stringify(S)};const t=JSON.parse(TM.real),realMe=meId(),id='test_prueba';
+  const mine=o=>(o.owner||o.assignee)===realMe;
+  t.tasks=t.tasks.filter(x=>x.shared!==false||x.assignee!==realMe);t.events=t.events.filter(x=>x.shared!==false||!mine(x));
+  t.clients=t.clients.filter(x=>x.scope!=='solo'||!mine(x));t.invoices=t.invoices.filter(x=>x.scope!=='solo'||!mine(x));
+  t.members=t.members.filter(m=>m.id!==id).concat([{id,name:'Prueba',color:'#c3a6ff',role:'member',email:'prueba@lumiret.test'}]);
+  t.settings={...t.settings,me:id,dev:false};t.trash=[];S=t;UI.tab='inicio';location.hash='#inicio';save();toast('Modo prueba: ahora eres «Prueba». Nada se guarda en la nube.')}
+function testOff(){if(!TM)return;S=JSON.parse(TM.real);TM=null;try{localStorage.removeItem('orbita-test')}catch(e){}UI.tab='ajustes';location.hash='#ajustes';render();if(CL.on)pull();toast('Has vuelto a tu cuenta.')}
+function save(){if(TM){try{localStorage.setItem('orbita-test',JSON.stringify(S))}catch(e){}render();return}if(CL.on)queuePush();S.tasks.forEach(t=>{if(t.status==='hecho'){if(!t.doneAt)t.doneAt=Date.now()}else delete t.doneAt;(t.steps||[]).forEach(x=>{if(stS(x)==='hecho'){if(!x.doneAt)x.doneAt=Date.now()}else delete x.doneAt})});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
 const meId=()=>S.settings.me;
 const me=()=>S.members.find(m=>m.id===meId())||S.members[0];
 const mem=id=>S.members.find(m=>m.id===id);
@@ -982,6 +994,7 @@ function vAjustes(){
    <div class="gblk"><b class="gbt">Equipo</b>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre">${m.id===meId()?'<span></span>':`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`}</div>`).join('')}
    ${CL.on?(isAdmin()?`${(CL.allowed||[]).filter(a=>!S.members.some(m=>(m.email||'').toLowerCase()===a.email)).map(a=>`<div class="ln"><span class="pill">Invitado</span><span>${esc(a.email)}</span><button type="button" class="x" data-a="uninvite" data-v="${esc(a.email)}" aria-label="Quitar invitación">×</button></div>`).join('')}<div class="ln"><span></span><input class="inp" id="newMail" type="email" placeholder="Gmail de la persona" autocomplete="off"><button type="button" class="b sm" data-a="invite">Invitar</button></div>`:''):`<div class="ln"><span></span><input class="inp" id="newMem" placeholder="Nombre"><button type="button" class="b sm" data-a="addMem">Añadir</button></div>`}</div>
    ${row('💶','Bote por defecto',`<input class="inp sm num" type="number" min="0" max="100" data-set="bote" value="${esc(S.settings.bote)}" aria-label="Bote (%)">`,'% de cada factura')}
+   ${row('🧪','Probar como miembro','<button type="button" class="b sm" data-a="testOn">Entrar</button>','Ves la app como «Prueba». No toca la nube')}
    ${row('💾','Copia de seguridad','<button type="button" class="b sm" data-a="exp">Descargar</button>')}
    ${row('♻️','Restaurar copia','<label class="b sm" style="display:inline-grid;place-items:center">Elegir<input type="file" id="imp" accept="application/json" hidden></label>')}
    <details class="gblk"><summary>ID de cliente de Google</summary><input class="inp" data-set="gClientId" value="${esc(S.settings.gClientId||'')}" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off"></details>
@@ -1102,6 +1115,7 @@ function render(){
   $('#view').innerHTML=VIEWS[UI.tab]();
   $('#fab').hidden=UI.tab==='ajustes'||(UI.tab==='facturas'&&UI.ftab==='calc');
   const sc=document.querySelector('.mch [aria-pressed=true]');if(sc&&sc.parentNode)sc.parentNode.scrollLeft=sc.offsetLeft-16;
+  let tb=$('#tmbar');if(TM){if(!tb){tb=document.createElement('div');tb.id='tmbar';document.body.prepend(tb)}tb.innerHTML='<span>🧪 <b>Modo prueba</b> · eres «Prueba»</span><button type="button" data-a="testOff">Salir</button>'}else if(tb)tb.remove();document.body.classList.toggle('tmode',!!TM);
   const po=$('#pov');if(UI.pov){po.hidden=false;po.innerHTML=`<div class="povi"><button type="button" class="povx" data-a="pbClose" aria-label="Cerrar propulsor">✕</button>${vAyuda()}</div>`;document.body.classList.add('lock')}else if(!po.hidden){po.hidden=true;po.innerHTML='';if($('#sheet').hidden)document.body.classList.remove('lock')}
   permUI();
 }
@@ -1160,7 +1174,7 @@ async function afterLogin(u){
 }
 let pullT=null;function schedPull(){clearTimeout(pullT);pullT=setTimeout(()=>{if(CL.pushing||CL.timer){schedPull();return}pull()},700)}
 async function pullAllowed(){if(!isAdmin())return;const {data}=await CL.sb.from('allowed').select('*');CL.allowed=data||[]}
-async function pull(){
+async function pull(){if(TM)return;
   const [a,b]=await Promise.all([CL.sb.from('members').select('*'),CL.sb.from('items').select('*')]);
   if(a.error||b.error){toast('No se pudieron cargar los datos de la nube.');return}
   const cols=COLORS;
@@ -1178,7 +1192,7 @@ async function pull(){
 const scopeOf=(k,o)=>k==='task'||k==='event'?(o.shared===false?'solo':'equipo'):k==='project'?'equipo':(o.scope==='solo'?'solo':'equipo');
 function queuePush(){clearTimeout(CL.timer);CL.timer=setTimeout(()=>{CL.timer=null;push()},500)}
 async function push(){
-  if(!CL.on)return;if(CL.pushing){CL.again=true;return}CL.pushing=true;
+  if(!CL.on||TM)return;if(CL.pushing){CL.again=true;return}CL.pushing=true;
   try{const rows=[],seen=new Set();
     Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;seen.add(o.id);const j=JSON.stringify(o);if(CL.snap[o.id]!==j){const r={id:o.id,kind:k,scope:scopeOf(k,o),data:o};if(isAdmin())r.deleted=false;rows.push(r)}}));
     if(rows.length){const {error}=await CL.sb.from('items').upsert(rows);if(error){toast('No se pudo guardar en la nube: '+error.message);return}rows.forEach(r=>CL.snap[r.id]=JSON.stringify(r.data))}
@@ -1188,7 +1202,7 @@ async function push(){
   }finally{CL.pushing=false;if(CL.again){CL.again=false;push()}}
 }
 let lastPub='';
-function publishMe(){if(!CL.on)return;const me_=meId();
+function publishMe(){if(!CL.on||TM)return;const me_=meId();
   const pv=S.tasks.some(t=>t.assignee===me_&&t.shared===false&&t.status==='haciendo'),fc=T&&T.kind!=='break'&&T.endAt>Date.now()?T.endAt:0;
   const now=pv||fc?{priv:pv,at:Date.now(),focus:fc}:null;
   const busy=S.events.filter(e=>!e._pseudo&&(e.owner||e.assignee)===me_&&e.shared===false&&!e.hideTeam).map(e=>({date:e.date,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',allDay:!!e.allDay,type:e.type}));
@@ -1288,7 +1302,7 @@ function fInvoice(){
 const GSCOPE='openid email profile https://www.googleapis.com/auth/calendar.events';
 const G={tok:'',exp:0,client:null,cid:''};
 const ADMINS=['cdbermudezs@gmail.com'];
-const isAdmin=()=>CL.me?CL.me.role==='admin':ADMINS.includes((S.settings.gEmail||'').toLowerCase());
+const isAdmin=()=>TM?false:CL.me?CL.me.role==='admin':ADMINS.includes((S.settings.gEmail||'').toLowerCase());
 const dev=()=>isAdmin()&&!!S.settings.dev;
 const G_DEFAULT='597807189643-4u4m1hi02ahi2msecj2mdegoankrh605.apps.googleusercontent.com';
 const gId=()=>(S.settings.gClientId||G_DEFAULT).trim();
@@ -1328,7 +1342,7 @@ async function gSync(quiet){
     S.gcal=[];S.gsync=Date.now();S.gerr='';save();if(!quiet)toast('Sincronizado con Google'+(added?': '+added+' cita'+(added===1?'':'s')+' nueva'+(added===1?'':'s'):'')+'.');
   }catch(e){S.gerr=gErr(e);save();toast(S.gerr)}finally{gBusy=false}
 }
-async function gPush(e){
+async function gPush(e){if(TM)return;
   if(!e||!S.settings.gEmail||!S.settings.gPush||e.assignee!==meId())return;
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,last=e.dateEnd||e.date;
   const nx=d=>{const x=parseD(d);x.setDate(x.getDate()+1);return ymd(x)};
@@ -1431,6 +1445,8 @@ document.addEventListener('click',async e=>{
   case 'day':UI.day=v;UI.month=v.slice(0,7);render();break;
   case 'mon':{const [y,m]=UI.month.split('-').map(Number),d=new Date(y,m-1+(+v),1);UI.month=d.getFullYear()+'-'+pad(d.getMonth()+1);render()}break;
   case 'theme':S.settings.theme=v;save();break;
+  case 'testOn':testOn();break;
+  case 'testOff':testOff();break;
   case 'pbOpen':{const m=$('#tmenu');m.hidden=true;UI.pov=true;render()}break;
   case 'pbClose':UI.pov=false;render();break;
   case 'tmenu':{const m=$('#tmenu');m.hidden=!m.hidden;$('#meBtn').setAttribute('aria-expanded',!m.hidden);drawMenu();if(b.tagName==='A')return}break;
