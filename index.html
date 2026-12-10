@@ -581,7 +581,7 @@ S.gcal=[];if(!S.trash)S.trash=[];if(!S.invoices)S.invoices=[];S.clients.forEach(
 if(S.v===6){S.v=7;const keep=new Set([S.settings.me]);S.members=S.members.filter(m=>keep.has(m.id));const m0=S.members[0];if(m0&&!S.settings.gEmail&&m0.name==='Carlos')m0.name='Tú'}
 if(S.v!==7){S.v=7;S.members.forEach(m=>{if(m.name==='Yo')m.name='Carlos'})}
 S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Vacaciones')e.title='Ocupado'}if(e.shared===undefined)e.shared=true;if(!e.owner)e.owner=e.assignee});
-const UI={trev:false,cscope:'todo',fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
+const UI={trev:false,cscope:'todo',fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',irpf:'0',bote:'',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
 let ac=null,T=null;try{T=JSON.parse(localStorage.getItem('lumiret-timer')||'null')}catch(e){}
 
 /* ---------- Modo prueba: ver la app como un miembro del equipo, sin tocar la nube ---------- */
@@ -591,8 +591,9 @@ function testOn(){if(TM)return;TM={real:JSON.stringify(S)};const t=JSON.parse(TM
   t.tasks=t.tasks.filter(x=>x.shared!==false||x.assignee!==realMe);t.events=t.events.filter(x=>x.shared!==false||!mine(x));
   t.clients=t.clients.filter(x=>x.scope!=='solo'||!mine(x));t.invoices=t.invoices.filter(x=>x.scope!=='solo'||!mine(x));
   t.members=t.members.filter(m=>m.id!==id).concat([{id,name:'Prueba',color:'#c3a6ff',role:'member',email:'prueba@lumiret.test'}]);
-  t.settings={...t.settings,me:id,dev:false};t.trash=[];S=t;UI.tab='inicio';location.hash='#inicio';save();toast('Modo prueba: ahora eres «Prueba». Nada se guarda en la nube.')}
-function testOff(){if(!TM)return;S=JSON.parse(TM.real);TM=null;try{localStorage.removeItem('orbita-test')}catch(e){}UI.tab='ajustes';location.hash='#ajustes';render();if(CL.on)pull();toast('Has vuelto a tu cuenta.')}
+  t.settings={...t.settings,me:id,dev:false};t.trash=[];S=t;try{localStorage.setItem('orbita-tm','1')}catch(e){}UI.tab='inicio';location.hash='#inicio';save();toast('Modo prueba: ahora eres «Prueba». Nada se guarda en la nube.')}
+function testOff(){if(!TM)return;S=JSON.parse(TM.real);TM=null;try{localStorage.removeItem('orbita-test');localStorage.removeItem('orbita-tm')}catch(e){}UI.tab='ajustes';location.hash='#ajustes';render();if(CL.on)pull();toast('Has vuelto a tu cuenta.')}
+(function(){try{if(localStorage.getItem('orbita-tm')==='1'){const t=JSON.parse(localStorage.getItem('orbita-test')||'null');if(t&&S){TM={real:JSON.stringify(S)};S=t}else localStorage.removeItem('orbita-tm')}}catch(e){}})();
 function save(){if(TM){try{localStorage.setItem('orbita-test',JSON.stringify(S))}catch(e){}render();return}if(CL.on)queuePush();S.tasks.forEach(t=>{if(t.status==='hecho'){if(!t.doneAt)t.doneAt=Date.now()}else delete t.doneAt;(t.steps||[]).forEach(x=>{if(stS(x)==='hecho'){if(!x.doneAt)x.doneAt=Date.now()}else delete x.doneAt})});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
 const meId=()=>S.settings.me;
 const me=()=>S.members.find(m=>m.id===meId())||S.members[0];
@@ -1088,6 +1089,7 @@ function commit(){
   collect();if(DK==='sub'){if(!D.t){toast('Ponle nombre.');return false}const t=byId('tasks',D._tid),x=t&&t.steps.find(y=>y.id===D.id);if(!x)return false;const was=t.status,prev=stS(x);x.t=D.t;x.status=D.status;x.due=D.due||'';if(x.status==='hecho'&&prev!=='aprobada'&&prev!=='hecho'&&!dev())x.status='revision';markRev(x,prev);if(x.status==='revision'&&prev!=='revision')toast('Enviado a revisión.');syncTask(t);if(t.status==='hecho'&&was!=='hecho')toast('¡Misión cumplida! «'+t.title+'» terminada.');else if(D.status==='hecho')cheer();return true}if(DK==='client')MEGA.forEach(([k])=>{if(D[k]&&!okU(D[k]))D[k]='https://'+D[k].replace(/^\w+:\/\//,'')});if(DK==='event'&&D.type==='ocupado'&&!D.title)D.title=RS[D.reason]||'Ocupado';if(DK==='event'&&D.allDay){D.time='';D.end=''}if(DK==='event'&&(D.vis!=='solo'||D.type==='ocupado'))D.busyTeam=false;if(DK==='event'){if(D.vis==='solo')D.assignee=meId();if(!D.multi||!D.dateEnd||D.dateEnd<=D.date)D.dateEnd='';delete D.multi}const nm=DK==='client'?'name':DK==='invoice'?'clientId':'title';
   delete D._edit;
   if(!D[nm]){toast(DK==='invoice'?'Elige el cliente de la factura.':'Escribe un nombre primero.');return false}
+  if(DK==='invoice')S.settings.irpf=String(D.irpf||'0');
   if(DK==='invoice'&&D.scope==='solo'){D.shares=[{m:meId(),pct:100}];D.bote='0';D.owner=meId()}
   if(DK==='invoice'){if(!(+D.base>0)){toast('Pon el importe de la factura.');return false}const su=D.shares.reduce((a,x)=>a+(+x.pct||0),0);if(D.shares.length&&Math.abs(su-100)>0.05){toast('El reparto debe sumar 100 % (ahora '+r2(su)+' %).');return false}}
   if(DK==='task'&&D.today&&!S.tasks.some(t=>t.id===D.id&&t.today)&&S.tasks.filter(t=>t.today&&t.status!=='hecho'&&t.assignee===D.assignee&&t.id!==D.id).length>=3){toast('Ya hay 3 tareas para hoy. Quita una primero.');return false}
@@ -1163,10 +1165,11 @@ async function afterLogin(u){
   if(error){if(/not_allowed/.test(error.message)){gate(`<div class="gin"><img src="${LOGO}" alt=""><h1>Sin acceso</h1><p><b>${esc(u.email||'')}</b> todavía no está en el equipo de ÓRBITA.</p><p>Pide al administrador que te añada desde Ajustes → Equipo.</p><div class="btns" style="justify-content:center"><button type="button" class="b pri" id="gout2">Usar otra cuenta</button></div></div>`);$('#gout2').onclick=()=>cloudSignOut();return}
     toast('Error al entrar: '+error.message);gateLogin();return}
   CL.me=m;CL.email=u.email||'';CL.on=true;
-  const hadLocal=(S.tasks.length+S.clients.length+S.events.length+(S.invoices||[]).length)>0&&!S.cloudSeen;
+  const hadLocal=!TM&&(S.tasks.length+S.clients.length+S.events.length+(S.invoices||[]).length)>0&&!S.cloudSeen;
   if(hadLocal){try{const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));x.download='orbita-copia-antes-de-la-nube-'+TODAY()+'.json';document.body.appendChild(x);x.click();x.remove()}catch(e){}}
-  S.settings.me=m.user_id;S.settings.gEmail=CL.email;S.cloudSeen=true;
-  await pull();gate('');
+  if(TM){const r=JSON.parse(TM.real);r.settings.me=m.user_id;r.settings.gEmail=CL.email;r.cloudSeen=true;TM.real=JSON.stringify(r);gate('');render()}
+  else{S.settings.me=m.user_id;S.settings.gEmail=CL.email;S.cloudSeen=true;
+  await pull();gate('');}
   if(hadLocal)toast('Guardé una copia de lo que había en este dispositivo antes de pasar a la nube.');
   CL.sb.channel('orbita').on('postgres_changes',{event:'*',schema:'public',table:'items'},()=>schedPull()).on('postgres_changes',{event:'*',schema:'public',table:'members'},()=>schedPull()).subscribe();
   addEventListener('online',()=>{queuePush();schedPull()});
@@ -1227,7 +1230,7 @@ window.__orbitaImport=d=>importBackup(d);
 const EUR=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
 const eur=n=>EUR.format(+n||0);
 const r2=n=>Math.round((+n||0)*100)/100;
-function split(inv){const base=+inv.base||0,bote=dev()?r2(base*(+inv.bote||0)/100):0,rem=r2(base-bote);return {base,bote,rem,total:r2(base*(1+(+inv.iva||0)/100)),shares:(inv.shares||[]).map(x=>({m:x.m,pct:+x.pct||0,amt:r2(rem*(+x.pct||0)/100)}))}}
+function split(inv){const base=+inv.base||0,irpf=r2(base*(+inv.irpf||0)/100),bote=dev()?r2(base*(+inv.bote||0)/100):0,rem=r2(base-irpf-bote);return {base,irpf,bote,rem,total:r2(base*(1+(+inv.iva||0)/100)-irpf),shares:(inv.shares||[]).map(x=>({m:x.m,pct:+x.pct||0,amt:r2(rem*(+x.pct||0)/100)}))}}
 const eqP=n=>{if(!n)return[];const b=Math.floor(10000/n)/100,a=Array(n).fill(b);a[0]=r2(100-b*(n-1));return a};
 const workedOn=cid=>{const ids=new Set();S.tasks.forEach(t=>{if(t.clientId===cid)ids.add(t.assignee)});S.events.forEach(e=>{if(e.clientId===cid)ids.add(e.assignee)});return S.members.filter(m=>ids.has(m.id)).map(m=>m.id)};
 const seeAll=()=>isAdmin()||!S.settings.gEmail;
@@ -1239,15 +1242,15 @@ function months12(){const d=new Date(),o=[];for(let k=11;k>=0;k--){const x=new D
 function bars(rows,la,lb){const mx=Math.max(1,...rows.map(r=>r.a+r.b));return `<div class="chart"><div class="bars">${rows.map(r=>`<div class="bc" title="${esc(cap(MES(r.k).toLocaleDateString('es-ES',{month:'long',year:'numeric'})))}: ${esc(eur(r.a+r.b))}"><span class="bv">${r.a+r.b?kEur(r.a+r.b):''}</span><div class="bs" style="height:${(r.a+r.b)/mx*100}%"><i class="ba" style="flex:${r.a}"></i><i class="bb" style="flex:${r.b}"></i></div><span class="bl">${esc(MES(r.k).toLocaleDateString('es-ES',{month:'short'}).replace('.',''))}</span></div>`).join('')}</div><div class="lgn"><span><i class="ba"></i>${la}</span>${lb?`<span><i class="bb"></i>${lb}</span>`:''}</div></div>`}
 const inPer=(d,p)=>{const t=TODAY();return p==='todo'||(p==='mes'?(d||'').slice(0,7)===t.slice(0,7):(d||'').slice(0,4)===t.slice(0,4))};
 const nextNum=()=>{const y=TODAY().slice(0,4),n=(S.invoices||[]).filter(i=>(i.date||'').startsWith(y)).length+1;return y+'-'+String(n).padStart(3,'0')};
-const newInv=()=>({scope:UI.fscope==='individual'?'solo':'equipo',owner:meId(),id:uid(),number:nextNum(),clientId:UI.fcli||'',date:TODAY(),concept:'',base:'',iva:'21',status:'pendiente',bote:dev()?String(S.settings.bote):'0',shares:[],fileId:'',fileName:'',link:'',notes:'',_new:true});
+const newInv=()=>({scope:UI.fscope==='individual'?'solo':'equipo',owner:meId(),id:uid(),number:nextNum(),clientId:UI.fcli||'',date:TODAY(),concept:'',base:'',iva:'21',status:'pendiente',irpf:String(S.settings.irpf||'0'),bote:dev()?String(S.settings.bote):'0',shares:[],fileId:'',fileName:'',link:'',notes:'',_new:true});
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('orbita-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function fPut(id,blob){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('f','readwrite');tx.objectStore('f').put(blob,id);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function fGet(id){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('f').objectStore('f').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 function invRow(i){const c=cli(i.clientId),sp=split(i),mine=sp.shares.find(x=>x.m===meId());
   return `<button type="button" class="row inv ${i.scope==='solo'?'solo':''}" data-a="editInv" data-id="${esc(i.id)}"><span class="rt"><b>${esc(c?c.name:'Sin cliente')}</b><small>${i.number?'Nº '+esc(i.number)+' · ':''}${esc(fmtD(i.date))}${i.concept?' · '+esc(i.concept):''}</small><span class="avs">${sp.shares.map(x=>av(x.m)).join('')}${i.fileId||okU(i.link)?'<span class="pill">PDF</span>':''}</span></span>
   <span class="ir"><b>${eur(sp.base)}</b>${i.scope==='solo'?'<small>individual</small>':mine?`<small>tu parte ${eur(mine.amt)}</small>`:''}<span class="pill ${i.status==='cobrada'?'s-cliente':'s-interesado'}">${i.status==='cobrada'?'Cobrada':'Pendiente'}</span></span></button>`}
-function calcRes(){const c=UI.calc,bote=!dev()?0:c.bote===''?+S.settings.bote:+c.bote,ids=Object.keys(c.sel),sp=split({base:c.amount,iva:c.iva,bote,shares:ids.map(m=>({m,pct:c.sel[m]}))}),su=ids.reduce((a,m)=>a+(+c.sel[m]||0),0);
-  return `<div class="cres"><div><span>Base</span><b>${eur(sp.base)}</b></div><div><span>IVA</span><b>${eur(sp.total-sp.base)}</b></div><div><span>Total factura</span><b>${eur(sp.total)}</b></div>${dev()?`<div class="bk"><span>Bote (${r2(bote)} %)</span><b>${eur(sp.bote)}</b></div><div><span>Para repartir</span><b>${eur(sp.rem)}</b></div>`:''}${sp.shares.map(x=>`<div>${av(x.m)}<span>${esc((mem(x.m)||{}).name||'')} · ${x.pct} %</span><b>${eur(x.amt)}</b></div>`).join('')}${ids.length&&Math.abs(su-100)>0.05?`<p class="late">Los porcentajes suman ${r2(su)} %: deben sumar 100 %.</p>`:''}</div>`}
+function calcRes(){const c=UI.calc,bote=!dev()?0:c.bote===''?+S.settings.bote:+c.bote,ids=Object.keys(c.sel),sp=split({base:c.amount,iva:c.iva,irpf:c.irpf,bote,shares:ids.map(m=>({m,pct:c.sel[m]}))}),su=ids.reduce((a,m)=>a+(+c.sel[m]||0),0);
+  return `<div class="cres"><div><span>Base</span><b>${eur(sp.base)}</b></div><div><span>IVA</span><b>${eur(sp.total-sp.base+sp.irpf)}</b></div>${sp.irpf?`<div><span>IRPF (se resta)</span><b>−${eur(sp.irpf)}</b></div>`:''}<div><span>Total factura</span><b>${eur(sp.total)}</b></div>${dev()?`<div class="bk"><span>Bote (${r2(bote)} %)</span><b>${eur(sp.bote)}</b></div><div><span>Para repartir</span><b>${eur(sp.rem)}</b></div>`:''}${sp.shares.map(x=>`<div>${av(x.m)}<span>${esc((mem(x.m)||{}).name||'')} · ${x.pct} %</span><b>${eur(x.amt)}</b></div>`).join('')}${ids.length&&Math.abs(su-100)>0.05?`<p class="late">Los porcentajes suman ${r2(su)} %: deben sumar 100 %.</p>`:''}</div>`}
 function vFact(){
   const ft=UI.ftab,sum=(a,f)=>a.reduce((x,i)=>x+f(i),0);
   let body='';
@@ -1271,7 +1274,7 @@ function vFact(){
       ${rows.length?`<ul class="el">${rows.map(r=>`<li><span>${esc((cli(r.i.clientId)||{}).name||'')} · ${esc(fmtD(r.i.date))}</span><span>${r.x.pct} % · <b>${eur(r.x.amt)}</b></span></li>`).join('')}</ul>`:''}</article>`}).join('')}`;
   }else{
     const c=UI.calc;
-    body=`<div class="set"><div class="g2">${fl('Importe sin IVA (€)',`<input class="inp" type="number" step="0.01" min="0" inputmode="decimal" data-calc="amount" value="${esc(c.amount)}" placeholder="200">`)}${fl('IVA',`<select class="sel2" data-calc="iva">${opts([['21','21 %'],['10','10 %'],['0','Sin IVA']],c.iva)}</select>`)}</div>
+    body=`<div class="set"><div class="g2">${fl('Importe sin IVA (€)',`<input class="inp" type="number" step="0.01" min="0" inputmode="decimal" data-calc="amount" value="${esc(c.amount)}" placeholder="200">`)}${fl('IVA',`<select class="sel2" data-calc="iva">${opts([['21','21 %'],['10','10 %'],['0','Sin IVA']],c.iva)}</select>`)}</div>${fl('IRPF (retención)',`<select class="sel2" data-calc="irpf">${opts([['0','Sin IRPF'],['7','7 %'],['15','15 %']],String(c.irpf||'0'))}</select>`)}
     ${dev()?fl('Bote de la empresa (%)',`<input class="inp" type="number" min="0" max="100" data-calc="bote" value="${esc(c.bote)}" placeholder="${esc(S.settings.bote)}">`):''}
     <h3 style="font-size:15px;margin:4px 0 6px">Quién cobra</h3>${S.members.map(m=>`<div class="shr ${c.sel[m.id]!==undefined?'on':''}"><label class="shc"><input type="checkbox" data-calcm="${esc(m.id)}" ${c.sel[m.id]!==undefined?'checked':''}>${avH(m)}<span>${esc(m.name)}</span></label>${c.sel[m.id]!==undefined?`<input class="inp pct" type="number" min="0" max="100" data-calcp="${esc(m.id)}" value="${esc(c.sel[m.id])}" aria-label="Porcentaje"><span class="amt">%</span>`:'<span></span><span></span>'}</div>`).join('')}
     <div class="btns"><button type="button" class="b" data-a="calcEq">Repartir a partes iguales</button></div></div><div id="cresw">${calcRes()}</div>`;
@@ -1286,7 +1289,8 @@ function fInvoice(){
   <div class="g2">${fl('Nº de factura',inp('number',D.number,'text','2026-001'))}${fl('Fecha',inp('date',D.date,'date'))}</div>
   ${fl('Concepto',inp('concept',D.concept,'text','Pack redes diciembre'))}
   <div class="g2">${fl('Importe sin IVA (€)',`<input class="inp" type="number" step="0.01" min="0" inputmode="decimal" data-f="base" data-rd="1" value="${esc(D.base)}">`)}${fl('IVA',`<select class="sel2" data-f="iva" data-rd="1">${opts([['21','21 %'],['10','10 %'],['0','Sin IVA']],String(D.iva))}</select>`)}</div>
-  <p class="emp" style="margin-top:-4px">Total de la factura: <b>${eur(sp.total)}</b></p>
+  ${fl('IRPF (te lo retienen y se resta)',`<select class="sel2" data-f="irpf" data-rd="1">${opts([['0','Sin IRPF'],['7','7 %'],['15','15 %']],String(D.irpf||'0'))}</select>`)}
+  <p class="emp" style="margin-top:-4px">Total de la factura: <b>${eur(sp.total)}</b>${sp.irpf?` · IRPF −${eur(sp.irpf)} · Neto para repartir: <b>${eur(sp.rem)}</b>`:''}</p>
   <div class="rad" style="margin-bottom:12px">${[['pendiente','Pendiente de cobro'],['cobrada','Cobrada']].map(([k,l])=>`<label><input type="radio" name="is" data-f="status" value="${k}" ${D.status===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
   <div class="helpbox"><h3>Archivo de la factura</h3>${D.fileId?`<div class="ln"><span class="pill">PDF</span><span>${esc(D.fileName)}</span><button type="button" class="b" data-a="openFile" data-v="${esc(D.fileId)}">Ver</button></div>`:''}<label class="b fileb">${D.fileId?'Cambiar archivo':'Subir PDF o foto'}<input type="file" id="invFile" accept="application/pdf,image/*" hidden></label>${fl('o enlace (MEGA)',inp('link',D.link||'','url','https://mega.nz/…'))}</div>
   ${D.scope==='solo'?'<div class="helpbox"><h3>Reparto</h3><p class="emp" style="margin:0">Factura individual: no lleva reparto. Cuenta entera en tus ganancias y solo la ves tú.</p></div>':`<div class="helpbox"><h3>Reparto</h3>${w.length?`<p class="emp" style="margin:0 0 8px">Trabajaron en este cliente: <b>${w.map(id=>esc(mem(id).name)).join(', ')}</b></p>`:''}
@@ -1472,7 +1476,7 @@ document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.calcm!==undefined){const c=UI.calc;if(i.checked)c.sel[i.dataset.calcm]=0;else delete c.sel[i.dataset.calcm];const ids=Object.keys(c.sel),p=eqP(ids.length);ids.forEach((k,j)=>c.sel[k]=p[j]);render();return}
   if(i.dataset.calc){UI.calc[i.dataset.calc]=i.value;$('#cresw').innerHTML=calcRes();return}
   if(i.dataset.set){S.settings[i.dataset.set]=i.type==='checkbox'?i.checked:i.value;if(i.dataset.set==='me'){UI.scope='todas'}save()}
-  else if(i.dataset.mem){const m=mem(i.dataset.mem),n=fname(i.value.trim());if(m&&n){m.name=n;if(CL.on)CL.sb.from('members').update({name:n}).eq('user_id',m.id).then(({error})=>{if(error)toast('No se pudo cambiar el nombre.')});save()}}
+  else if(i.dataset.mem){const m=mem(i.dataset.mem),n=fname(i.value.trim());if(m&&n){m.name=n;if(CL.on)CL.sb.from('members').update({name:n}).eq('user_id',m.id).select().then(({data,error})=>{if(error||!data||!data.length)toast('No se pudo guardar el nombre en la nube.');else toast('Nombre guardado.')});save()}}
   else if(i.dataset.proj){const p=proj(i.dataset.proj),n=i.value.trim();if(p&&n){p.name=n;save()}}
   else if(i.id==='imp'&&i.files[0]&&dev()){i.files[0].text().then(t=>{const n=importBackup(JSON.parse(t));toast('Copia importada: '+n+' elementos.')}).catch(()=>toast('Ese archivo no es una copia de ÓRBITA.'));i.value=''}
 });
