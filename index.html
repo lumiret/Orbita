@@ -457,7 +457,7 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .greet h1{font-size:clamp(22px,6vw,28px);font-weight:700;margin:2px 0 8px;max-width:none;line-height:1.12;letter-spacing:-.02em}
 .greet .gs{font-size:12.5px;padding:4px 10px;justify-self:start;background:#ffffff14;border:.5px solid #ffffff26}
 .greet .planets{width:min(46%,200px);right:-24px;top:-14px;opacity:.85}
-.greet .splash{position:relative;grid-column:2;grid-row:1/span 3;right:auto;bottom:auto;justify-self:center;align-self:center;max-width:100%;white-space:normal;font-size:14px;line-height:1.15;text-wrap:balance;animation:splash .55s ease-in-out infinite alternate,spin .5s cubic-bezier(.2,1.6,.4,1) both}
+.greet .splash{position:relative;grid-column:2;grid-row:1/span 3;right:auto;bottom:auto;justify-self:center;align-self:end;margin-bottom:-2px;max-width:100%;white-space:normal;font-size:14px;line-height:1.15;text-wrap:balance;animation:splash .55s ease-in-out infinite alternate,spin .5s cubic-bezier(.2,1.6,.4,1) both}
 .greet .splash.long{font-size:10.5px;line-height:1.2;transform:rotate(-6deg)}
 @keyframes spin{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
 #moti.out{opacity:0;scale:.3;transition:opacity .35s,scale .35s}
@@ -489,6 +489,9 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .cvr{display:grid;grid-template-columns:22px 92px minmax(0,1fr);gap:6px;align-items:start;padding:10px 12px;border-top:.5px solid var(--line);font-size:14px}.cvr:first-child{border-top:0}
 .cvl{color:var(--mut);font-weight:600}.cvv{overflow-wrap:anywhere}.cvv a{color:var(--skyd);text-decoration:none}
 .cvb{margin-top:12px}
+.g21{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.sheet .cphoto{margin-bottom:8px}.sheet .cphoto small{display:none!important}.sheet .rad.vis{margin-bottom:8px!important}
+.sheet .fileb{min-height:32px;font-size:13.5px;padding:0 12px;display:inline-flex;align-items:center}
 /* Para revisar */
 .revbox .bh h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#8f7ae6;margin-right:8px;vertical-align:middle}
 .rvr{display:grid;grid-template-columns:34px minmax(0,1fr) 14px;gap:10px;align-items:center;min-height:54px;color:var(--ink);text-decoration:none}
@@ -974,18 +977,16 @@ function fClient(){
   return `<h2>${D._new?'Nuevo cliente':esc(D.name)}</h2>
   <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="csc" data-f="scope" value="equipo" ${D.scope!=='solo'?'checked':''}><span>Equipo · Lumiret</span></label><label><input type="radio" name="csc" data-f="scope" value="solo" ${D.scope==='solo'?'checked':''}><span>Individual · solo tú</span></label></div>
   <div class="cphoto">${D.photo?cliPic(D,'lg'):`<span class="clav big">${esc(ini(D.name||'?'))}</span>`}<div><label class="b fileb" style="margin:0">${D.photo?'Cambiar foto':'Añadir foto'}<input type="file" id="cliPhoto" accept="image/*" hidden></label>${D.photo?'<button type="button" class="b" data-a="cliPhotoX" style="margin-left:6px">Quitar</button>':''}<small class="emp" style="display:block;font-size:12px;margin-top:4px">Se reduce sola a una miniatura de pocos KB.</small></div></div>
-  ${fl('Nombre del negocio',inp('name',D.name,'text','Ej. Bar La Playa'))}
-  ${fl('Tipo',inp('type',D.type,'text','Bar, cafetería…'))}
+  <div class="g2 g21">${fl('Nombre del negocio',inp('name',D.name,'text','Ej. Bar La Playa'))}${fl('Tipo',inp('type',D.type,'text','Bar, café…'))}</div>
   ${fl('Dirección o enlace de Google Maps',inp('zone',D.zone,'text','Calle… o pega lo que copias de Maps'))}${wazeHref(D)?`<div class="navr" style="margin:-6px 0 12px">${wazeBtn(D)}${navInfo(D).maps?`<a class="waze maps" href="${esc(navInfo(D).maps)}" target="_blank" rel="noopener"><span>Abrir en Maps</span></a>`:''}</div>${navInfo(D).approx?'<p class="gst" style="margin:-6px 2px 12px">Ese enlace corto de Maps no trae la dirección exacta; Waze buscará por el nombre. Para que sea exacto, en Maps pulsa Compartir → Copiar y pega aquí la dirección o el enlace completo.</p>':''}`:''}
-  ${fl('Estado',`<select class="sel2" data-f="status">${opts(Object.entries(CS),D.status)}</select>`)}
+  <div class="g2">${fl('Estado',`<select class="sel2" data-f="status">${opts(Object.entries(CS),D.status)}</select>`)}${fl('Próximo seguimiento',inp('next',D.next,'date'))}</div>
   <div class="g2">${fl('Persona de contacto',inp('contact',D.contact))}${fl('Teléfono',inp('phone',D.phone,'tel'))}</div>
   ${fl('Redes (Instagram, web…)',inp('redes',D.redes||'','url','https://instagram.com/…'))}${okU(D.redes)?`<a class="lnk" href="${esc(D.redes)}" target="_blank" rel="noopener" style="display:inline-block;margin:-6px 0 10px">Abrir redes ↗</a>`:''}
-  ${fl('Próximo seguimiento',inp('next',D.next,'date'))}
   <div class="fl"><span>Carpetas</span><div class="att">${MEGA.map(([k,l])=>okU(D[k])?`<span class="atc on ${k}"><i>${MGI[k]}</i>${l==='Trabajos hechos'?'Hechos':l}<button type="button" data-a="attX" data-v="${k}" aria-label="Quitar ${l}">×</button></span>`:UI.att===k?'':`<button type="button" class="atc" data-a="attAdd" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l8-8"/></svg>${l==='Trabajos hechos'?'Hechos':l}</button>`).join('')}</div>
   ${UI.att&&!okU(D[UI.att])?`<div class="attin">${inp(UI.att,D[UI.att]||'','url','Pega el enlace de '+(MEGA.find(x=>x[0]===UI.att)||[])[1])}<button type="button" class="b" data-a="attOk">Añadir</button></div>`:''}</div>
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}
   ${tk.length?`<p class="emp">${tk.length} tarea${tk.length>1?'s':''}: ${tk.map(t=>esc(t.title)).join(', ')}</p>`:''}
-  <button type="button" class="b" data-a="cliTask" style="margin-bottom:8px">Nueva tarea para este cliente</button>${foot(!D._new)}`;
+  ${foot(!D._new)}`;
 }
 function fEvent(){
   return `<h2>${D._new?'Nueva cita':'Cita'}</h2>${fl('Título',inp('title',D.title,'text','Ej. Grabación en el bar'))}
@@ -1006,7 +1007,7 @@ const newTask=o=>({area:AREA(),start:TODAY(),id:uid(),title:'',projectId:UI.proj
 const newCli=()=>({scope:UI.cscope==='individual'?'solo':'equipo',owner:meId(),id:uid(),name:'',type:'',zone:'',status:'visitar',contact:'',phone:'',next:'',notes:'',_new:true});
 const newEv=o=>({owner:meId(),shared:true,id:uid(),title:'',type:'visita',date:UI.day,dateEnd:'',time:'',end:'',place:'',allDay:false,reason:'trabajo',hideTeam:false,assignee:meId(),clientId:'',notes:'',_new:true,...o});
 const LISTS={task:'tasks',client:'clients',event:'events',invoice:'invoices'};
-function openS(k,o){DK=k;D=JSON.parse(JSON.stringify(o));if(k==='task')D.tvis=D.shared===false?'solo':'equipo';if(k==='event'){D.vis=D.shared===false?'solo':'equipo';D.multi=!!(D.dateEnd&&D.dateEnd>D.date)}drawS();$('#sheet').hidden=false;document.body.classList.add('lock');if(D._new)setTimeout(()=>{const f=$('#sb input[data-f]');f&&f.focus()},60)}
+function openS(k,o){DK=k;D=JSON.parse(JSON.stringify(o));if(k==='task')D.tvis=D.shared===false?'solo':'equipo';if(k==='event'){D.vis=D.shared===false?'solo':'equipo';D.multi=!!(D.dateEnd&&D.dateEnd>D.date)}drawS();$('#sheet').hidden=false;document.body.classList.add('lock');if(D._new&&matchMedia('(pointer:fine)').matches)setTimeout(()=>{const f=$('#sb input[data-f]');f&&f.focus()},60)}
 function drawS(){$('#sb').innerHTML=DK==='chg'?`<h2>Pedir cambios</h2>${fl('¿Qué hay que cambiar?',`<textarea class="inp" data-f="note" placeholder="Ej. Subir el volumen de la música y cambiar la portada"></textarea>`)}<div class="btns"><button type="button" class="b pri" data-a="chgSave">Devolver con cambios</button><button type="button" class="b" data-a="close">Cancelar</button></div>`:DK==='sub'?fSub():DK==='task'?fTask():DK==='client'?fClient():DK==='invoice'?fInvoice():fEvent()}
 function closeS(){$('#sheet').hidden=true;document.body.classList.remove('lock');D=null}
 function collect(){UI._c=1;if(DK==='task')document.querySelectorAll('#sb [data-stp]').forEach(sel=>{const x=(D.steps||[]).find(y=>y.id===sel.dataset.stp);if(x){x.status=sel.value;x.done=sel.value==='hecho'}});document.querySelectorAll('#sb [data-f]').forEach(i=>{if(i.type==='radio'&&!i.checked)return;D[i.dataset.f]=i.type==='checkbox'?i.checked:i.value.trim()});
