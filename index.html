@@ -148,6 +148,16 @@ details.dn{margin-top:20px}details.dn summary{font-size:16px}
 .clav{width:46px;height:46px;border-radius:14px;background:var(--navy);color:var(--sky);display:grid;place-items:center;font-weight:800;flex:none}
 .clh b{font-size:17px}
 .mega{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.appi{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
+.ai{display:grid;justify-items:center;gap:4px;text-decoration:none;color:var(--ink);width:52px}
+.ai i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;box-shadow:0 4px 10px -3px #0004,inset 0 1px 0 #ffffff55;transition:transform .15s}
+.ai:hover i{transform:translateY(-2px)}.ai:active i{transform:scale(.9)}
+.ai svg{width:24px;height:24px;fill:#fff;stroke:none}.ai svg .h{fill:#ff5fa2}.ai svg .k{fill:none;stroke:#2bb673;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ai span{font-size:11px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.ai.megaAll i{background:linear-gradient(180deg,#5ac8fa,#0a84ff)}
+.ai.megaBranding i{background:linear-gradient(180deg,#ff8fc6,#d63384)}
+.ai.megaBrutos i{background:linear-gradient(180deg,#ffb340,#ff7a00)}
+.ai.megaHechos i{background:linear-gradient(180deg,#5ee28f,#1fa95b)}
 .mg{display:flex;align-items:center;gap:8px;min-height:46px;border-radius:12px;padding:0 12px;background:var(--sf2);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;border:1.5px solid transparent;text-align:start}
 .mg svg{width:20px;height:20px;fill:var(--sky);stroke:var(--skyd);stroke-width:1.5;flex:none}
 .mg.all{background:var(--pri);color:var(--onpri)}.mg.all svg{fill:var(--sky);stroke:var(--sky)}
@@ -273,7 +283,7 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:12px;white-space:nowrap;background:var(--sf2)}
 .cl{position:relative}.clown{position:absolute;top:12px;right:12px}.cl .clh{padding-right:40px}
 .wzm{position:absolute;right:10px;bottom:10px;width:26px;height:26px;border-radius:50%;background:#33ccff;color:#06283d;display:grid;place-items:center;box-shadow:0 2px 6px #0003}.wzm svg{width:16px;height:16px}
-.cl{padding-bottom:40px}.crw{position:relative}.crw .wzm{bottom:16px;right:10px;width:22px;height:22px}.crw .wzm svg{width:13px;height:13px}.crw .row{align-items:flex-start;padding-bottom:22px}.evw .row{padding-bottom:30px}.evw .wzm{bottom:16px}
+.cl:has(>.wzm){padding-bottom:40px}.appi .wzm{position:static;margin-left:auto;align-self:end;margin-bottom:18px}.crw{position:relative}.crw .wzm{bottom:16px;right:10px;width:22px;height:22px}.crw .wzm svg{width:13px;height:13px}.crw .row{align-items:flex-start;padding-bottom:22px}.evw .row{padding-bottom:30px}.evw .wzm{bottom:16px}
 .mgk{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:8px 10px;border-radius:12px;background:var(--sf2);color:var(--ink);font-weight:700;font-size:13px;text-decoration:none}.mgk svg{width:16px;height:16px}
 .areab{margin-inline-start:auto;border:0;border-radius:999px;padding:6px 12px;font-weight:800;font-size:12.5px;cursor:pointer}.areab.av{background:#f4b74044;color:var(--ambk)}.areab.mk{background:#ddd3fd;color:#35217e}
 
@@ -630,12 +640,16 @@ function cliList(){
   l.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   return l.map(ours?ourCard:cliRow).join('')||empty(q?'Ningún cliente coincide.':ours?'Aún no hay clientes. Pulsa + para añadir uno.':'No hay negocios aquí.');
 }
+const MGI={megaAll:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+megaBranding:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.6-1.3-.6-2.1 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.8 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" class="h"/><circle cx="10" cy="7.3" r="1.3" class="h"/><circle cx="14.5" cy="7.3" r="1.3" class="h"/></svg>',
+megaBrutos:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>',
+megaHechos:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12.3l3 3 6-6.6" class="k"/></svg>'};
 const MEGA=[['megaAll','Todo'],['megaBranding','Branding'],['megaBrutos','Brutos'],['megaHechos','Trabajos hechos']];
 const FOLD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 function ourCard(c){
   const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho');
-  return `<article class="cl ${c.scope==='solo'?'solo':''}"><button type="button" class="clh" data-a="editClient" data-id="${esc(c.id)}"><span class="clav">${c.photo?cliPic(c,"in"):esc(ini(c.name))}</span><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,zoneTxt(c)].filter(Boolean).join(' · '))}${c.contact?' · '+esc(c.contact):''}</small></span></button><span class="clown">${av(c.owner)}</span>${wazeMini(c)}
-  <div class="mega">${MEGA.map(([k,l])=>okU(c[k])?`<a class="mg ${k==='megaAll'?'all':''}" href="${esc(c[k])}" target="_blank" rel="noopener">${FOLD}<span>${l}</span></a>`:`<button type="button" class="mg off" data-a="editClient" data-id="${esc(c.id)}">${FOLD}<span>${l}</span><i>+</i></button>`).join('')}</div>
+  return `<article class="cl ${c.scope==='solo'?'solo':''}"><button type="button" class="clh" data-a="editClient" data-id="${esc(c.id)}"><span class="clav">${c.photo?cliPic(c,"in"):esc(ini(c.name))}</span><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,zoneTxt(c)].filter(Boolean).join(' · '))}${c.contact?' · '+esc(c.contact):''}</small></span></button><span class="clown">${av(c.owner)}</span>${MEGA.some(([k])=>okU(c[k]))?'':wazeMini(c)}
+  ${MEGA.some(([k])=>okU(c[k]))?`<div class="appi">${MEGA.filter(([k])=>okU(c[k])).map(([k,l])=>`<a class="ai ${k}" href="${esc(c[k])}" target="_blank" rel="noopener" aria-label="Abrir carpeta ${l} de ${esc(c.name)}"><i>${MGI[k]}</i><span>${l==='Trabajos hechos'?'Hechos':l}</span></a>`).join('')}${wazeMini(c)}</div>`:''}
   ${jobs.length?`<a class="cljobs" href="#tareas">${jobs.length} trabajo${jobs.length>1?'s':''} en marcha: ${jobs.map(t=>esc(t.title)).join(', ')}</a>`:''}
   ${(()=>{const iv=invVis().filter(i=>i.clientId===c.id);return iv.length?`<button type="button" class="cljobs" data-a="fcliGo" data-id="${esc(c.id)}">${iv.length} factura${iv.length>1?'s':''} · ${eur(iv.reduce((a,i)=>a+(+i.base||0),0))} · ${iv.filter(i=>i.status!=='cobrada').length} pendiente${iv.filter(i=>i.status!=='cobrada').length===1?'':'s'}</button>`:''})()}</article>`;
 }
