@@ -254,7 +254,7 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .rt b{font-weight:700;overflow-wrap:anywhere}.rt small{color:var(--mut);font-size:13px}
 .time{font-size:20px;font-weight:800;min-width:3.4em;color:var(--skyd);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:12px;white-space:nowrap;background:var(--sf2)}
-.s-contactado{background:#fddcb866;color:light-dark(#8a4a12,#ffd2a8)}.s-visitado{background:#99d3f055;color:var(--ink)}.s-interesado{background:#f4b74044;color:var(--ambk)}.s-cliente{background:var(--pri);color:var(--onpri)}.s-no{color:var(--mut);text-decoration:line-through}
+.navr{display:flex;gap:8px;padding:0 14px 10px}.waze{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;background:#33ccff;color:#06283d;font-weight:800;font-size:13px;text-decoration:none}.waze.maps{background:var(--sf2);color:var(--ink)}.s-contactado{background:#fddcb866;color:light-dark(#8a4a12,#ffd2a8)}.s-visitado{background:#99d3f055;color:var(--ink)}.s-interesado{background:#f4b74044;color:var(--ambk)}.s-cliente{background:var(--pri);color:var(--onpri)}.s-no{color:var(--mut);text-decoration:line-through}
 details summary{cursor:pointer;color:var(--mut);font-weight:700;padding:10px 0;min-height:44px}
 .search{width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--sf);padding:0 14px;margin-bottom:10px}
 .tog{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mut);min-height:44px}
@@ -383,6 +383,24 @@ const proj=id=>S.projects.find(p=>p.id===id);
 const cli=id=>S.clients.find(c=>c.id===id);
 const ini=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 const okU=u=>/^https:\/\//i.test(u||'');
+/* Dirección → Waze. Acepta texto o enlace de Google Maps (con coordenadas o nombre del sitio). */
+function navInfo(c){let z=(c.zone||'').trim();if(!z)return null;
+  const um=z.match(/https?:\/\/\S+/i);
+  if(um){const rest=z.replace(um[0],'').replace(/\s+/g,' ').trim();
+    /* Texto compartido desde la app de Maps: «Nombre, dirección + enlace» → usamos la dirección */
+    if(rest.length>4){const ni=navInfo({name:c.name,zone:um[0]});if(ni&&ni.ll)return{...ni,label:rest};return{q:rest,label:rest,maps:um[0]}}
+    z=um[0]}
+  if(!/^https?:\/\//i.test(z))return{q:z,label:z};
+  let u=z;try{u=decodeURIComponent(z)}catch(e){}
+  let m=u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||u.match(/[?&](?:q|ll|query|destination|center)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if(m)return{ll:m[1]+','+m[2],label:'Ubicación de Google Maps',maps:z};
+  m=u.match(/\/place\/([^/@?]+)/)||u.match(/[?&](?:q|query|destination)=([^&]+)/);
+  if(m){const t=m[1].replace(/\+/g,' ').trim();return{q:t,label:t,maps:z}}
+  return{q:c.name||'',label:'Ubicación de Google Maps',maps:z,approx:true}}
+function wazeHref(c){const n=navInfo(c);if(!n)return'';return 'https://waze.com/ul?'+(n.ll?'ll='+n.ll:'q='+encodeURIComponent(n.q))+'&navigate=yes'}
+const zoneTxt=c=>{const n=navInfo(c);return n?n.label:''};
+const WAZE_I='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 3C7.4 3 4 6.2 4 10.3c0 1.3.4 2.6 1.1 3.6-.4.9-1.1 1.6-2 1.9 1.3.6 2.8.5 4-.2 1.4.9 3.1 1.4 4.9 1.4 4.6 0 8-3.2 8-7.3S16.6 3 12 3zm-3 6.2a1 1 0 110 2 1 1 0 010-2zm6 0a1 1 0 110 2 1 1 0 010-2zm-6.2 3.6h6.4c-.5 1.3-1.7 2.1-3.2 2.1s-2.7-.8-3.2-2.1z"/><circle cx="8" cy="19.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="19.5" r="1.6" fill="currentColor"/></svg>';
+const wazeBtn=c=>{const h=wazeHref(c);return h?`<a class="waze" href="${esc(h)}" target="_blank" rel="noopener">${WAZE_I}<span>Waze</span></a>`:''};
 const okC=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#99d3f0';
 const avH=(m,cls='')=>m?`<span class="av ${cls}" style="--c:${okC(m.color)}" title="${esc(m.name)}">${okU(m.photo)?`<img src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer" data-i="${esc(ini(m.name))}" onerror="this.replaceWith(this.dataset.i)">`:esc(ini(m.name))}</span>`:'';
 const av=id=>avH(mem(id));
@@ -407,7 +425,7 @@ const cliPic=(c,cls)=>c&&c.photo&&(okU(c.photo)||/^data:image\/(webp|jpeg|png);b
 async function shrinkImg(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
   const S2=128,cv=document.createElement('canvas');cv.width=cv.height=S2;const ctx=cv.getContext('2d');const m=Math.min(img.width,img.height);
   ctx.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S2,S2);let u=cv.toDataURL('image/webp',.72);if(!u.startsWith('data:image/webp'))u=cv.toDataURL('image/jpeg',.75);URL.revokeObjectURL(img.src);return u}
-function cliRow(c){return `<button type="button" class="row ${c.scope==='solo'?'solo':''}" data-a="editClient" data-id="${esc(c.id)}">${cliPic(c,'sm')}<span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.next?' · seguimiento '+esc(fmtD(c.next)):''}</small></span><span class="pill s-${esc(c.status)}">${esc(CS[c.status]||'')}</span></button>`}
+function cliRow(c){return `<button type="button" class="row ${c.scope==='solo'?'solo':''}" data-a="editClient" data-id="${esc(c.id)}">${cliPic(c,'sm')}<span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,zoneTxt(c)].filter(Boolean).join(' · '))}${c.next?' · seguimiento '+esc(fmtD(c.next)):''}</small></span><span class="pill s-${esc(c.status)}">${esc(CS[c.status]||'')}</span></button>`}
 const focusT=()=>S.tasks.find(t=>t.today&&t.status!=='hecho'&&t.assignee===meId())||S.tasks.find(t=>t.assignee===meId()&&t.status!=='hecho'&&t.due&&t.due<=TODAY());
 function mmss(ms){ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return pad(Math.floor(s/60))+':'+pad(s%60)}
 function nowBlock(){
@@ -541,7 +559,7 @@ const MEGA=[['megaAll','Todo'],['megaBranding','Branding'],['megaBrutos','Brutos
 const FOLD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 function ourCard(c){
   const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho');
-  return `<article class="cl ${c.scope==='solo'?'solo':''}"><button type="button" class="clh" data-a="editClient" data-id="${esc(c.id)}"><span class="clav">${c.photo?cliPic(c,"in"):esc(ini(c.name))}</span><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,c.zone].filter(Boolean).join(' · '))}${c.contact?' · '+esc(c.contact):''}</small></span></button>
+  return `<article class="cl ${c.scope==='solo'?'solo':''}"><button type="button" class="clh" data-a="editClient" data-id="${esc(c.id)}"><span class="clav">${c.photo?cliPic(c,"in"):esc(ini(c.name))}</span><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,zoneTxt(c)].filter(Boolean).join(' · '))}${c.contact?' · '+esc(c.contact):''}</small></span></button>${wazeBtn(c)?`<div class="navr">${wazeBtn(c)}</div>`:''}
   <div class="mega">${MEGA.map(([k,l])=>okU(c[k])?`<a class="mg ${k==='megaAll'?'all':''}" href="${esc(c[k])}" target="_blank" rel="noopener">${FOLD}<span>${l}</span></a>`:`<button type="button" class="mg off" data-a="editClient" data-id="${esc(c.id)}">${FOLD}<span>${l}</span><i>+</i></button>`).join('')}</div>
   ${jobs.length?`<a class="cljobs" href="#tareas">${jobs.length} trabajo${jobs.length>1?'s':''} en marcha: ${jobs.map(t=>esc(t.title)).join(', ')}</a>`:''}
   ${(()=>{const iv=invVis().filter(i=>i.clientId===c.id);return iv.length?`<button type="button" class="cljobs" data-a="fcliGo" data-id="${esc(c.id)}">${iv.length} factura${iv.length>1?'s':''} · ${eur(iv.reduce((a,i)=>a+(+i.base||0),0))} · ${iv.filter(i=>i.status!=='cobrada').length} pendiente${iv.filter(i=>i.status!=='cobrada').length===1?'':'s'}</button>`:''})()}</article>`;
@@ -661,7 +679,8 @@ function fClient(){
   <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="csc" data-f="scope" value="equipo" ${D.scope!=='solo'?'checked':''}><span>Equipo · Lumiret</span></label><label><input type="radio" name="csc" data-f="scope" value="solo" ${D.scope==='solo'?'checked':''}><span>Individual · solo tú</span></label></div>
   <div class="cphoto">${D.photo?cliPic(D,'lg'):`<span class="clav big">${esc(ini(D.name||'?'))}</span>`}<div><label class="b fileb" style="margin:0">${D.photo?'Cambiar foto':'Añadir foto'}<input type="file" id="cliPhoto" accept="image/*" hidden></label>${D.photo?'<button type="button" class="b" data-a="cliPhotoX" style="margin-left:6px">Quitar</button>':''}<small class="emp" style="display:block;font-size:12px;margin-top:4px">Se reduce sola a una miniatura de pocos KB.</small></div></div>
   ${fl('Nombre del negocio',inp('name',D.name,'text','Ej. Bar La Playa'))}
-  <div class="g2">${fl('Tipo',inp('type',D.type,'text','Bar, cafetería…'))}${fl('Zona',inp('zone',D.zone,'text','Centro, Somió…'))}</div>
+  ${fl('Tipo',inp('type',D.type,'text','Bar, cafetería…'))}
+  ${fl('Dirección o enlace de Google Maps',inp('zone',D.zone,'text','Calle… o pega lo que copias de Maps'))}${wazeHref(D)?`<div class="navr" style="margin:-6px 0 12px">${wazeBtn(D)}${navInfo(D).maps?`<a class="waze maps" href="${esc(navInfo(D).maps)}" target="_blank" rel="noopener"><span>Abrir en Maps</span></a>`:''}</div>${navInfo(D).approx?'<p class="gst" style="margin:-6px 2px 12px">Ese enlace corto de Maps no trae la dirección exacta; Waze buscará por el nombre. Para que sea exacto, en Maps pulsa Compartir → Copiar y pega aquí la dirección o el enlace completo.</p>':''}`:''}
   ${fl('Estado',`<select class="sel2" data-f="status">${opts(Object.entries(CS),D.status)}</select>`)}
   <div class="g2">${fl('Persona de contacto',inp('contact',D.contact))}${fl('Teléfono',inp('phone',D.phone,'tel'))}</div>
   ${fl('Redes (Instagram, web…)',inp('redes',D.redes||'','url','https://instagram.com/…'))}${okU(D.redes)?`<a class="lnk" href="${esc(D.redes)}" target="_blank" rel="noopener" style="display:inline-block;margin:-6px 0 10px">Abrir redes ↗</a>`:''}
