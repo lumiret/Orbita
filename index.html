@@ -439,6 +439,14 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .sheet::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
 .tmenu{border:0;-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);background:color-mix(in srgb,var(--sf) 82%,transparent)}
 .tseg{display:flex;width:100%}.tseg button{flex:1;padding:0 4px;font-size:13px;white-space:nowrap}
+.fab{left:50%;right:auto;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;padding:0;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--area) 70%,#fff),var(--area))!important;color:#fff;
+  box-shadow:0 8px 20px -6px color-mix(in srgb,var(--area) 80%,#000),inset 0 1px 0 #ffffff80;transition:transform .15s}
+.fab::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid color-mix(in srgb,var(--area) 35%,transparent)}
+.fab svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 1px 1px #0003)}
+.fab:hover{transform:translateX(-50%) scale(1.06)}.fab:active{transform:translateX(-50%) scale(.92)}
+#view{padding-bottom:150px}
+.greet h1{max-width:72%;position:relative;z-index:1}
 /* Para revisar */
 .revbox .bh h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#8f7ae6;margin-right:8px;vertical-align:middle}
 .rvr{display:grid;grid-template-columns:34px minmax(0,1fr) 14px;gap:10px;align-items:center;min-height:54px;color:var(--ink);text-decoration:none}
@@ -447,7 +455,7 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .rvt{display:flex;flex-direction:column;line-height:1.25}.rvt b{font-size:15px;font-weight:600}.rvt small{font-size:13.5px;color:var(--mut)}
 .chev{color:var(--mut);font-size:22px;line-height:1}
 </style>
-<button class="fab" id="fab" type="button" aria-label="Añadir">+</button>
+<button class="fab" id="fab" type="button" aria-label="Añadir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav class="tabs" aria-label="Secciones"><div class="tin" id="tabs"></div></nav>
 <div class="sheetw" id="sheet" hidden><div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Editar"><div class="grab"></div><div id="sb"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -536,6 +544,7 @@ const byDue=(a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0;
 const byDT=(a,b)=>(a.date+(a.time||'99'))<(b.date+(b.time||'99'))?-1:1;
 const pctT=t=>t.steps&&t.steps.length?Math.round(100*t.steps.filter(s=>s.done).length/t.steps.length):(t.status==='hecho'?100:0);
 const empty=m=>`<p class="emp">${esc(m)}</p>`;
+const fname=n=>(n||'').trim().split(/\s+/)[0]||n;
 const greet=()=>{const h=new Date().getHours();return h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches'};
 
 /* ---------- piezas ---------- */
@@ -620,7 +629,7 @@ function vInicio(){
   const mine=vis().filter(x=>(x.assignee===m.id||(x.shared&&!x.assignee))&&workLeft(x)>0).sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
   const top=mine;
   const team=S.members.map(x=>({m:x,d:doing(x)}));
-  return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(m.name)}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p><span class="splash" aria-hidden="true">${esc(mo.s)}</span>`})()}</section>
+  return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+', '+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p><span class="splash" aria-hidden="true">${esc(mo.s)}</span>`})()}</section>
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${(()=>{const rows=[];top.forEach(x=>{const cn=cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente',st=(x.steps||[]).filter(y=>['pendiente','haciendo'].includes(stS(y)));
     if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo',due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo',due:x.due})});
@@ -1008,7 +1017,7 @@ async function pull(){
   const [a,b]=await Promise.all([CL.sb.from('members').select('*'),CL.sb.from('items').select('*')]);
   if(a.error||b.error){toast('No se pudieron cargar los datos de la nube.');return}
   const cols=COLORS;
-  S.members=a.data.map((r,i)=>({id:r.user_id,name:r.name||r.email.split('@')[0],email:r.email,role:r.role,color:r.color&&r.color!=='#99d3f0'?r.color:cols[i%cols.length],photo:r.photo||'',now:r.now,busy:r.busy}));
+  S.members=a.data.map((r,i)=>({id:r.user_id,name:fname(r.name||r.email.split('@')[0]),email:r.email,role:r.role,color:r.color&&r.color!=='#99d3f0'?r.color:cols[i%cols.length],photo:r.photo||'',now:r.now,busy:r.busy}));
   const me0=a.data.find(r=>r.user_id===meId());if(me0)CL.me=me0;
   const by={task:[],client:[],event:[],invoice:[],project:[]};S.trash=[];CL.snap={};
   b.data.forEach(r=>{if(r.deleted){if(isAdmin())S.trash.push({kind:KL[r.kind],item:r.data,at:Date.parse(r.updated_at),cloud:true});return}if(by[r.kind]){by[r.kind].push(r.data);CL.snap[r.id]=JSON.stringify(r.data)}});
@@ -1293,7 +1302,7 @@ document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.calcm!==undefined){const c=UI.calc;if(i.checked)c.sel[i.dataset.calcm]=0;else delete c.sel[i.dataset.calcm];const ids=Object.keys(c.sel),p=eqP(ids.length);ids.forEach((k,j)=>c.sel[k]=p[j]);render();return}
   if(i.dataset.calc){UI.calc[i.dataset.calc]=i.value;$('#cresw').innerHTML=calcRes();return}
   if(i.dataset.set){S.settings[i.dataset.set]=i.type==='checkbox'?i.checked:i.value;if(i.dataset.set==='me'){UI.scope='todas'}save()}
-  else if(i.dataset.mem){const m=mem(i.dataset.mem),n=i.value.trim();if(m&&n){m.name=n;if(CL.on)CL.sb.from('members').update({name:n}).eq('user_id',m.id).then(({error})=>{if(error)toast('No se pudo cambiar el nombre.')});save()}}
+  else if(i.dataset.mem){const m=mem(i.dataset.mem),n=fname(i.value.trim());if(m&&n){m.name=n;if(CL.on)CL.sb.from('members').update({name:n}).eq('user_id',m.id).then(({error})=>{if(error)toast('No se pudo cambiar el nombre.')});save()}}
   else if(i.dataset.proj){const p=proj(i.dataset.proj),n=i.value.trim();if(p&&n){p.name=n;save()}}
   else if(i.id==='imp'&&i.files[0]&&dev()){i.files[0].text().then(t=>{const n=importBackup(JSON.parse(t));toast('Copia importada: '+n+' elementos.')}).catch(()=>toast('Ese archivo no es una copia de ÓRBITA.'));i.value=''}
 });
