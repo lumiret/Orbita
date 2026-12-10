@@ -560,7 +560,12 @@ function calItems(k){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'',out=[],ok=team=>!(f==='equipo'&&!team||f==='individual'&&team);
   S.events.filter(e=>seenEv(e)&&inDay(e,k)).sort(byDT).forEach(e=>{
     if(!evVis(e)){if(pm&&e.assignee===pm)out.push({o:null,ev:true,cls:'t-ocupado',lab:'Personal',all:allD(e),e});return}
-    const team=e.shared!==false;if(!ok(team))return;if(pm&&e.assignee!==pm)return;if(e.type==='ocupado'&&!pm)return;
+    const team=e.shared!==false,own=(e.owner||e.assignee)===meId();
+    if(e.type==='ocupado'){
+      if(pm){if(e.assignee===pm)out.push({o:e,ev:true,cls:'t-ocupado',lab:team?(RS[e.reason]||'Ocupado'):'Ocupado',all:allD(e)});return}
+      if(own&&(f==='todo'||(f==='individual'&&!team)))out.push({o:e,ev:true,cls:'t-ocupado'+(team?'':' priv'),lab:e.title&&e.title!==RS[e.reason]?e.title:(RS[e.reason]||'Ocupado'),all:allD(e)});
+      return}
+    if(!ok(team))return;if(pm&&e.assignee!==pm)return;
     out.push({o:e,ev:true,cls:'t-'+e.type+(team?'':' priv'),lab:e.type==='ocupado'?(RS[e.reason]||'Ocupado'):e.title,all:allD(e)})});
   if(f!=='equipo')(S.gcal||[]).filter(g=>inDay(g,k)).forEach(g=>out.push({o:g,ev:true,g:true,cls:'t-google',col:g.col,lab:g.title,all:allD(g)}));
   vis().filter(t=>t.due===k&&t.status!=='hecho').forEach(t=>{if(!ok(t.shared))return;if(pm&&t.assignee!==pm)return;out.push({o:t,ev:false,cls:t.shared?'team':'solo priv',lab:t.title})});
@@ -570,7 +575,7 @@ function vCal(){
   const [y,m]=UI.month.split('-').map(Number),first=new Date(y,m-1,1),off=(first.getDay()+6)%7,dim=new Date(y,m,0).getDate(),weeks=Math.ceil((off+dim)/7);
   let cells=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'].map((d,i)=>`<span class="cw ${i===6?'sun':''}">${d}</span>`).join('');
   for(let i=0;i<weeks*7;i++){const d=new Date(y,m-1,1-off+i),k=ymd(d),it=calItems(k),out=d.getMonth()!==m-1;
-    cells+=`<div class="cc ${it.some(x=>x.cls==='t-ocupado'&&x.all)?'occ':''} ${out?'out':''} ${k===TODAY()?'tdy':''} ${k===UI.day?'sel':''}" data-a="day" data-v="${k}" role="button" tabindex="0" aria-label="${d.getDate()}, ${it.length} cosas"><span class="cn ${i%7===6?'sun':''}">${d.getDate()}</span>${it.slice(0,3).map(x=>`<span class="ch ${x.cls} ${x.ev?'':'tk'}"${x.col?` style="background:${okC(x.col)};color:#fff"`:''}>${esc(x.lab)}</span>`).join('')}${it.length>3?`<span class="more">+${it.length-3}</span>`:''}</div>`}
+    cells+=`<div class="cc ${it.some(x=>x.cls.startsWith('t-ocupado')&&x.all)?'occ':''} ${out?'out':''} ${k===TODAY()?'tdy':''} ${k===UI.day?'sel':''}" data-a="day" data-v="${k}" role="button" tabindex="0" aria-label="${d.getDate()}, ${it.length} cosas"><span class="cn ${i%7===6?'sun':''}">${d.getDate()}</span>${it.slice(0,3).map(x=>`<span class="ch ${x.cls} ${x.ev?'':'tk'}"${x.col?` style="background:${okC(x.col)};color:#fff"`:''}>${esc(x.lab)}</span>`).join('')}${it.length>3?`<span class="more">+${it.length-3}</span>`:''}</div>`}
   const day=calItems(UI.day);
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']];
   return `<div class="calh"><h1>${esc(cap(first.toLocaleDateString('es-ES',{month:'long'})))}<small>${y}</small></h1><button type="button" class="ib" data-a="mon" data-v="-1" aria-label="Mes anterior">‹</button><button type="button" class="b" data-a="day" data-v="${TODAY()}">Hoy</button><button type="button" class="ib" data-a="mon" data-v="1" aria-label="Mes siguiente">›</button></div>
