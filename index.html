@@ -148,6 +148,19 @@ details.dn{margin-top:20px}details.dn summary{font-size:16px}
 .clav{width:46px;height:46px;border-radius:14px;background:var(--navy);color:var(--sky);display:grid;place-items:center;font-weight:800;flex:none}
 .clh b{font-size:17px}
 .mega{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (min-width:640px){.cgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (min-width:900px){.cgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.ct{position:relative;background:var(--sf);border:1px solid var(--line);border-radius:18px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;box-shadow:0 6px 16px -14px #15263277;min-width:0}
+.ct.solo{border-color:#f4b74088}
+.ctb{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;width:100%;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
+.ctav{width:48px;height:48px;border-radius:14px;background:var(--navy);color:var(--sky);display:grid;place-items:center;font-weight:800;overflow:hidden;margin-bottom:6px}.ctav img{width:100%;height:100%;object-fit:cover}
+.ctb b{font-size:13px;line-height:1.2;text-align:center;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ctb small{font-size:11px;color:var(--mut);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctbd{display:flex;gap:4px;margin-top:4px}.ctbd span{font-size:10.5px;font-weight:800;background:var(--sf2);border-radius:999px;padding:1px 6px}
+.ctown{position:absolute;top:6px;right:6px;transform:scale(.72);transform-origin:top right}
+.ctic{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:8px}
+.ctic .ai{width:auto}.ctic .ai i{width:19px;height:19px;border-radius:5px;box-shadow:0 2px 5px -2px #0005}.ctic .ai svg{width:12px;height:12px}
+.ctic .wzm{position:static;width:19px;height:19px;box-shadow:0 2px 5px -2px #0005}.ctic .wzm svg{width:12px;height:12px}
 .appi{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
 .ai{display:grid;justify-items:center;gap:4px;text-decoration:none;color:var(--ink);width:52px}
 .ai i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;box-shadow:0 4px 10px -3px #0004,inset 0 1px 0 #ffffff55;transition:transform .15s}
@@ -647,11 +660,10 @@ megaHechos:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.
 const MEGA=[['megaAll','Todo'],['megaBranding','Branding'],['megaBrutos','Brutos'],['megaHechos','Trabajos hechos']];
 const FOLD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 function ourCard(c){
-  const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho');
-  return `<article class="cl ${c.scope==='solo'?'solo':''}"><button type="button" class="clh" data-a="editClient" data-id="${esc(c.id)}"><span class="clav">${c.photo?cliPic(c,"in"):esc(ini(c.name))}</span><span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,zoneTxt(c)].filter(Boolean).join(' · '))}${c.contact?' · '+esc(c.contact):''}</small></span></button><span class="clown">${av(c.owner)}</span>${MEGA.some(([k])=>okU(c[k]))?'':wazeMini(c)}
-  ${MEGA.some(([k])=>okU(c[k]))?`<div class="appi">${MEGA.filter(([k])=>okU(c[k])).map(([k,l])=>`<a class="ai ${k}" href="${esc(c[k])}" target="_blank" rel="noopener" aria-label="Abrir carpeta ${l} de ${esc(c.name)}"><i>${MGI[k]}</i><span>${l==='Trabajos hechos'?'Hechos':l}</span></a>`).join('')}${wazeMini(c)}</div>`:''}
-  ${jobs.length?`<a class="cljobs" href="#tareas">${jobs.length} trabajo${jobs.length>1?'s':''} en marcha: ${jobs.map(t=>esc(t.title)).join(', ')}</a>`:''}
-  ${(()=>{const iv=invVis().filter(i=>i.clientId===c.id);return iv.length?`<button type="button" class="cljobs" data-a="fcliGo" data-id="${esc(c.id)}">${iv.length} factura${iv.length>1?'s':''} · ${eur(iv.reduce((a,i)=>a+(+i.base||0),0))} · ${iv.filter(i=>i.status!=='cobrada').length} pendiente${iv.filter(i=>i.status!=='cobrada').length===1?'':'s'}</button>`:''})()}</article>`;
+  const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho').length,iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada').length,lk=MEGA.filter(([k])=>okU(c[k]));
+  return `<article class="ct ${c.scope==='solo'?'solo':''}"><button type="button" class="ctb" data-a="editClient" data-id="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="ctav">${c.photo?cliPic(c,"in"):esc(ini(c.name))}</span><b>${esc(c.name)}</b><small>${esc(c.type||zoneTxt(c)||' ')}</small>${jobs||iv?`<span class="ctbd">${jobs?`<span title="Trabajos en marcha">⚡${jobs}</span>`:''}${iv?`<span title="Facturas pendientes">€${iv}</span>`:''}</span>`:''}</button>
+  <span class="ctown">${av(c.owner)}</span>
+  ${lk.length||wazeHref(c)?`<div class="ctic">${lk.map(([k,l])=>`<a class="ai ${k}" href="${esc(c[k])}" target="_blank" rel="noopener" title="${l}" aria-label="Carpeta ${l} de ${esc(c.name)}"><i>${MGI[k]}</i></a>`).join('')}${wazeMini(c)}</div>`:''}</article>`;
 }
 function vClientes(){
   const B=cSc(cVis()),n=s=>B.filter(c=>c.status===s).length,ours=UI.ctab!=='captacion';
@@ -661,7 +673,7 @@ function vClientes(){
   <input class="search" id="q" type="search" placeholder="Buscar por nombre, tipo o zona" value="${esc(UI.q)}" autocomplete="off" style="margin-top:12px">
   ${ours?'':`<div class="chips"><button type="button" class="chip" data-a="cstat" data-v="" aria-pressed="${!UI.cstat}">Todos</button>${Object.keys(CS).filter(s=>s!=='cliente').map(s=>`<button type="button" class="chip" data-a="cstat" data-v="${s}" aria-pressed="${UI.cstat===s}">${CS[s]}<i>${n(s)}</i></button>`).join('')}</div>
   <label class="tog"><input type="checkbox" data-set="hideNo" ${S.settings.hideNo?'checked':''}>Ocultar los «No interesado» (no se borran)</label>`}
-  <div id="clist">${cliList()}</div>`;
+  <div id="clist" class="${ours?'cgrid':''}">${cliList()}</div>`;
 }
 function calItems(k){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'',out=[],ok=team=>!(f==='equipo'&&!team||f==='individual'&&team);
