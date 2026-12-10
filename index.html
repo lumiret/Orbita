@@ -524,7 +524,7 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .seg.sm button{min-height:28px;padding:0 9px;font-size:12.5px}
 .sel2.sm{min-height:32px;font-size:14px;width:auto}.inp.sm.num{width:70px;min-height:32px;text-align:center}
 .gblk{padding:10px 14px;border-top:.5px solid var(--line)}.gbt{display:block;font-size:14px;margin-bottom:6px}
-.gblk summary{cursor:pointer;font-size:14px;color:var(--mut)}.gblk .ln{margin-bottom:6px}
+.gblk summary{cursor:pointer;font-size:14px;color:var(--mut)}.gblk .ln{margin-bottom:6px}.gblk .ln:has(>[data-a=trashX]){grid-template-columns:auto minmax(0,1fr) auto auto}
 .tg{position:relative;display:inline-block;width:46px;height:28px;cursor:pointer}.tg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .tg i{position:absolute;inset:0;border-radius:999px;background:light-dark(#e3e3e8,#3a3a3f);transition:background .2s}
 .tg i::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0003;transition:transform .2s}
@@ -998,7 +998,7 @@ function vAjustes(){
    ${row('💾','Copia de seguridad','<button type="button" class="b sm" data-a="exp">Descargar</button>')}
    ${row('♻️','Restaurar copia','<label class="b sm" style="display:inline-grid;place-items:center">Elegir<input type="file" id="imp" accept="application/json" hidden></label>')}
    <details class="gblk"><summary>ID de cliente de Google</summary><input class="inp" data-set="gClientId" value="${esc(S.settings.gClientId||'')}" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off"></details>
-   <div class="gblk"><b class="gbt">Papelera <span class="cnum">${(S.trash||[]).length}</span></b>${(S.trash||[]).length?(S.trash||[]).map((x,i)=>`<div class="ln"><span class="pill">${({tasks:'Tarea',clients:'Cliente',events:'Cita',invoices:'Factura'})[x.kind]||''}</span><span>${esc(x.item.title||x.item.name||('Factura '+(x.item.number||'')))}<br><small style="color:var(--mut)">${esc(new Date(x.at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span><button type="button" class="b sm" data-a="restore" data-v="${i}">Restaurar</button></div>`).join('')+'<div class="btns"><button type="button" class="b sm warn" data-a="purge">Vaciar papelera</button></div>':'<p class="emp" style="margin:4px 0 0;font-size:13px">Vacía.</p>'}</div>
+   <div class="gblk"><b class="gbt">Papelera <span class="cnum">${(S.trash||[]).length}</span></b>${(S.trash||[]).length?(S.trash||[]).map((x,i)=>`<div class="ln"><span class="pill">${({tasks:'Tarea',clients:'Cliente',events:'Cita',invoices:'Factura'})[x.kind]||''}</span><span>${esc(x.item.title||x.item.name||('Factura '+(x.item.number||'')))}<br><small style="color:var(--mut)">${esc(new Date(x.at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span><button type="button" class="b sm" data-a="restore" data-v="${i}">Restaurar</button><button type="button" class="x" data-a="trashX" data-v="${i}" aria-label="Borrar para siempre">×</button></div>`).join('')+'<div class="btns"><button type="button" class="b sm warn" data-a="purge">Vaciar papelera</button></div>':'<p class="emp" style="margin:4px 0 0;font-size:13px">Vacía.</p>'}</div>
   </section>`:''}
   ${isAdmin()?`<section class="grp" style="margin-top:14px">${row('🛠️','Modo desarrollador',sw('dev'),'Borrar, equipo, copias, papelera')}</section>`:''}
   <p class="grt c" style="margin-top:18px">ÓRBITA · Lumiret</p>`;
@@ -1009,7 +1009,7 @@ let D=null,DK='';
 const opts=(l,v,none)=>(none?`<option value="">${none}</option>`:'')+l.map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
 const fl=(l,h)=>`<label class="fl"><span>${l}</span>${h}</label>`;
 const inp=(f,v,t='text',ph='')=>`<input class="inp" type="${t}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}">`;
-const MEM=()=>S.members.map(m=>[m.id,m.name]),PRJ=()=>S.projects.map(p=>[p.id,p.name]),CLI=()=>cVis().map(c=>[c.id,c.name+(c.scope==='solo'?' (individual)':'')]);
+const MEM=()=>S.members.map(m=>[m.id,m.name]),PRJ=()=>S.projects.map(p=>[p.id,p.name]),CLI=()=>cVis().filter(c=>c.status==='cliente'||(D&&c.id===D.clientId)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>[c.id,c.name+(c.scope==='solo'?' (individual)':'')]);
 const foot=(d0)=>{const del=d0&&dev();return `<div class="btns" style="margin-top:6px"><button type="button" class="b pri" data-a="saveS">Guardar</button><button type="button" class="b" data-a="close">Cancelar</button>${del?'<button type="button" class="b warn" data-a="delS">Borrar</button>':''}</div>`};
 function fTask(){
   const st=D.steps||[];
@@ -1398,7 +1398,8 @@ document.addEventListener('click',async e=>{
   case 'saveS':{const isEv=DK==='event',eid=D&&D.id;if(commit()){save();closeS();if(isEv)gPush(S.events.find(x=>x.id===eid))}}break;
   case 'delS':if(!dev())break;if(b.dataset.sure){const l=LISTS[DK],it=S[l].find(x=>x.id===D.id);if(DK==='event'&&D.gid&&S.settings.gEmail&&S.settings.gPush)gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(D.gid),{method:'DELETE'}).catch(()=>{});S[l]=S[l].filter(x=>x.id!==D.id);if(it){if(it.gid)delete it.gid;(S.trash=S.trash||[]).unshift({kind:l,item:it,at:Date.now()})}save();closeS();toast('Movido a la papelera.')}else{b.dataset.sure=1;b.textContent='Pulsa otra vez: a la papelera'}break;
   case 'restore':{const i=+b.dataset.v,tr=(S.trash||[])[i];if(tr){S[tr.kind].unshift(tr.item);S.trash.splice(i,1);save();toast('Restaurado.');if(tr.kind==='events')gPush(tr.item)}}break;
-  case 'purge':if(b.dataset.sure){S.trash=[];save();toast('Papelera vaciada.')}else{b.dataset.sure=1;b.textContent='Pulsa otra vez: se borra para siempre'}break;
+  case 'purge':if(b.dataset.sure){const ids=(S.trash||[]).map(x=>x.item&&x.item.id).filter(Boolean);if(CL.on&&ids.length){const {error}=await CL.sb.from('items').delete().in('id',ids);if(error){toast('No se pudo vaciar: '+error.message);break}}S.trash=[];save();toast('Papelera vaciada.')}else{b.dataset.sure=1;b.textContent='Pulsa otra vez: se borra para siempre'}break;
+  case 'trashX':{const i=+v,tr=(S.trash||[])[i];if(!tr)break;if(CL.on&&tr.item&&tr.item.id){const {error}=await CL.sb.from('items').delete().eq('id',tr.item.id);if(error){toast('No se pudo borrar: '+error.message);break}}S.trash.splice(i,1);save();toast('Borrado para siempre.')}break;
   case 'reopen':{const t=byId('tasks',id);if(t&&dev()){t.status='haciendo';save();toast('Tarea reabierta.')}}break;
   case 'dStep':collect();{const s=D.steps.find(x=>x.id===b.dataset.s);if(s)s.done=!s.done}drawS();break;
   case 'dDel':collect();D.steps=D.steps.filter(x=>x.id!==b.dataset.s);drawS();break;
