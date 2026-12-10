@@ -511,6 +511,24 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .povx{position:sticky;top:0;float:right;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:var(--sf2);color:var(--ink);font-size:15px;cursor:pointer;margin:2px 0 6px 8px}
 .pov .fly{min-height:calc(100dvh - 120px)}
 .tmenu button.tml{width:100%;text-align:start;border:0;background:none;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}.tmrun{color:var(--area);font-weight:700}
+.grt{margin:16px 14px 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.grp{background:var(--sf);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px #0000000d,0 6px 18px -14px #15263233}
+.grp.prof{display:flex;align-items:center;gap:12px;padding:12px 14px}.pft{flex:1;display:flex;flex-direction:column;min-width:0}
+.pfn{border:0;background:none;font:inherit;font-size:18px;font-weight:700;color:var(--ink);padding:0;width:100%;outline:none}.pfn:focus{text-decoration:underline dotted}
+.pft small{color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px;padding:6px 14px;border-top:.5px solid var(--line)}
+.grp>.gr:first-child,.grp>.gblk:first-child{border-top:0}
+.gri{width:28px;height:28px;border-radius:7px;background:var(--sf2);display:grid;place-items:center;font-size:15px}.gri svg{width:16px;height:16px}
+.grl{font-size:15px;font-weight:500;display:flex;flex-direction:column;line-height:1.2}.grl small{font-size:12px;color:var(--mut);font-weight:400;margin-top:2px}
+.b.sm{min-height:30px;padding:0 12px;font-size:13.5px;border-radius:9px}
+.seg.sm button{min-height:28px;padding:0 9px;font-size:12.5px}
+.sel2.sm{min-height:32px;font-size:14px;width:auto}.inp.sm.num{width:70px;min-height:32px;text-align:center}
+.gblk{padding:10px 14px;border-top:.5px solid var(--line)}.gbt{display:block;font-size:14px;margin-bottom:6px}
+.gblk summary{cursor:pointer;font-size:14px;color:var(--mut)}.gblk .ln{margin-bottom:6px}
+.tg{position:relative;display:inline-block;width:46px;height:28px;cursor:pointer}.tg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.tg i{position:absolute;inset:0;border-radius:999px;background:light-dark(#e3e3e8,#3a3a3f);transition:background .2s}
+.tg i::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0003;transition:transform .2s}
+.tg input:checked+i{background:#34c759}.tg input:checked+i::after{transform:translateX(18px)}.tg input:focus-visible+i{outline:3px solid var(--sky);outline-offset:2px}
 /* Para revisar */
 .revbox .bh h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#8f7ae6;margin-right:8px;vertical-align:middle}
 .rvr{display:grid;grid-template-columns:34px minmax(0,1fr) 14px;gap:10px;align-items:center;min-height:54px;color:var(--ink);text-decoration:none}
@@ -939,27 +957,38 @@ function pbStart(label,tid,sid){const t=tid&&byId('tasks',tid);PB.mission={label
 function pbTick(){if(!T||T.kind==='break')return;const k=TODAY();PB.min[k]=(PB.min[k]||0);}
 
 function vAjustes(){
-  const th=S.settings.theme;
+  const th=S.settings.theme,G=S.settings.gEmail;
+  const row=(ic,l,ctl,sub)=>`<div class="gr"><span class="gri">${ic}</span><span class="grl">${l}${sub?`<small>${sub}</small>`:''}</span><span class="grc">${ctl}</span></div>`;
+  const sw=(k)=>`<label class="tg"><input type="checkbox" data-set="${k}" ${S.settings[k]?'checked':''}><i></i></label>`;
+  const gsvg=`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.3 9.1 5.4 12 5.4z"/></svg>`;
   return `<div class="vh"><h1>Ajustes</h1></div>
-  <section class="set"><h2>Cuenta de Google</h2>
-  ${S.settings.gEmail?`<div class="gacc">${avH(me(),'lg')}<span class="rt"><b>${esc(me().name)}</b><small>${esc(S.settings.gEmail)}</small></span></div>
-   <div class="btns"><button type="button" class="b pri" data-a="gSync">Sincronizar calendario</button><button type="button" class="b" data-a="gOut">Desconectar</button></div>
-   <label class="sw" style="margin-top:6px"><span>Guardar mis citas nuevas también en Google Calendar</span><input type="checkbox" data-set="gPush" ${S.settings.gPush?'checked':''}></label>
-   ${S.gsync?`<p>Última sincronización: ${esc(new Date(S.gsync).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</p>`:''}`
-  :`<p>Entra con tu cuenta de Google: ÓRBITA usará tu nombre y tu foto, y verás tu Google Calendar dentro de la app.</p><div class="btns"><button type="button" class="b pri gbtn" data-a="gIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.3 9.1 5.4 12 5.4z"/></svg>Entrar con Google</button></div>`}
-  <details style="margin-top:8px"><summary>ID de cliente de Google (configuración)</summary><input class="inp" data-set="gClientId" value="${esc(S.settings.gClientId||'')}" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off"></details></section>
-  <section class="set"><h2>Tú</h2><label class="fl"><span>Tu nombre</span><input class="inp" data-mem="${esc(meId())}" value="${esc(me().name)}"></label>
-  ${CL.on?`<p>Conectado como <b>${esc(CL.email||'')}</b>${isAdmin()?' · administrador':''}</p><div class="btns"><button type="button" class="b" data-a="sbOut">Cerrar sesión</button></div>`:`<label class="fl"><span>Estás usando la app como</span><select class="sel2" data-set="me">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===meId()?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>`}</section>
-  <section class="set"><h2>Equipo</h2>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre">${m.id===meId()?'<span></span>':dev()?`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`:'<span></span>'}</div>`).join('')}
-  ${CL.on?(isAdmin()?`<p>Para que alguien entre, añade su Gmail. Cuando entre con Google aparecerá aquí.</p>${(CL.allowed||[]).filter(a=>!S.members.some(m=>(m.email||'').toLowerCase()===a.email)).map(a=>`<div class="ln"><span class="pill">Invitado</span><span>${esc(a.email)}</span><button type="button" class="x" data-a="uninvite" data-v="${esc(a.email)}" aria-label="Quitar invitación">×</button></div>`).join('')}<div class="ln"><span></span><input class="inp" id="newMail" type="email" placeholder="correo@gmail.com" autocomplete="off"><button type="button" class="b" data-a="invite">Invitar</button></div>`:'<p>El administrador añade a las personas del equipo.</p>'):`<div class="ln"><span></span><input class="inp" id="newMem" placeholder="Nombre de la nueva persona"><button type="button" class="b" data-a="addMem">Añadir</button></div>`}</section>
-  ${dev()?`<section class="set"><h2>Facturación</h2><label class="fl"><span>Bote de la empresa por defecto (%)</span><input class="inp" type="number" min="0" max="100" data-set="bote" value="${esc(S.settings.bote)}"></label></section>`:''}
-  <section class="set"><h2>Apariencia</h2><div class="seg">${[['system','Automático'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button type="button" data-a="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div></section>
-  <section class="set"><label class="sw"><span><b>🚀 Propulsor</b><br><span style="font-size:14px;color:var(--mut)">Modo enfoque: pasos pequeños, temporizador, premios y aparcar distracciones</span></span><input type="checkbox" data-set="ayuda" ${S.settings.ayuda?'checked':''}></label></section>
-  <section class="set"><h2>Avisos</h2><p>Para que suenen los avisos de tareas y el temporizador.</p><div class="btns"><button type="button" class="b" id="perm" data-a="perm">Activar notificaciones</button></div></section>
-  <section class="set"><h2>Copias de seguridad</h2>
-  <div class="btns"><button type="button" class="b" data-a="exp">Copia de seguridad</button>${dev()?'<label class="b" style="display:inline-grid;place-items:center">Restaurar copia<input type="file" id="imp" accept="application/json" hidden></label>':''}</div></section>
-  ${isAdmin()?`<section class="set devs"><label class="sw"><span><b>Modo desarrollador</b><br><span style="font-size:14px;color:var(--mut)">Solo tú (administrador). Permite borrar, ver lo terminado y restaurar.</span></span><input type="checkbox" data-set="dev" ${S.settings.dev?'checked':''}></label>
-  ${dev()?`<h2 style="margin-top:12px">Papelera <span class="cnum">${(S.trash||[]).length}</span></h2>${(S.trash||[]).length?(S.trash||[]).map((x,i)=>`<div class="ln"><span class="pill">${({tasks:'Tarea',clients:'Cliente',events:'Cita',invoices:'Factura'})[x.kind]||''}</span><span>${esc(x.item.title||x.item.name||('Factura '+(x.item.number||'')))}<br><small style="color:var(--mut)">${esc(new Date(x.at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span><button type="button" class="b" data-a="restore" data-v="${i}">Restaurar</button></div>`).join('')+'<div class="btns"><button type="button" class="b warn" data-a="purge">Vaciar papelera</button></div>':'<p>Vacía.</p>'}`:''}</section>`:''}`;
+  <section class="grp prof">${avH(me(),'lg')}<span class="pft"><input class="pfn" data-mem="${esc(meId())}" value="${esc(me().name)}" aria-label="Tu nombre"><small>${esc(CL.email||G||'Sin cuenta')}${isAdmin()?' · admin':''}</small></span>${CL.on?'<button type="button" class="lnk" data-a="sbOut">Salir</button>':''}</section>
+  ${CL.on?'':`<section class="grp">${row('👤','Usar la app como',`<select class="sel2 sm" data-set="me">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===meId()?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`)}</section>`}
+  <p class="grt">General</p>
+  <section class="grp">
+   ${row('🌗','Apariencia',`<div class="seg sm">${[['system','Auto'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button type="button" data-a="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div>`)}
+   ${row('🚀','Propulsor',sw('ayuda'),'Modo enfoque')}
+   ${row('🔔','Notificaciones','<button type="button" class="b sm" id="perm" data-a="perm">Activar</button>')}
+  </section>
+  <p class="grt">Google Calendar</p>
+  <section class="grp">
+   ${G?`${row('📅','Sincronizar ahora','<button type="button" class="b sm" data-a="gSync">Sincronizar</button>',S.gsync?'Última: '+esc(new Date(S.gsync).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'')}
+   ${row('➕','Guardar mis citas en Google',sw('gPush'))}
+   ${row('⏏️','Cuenta conectada','<button type="button" class="b sm" data-a="gOut">Desconectar</button>',esc(G))}`
+   :row(gsvg,'Conectar Google','<button type="button" class="b sm pri" data-a="gIn">Entrar</button>','Nombre, foto y calendario')}
+  </section>
+  ${dev()?`<p class="grt">Desarrollador</p>
+  <section class="grp">
+   <div class="gblk"><b class="gbt">Equipo</b>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre">${m.id===meId()?'<span></span>':`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`}</div>`).join('')}
+   ${CL.on?(isAdmin()?`${(CL.allowed||[]).filter(a=>!S.members.some(m=>(m.email||'').toLowerCase()===a.email)).map(a=>`<div class="ln"><span class="pill">Invitado</span><span>${esc(a.email)}</span><button type="button" class="x" data-a="uninvite" data-v="${esc(a.email)}" aria-label="Quitar invitación">×</button></div>`).join('')}<div class="ln"><span></span><input class="inp" id="newMail" type="email" placeholder="Gmail de la persona" autocomplete="off"><button type="button" class="b sm" data-a="invite">Invitar</button></div>`:''):`<div class="ln"><span></span><input class="inp" id="newMem" placeholder="Nombre"><button type="button" class="b sm" data-a="addMem">Añadir</button></div>`}</div>
+   ${row('💶','Bote por defecto',`<input class="inp sm num" type="number" min="0" max="100" data-set="bote" value="${esc(S.settings.bote)}" aria-label="Bote (%)">`,'% de cada factura')}
+   ${row('💾','Copia de seguridad','<button type="button" class="b sm" data-a="exp">Descargar</button>')}
+   ${row('♻️','Restaurar copia','<label class="b sm" style="display:inline-grid;place-items:center">Elegir<input type="file" id="imp" accept="application/json" hidden></label>')}
+   <details class="gblk"><summary>ID de cliente de Google</summary><input class="inp" data-set="gClientId" value="${esc(S.settings.gClientId||'')}" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off"></details>
+   <div class="gblk"><b class="gbt">Papelera <span class="cnum">${(S.trash||[]).length}</span></b>${(S.trash||[]).length?(S.trash||[]).map((x,i)=>`<div class="ln"><span class="pill">${({tasks:'Tarea',clients:'Cliente',events:'Cita',invoices:'Factura'})[x.kind]||''}</span><span>${esc(x.item.title||x.item.name||('Factura '+(x.item.number||'')))}<br><small style="color:var(--mut)">${esc(new Date(x.at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span><button type="button" class="b sm" data-a="restore" data-v="${i}">Restaurar</button></div>`).join('')+'<div class="btns"><button type="button" class="b sm warn" data-a="purge">Vaciar papelera</button></div>':'<p class="emp" style="margin:4px 0 0;font-size:13px">Vacía.</p>'}</div>
+  </section>`:''}
+  ${isAdmin()?`<section class="grp" style="margin-top:14px">${row('🛠️','Modo desarrollador',sw('dev'),'Borrar, equipo, copias, papelera')}</section>`:''}
+  <p class="grt c" style="margin-top:18px">ÓRBITA · Lumiret</p>`;
 }
 
 /* ---------- formularios ---------- */
@@ -1062,7 +1091,7 @@ function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==
 function drawMenu(){const m=$('#tmenu');if(!m||m.hidden)return;
   m.innerHTML=`<div class="tmh">${avH(me(),'lg')}<span><b>${esc(me().name)}</b><small>${esc(CL.email||S.settings.gEmail||'')}</small></span></div>
   <button type="button" class="asw ${isMk()?'mk':'avs'}" data-a="area" data-v="${isMk()?'av':'mk'}" role="switch" aria-checked="${isMk()}" aria-label="Área: ${isMk()?'Marketing':'Audiovisual'}"><span class="${isMk()?'':'on'}">🎬 Audiovisual</span><i></i><span class="${isMk()?'on':''}">📣 Marketing</span></button>
-  <button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:S.settings.ayuda?'':' <small style="color:var(--mut);font-weight:600">· apagado</small>'}</button><a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
+  ${S.settings.ayuda?`<button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:''}</button>`:''}<a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
 function render(){
   applyTheme();
   $('#tabs').innerHTML=TABS.filter(t=>t[0]!=='ayuda').map(([k,l,p])=>`<a class="tab" href="#${k}" ${UI.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</a>`).join('');
@@ -1087,7 +1116,7 @@ const CHEERS=['¡Misión cumplida!','¡Hecho! Una menos.','Bien. La siguiente es
 function cheer(){toast(CHEERS[Math.floor(Math.random()*CHEERS.length)]);beep()}
 function setT(v){T=v;try{localStorage.setItem('lumiret-timer',JSON.stringify(v))}catch(e){}try{publishMe()}catch(e){}render()}
 function pbLog(mins){if(mins<1)return;const k=TODAY();PB.min[k]=(PB.min[k]||0)+mins;if(!PB.days.includes(k))PB.days.push(k);PB.days=PB.days.slice(-60);PB.xp=(PB.xp||0)+mins;pbSave()}
-function permUI(){const p=$('#perm');if(!p)return;if(!('Notification' in window)){p.textContent='Este navegador no permite avisos';p.disabled=true;return}const s=Notification.permission;p.textContent=s==='granted'?'Notificaciones activadas':s==='denied'?'Bloqueadas: actívalas en los ajustes del móvil':'Activar notificaciones';p.disabled=s!=='default'}
+function permUI(){const p=$('#perm');if(!p)return;if(!('Notification' in window)){p.textContent='No disponible';p.disabled=true;return}const s=Notification.permission;p.textContent=s==='granted'?'Activadas ✓':s==='denied'?'Bloqueadas':'Activar';if(s==='denied')p.title='Actívalas en los ajustes del móvil';p.disabled=s!=='default'}
 function checkAt(){let ch=false;S.tasks.forEach(t=>{if(t.at&&!t.fired&&t.status!=='hecho'&&t.assignee===meId()&&new Date(t.at).getTime()<=Date.now()){t.fired=true;ch=true;const st=(t.steps||[]).find(s=>!s.done);notify('Aviso: '+t.title+(st?' → '+st.t:''))}});if(ch)save()}
 function checkT(){if(T&&T.endAt<=Date.now()){const k=T.kind,m=Math.round(T.dur/60000);if(k==='break'){PB.after=0;pbSave();setT(null);notify('Fin del descanso. ¡A los mandos! 🚀');return}pbLog(m);PB.after=m;pbSave();setT(null);notify('¡Tiempo! +'+m+' min de vuelo.'+(PB.reward?' Premio: '+PB.reward:''));if(UI.pov)blast('+'+m+' min')}
   else if(T&&T.kind!=='break'&&!T.half&&T.dur>=15*60000&&T.endAt-Date.now()<=T.dur/2){T.half=true;try{localStorage.setItem('lumiret-timer',JSON.stringify(T))}catch(e){}notify('Vas por la mitad. Sigue así 💪')}}
