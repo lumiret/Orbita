@@ -990,18 +990,17 @@ function vAjustes(){
    ${row('⏏️','Cuenta conectada','<button type="button" class="b sm" data-a="gOut">Desconectar</button>',esc(G))}`
    :row(gsvg,'Conectar Google','<button type="button" class="b sm pri" data-a="gIn">Entrar</button>','Nombre, foto y calendario')}
   </section>
+  ${isAdmin()?`<section class="grp" style="margin-top:18px">${row('🛠️','Modo desarrollador',sw('dev'),'Borrar, equipo, copias, papelera')}${dev()?row('🧪','Entrar como invitado','<button type="button" class="b sm pri" data-a="testOn">Entrar</button>','Ves la app como un miembro. No toca la nube'):''}</section>`:''}
   ${dev()?`<p class="grt">Desarrollador</p>
   <section class="grp">
    <div class="gblk"><b class="gbt">Equipo</b>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre">${m.id===meId()?'<span></span>':`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`}</div>`).join('')}
    ${CL.on?(isAdmin()?`${(CL.allowed||[]).filter(a=>!S.members.some(m=>(m.email||'').toLowerCase()===a.email)).map(a=>`<div class="ln"><span class="pill">Invitado</span><span>${esc(a.email)}</span><button type="button" class="x" data-a="uninvite" data-v="${esc(a.email)}" aria-label="Quitar invitación">×</button></div>`).join('')}<div class="ln"><span></span><input class="inp" id="newMail" type="email" placeholder="Gmail de la persona" autocomplete="off"><button type="button" class="b sm" data-a="invite">Invitar</button></div>`:''):`<div class="ln"><span></span><input class="inp" id="newMem" placeholder="Nombre"><button type="button" class="b sm" data-a="addMem">Añadir</button></div>`}</div>
    ${row('💶','Bote por defecto',`<input class="inp sm num" type="number" min="0" max="100" data-set="bote" value="${esc(S.settings.bote)}" aria-label="Bote (%)">`,'% de cada factura')}
-   ${row('🧪','Probar como miembro','<button type="button" class="b sm" data-a="testOn">Entrar</button>','Ves la app como «Prueba». No toca la nube')}
    ${row('💾','Copia de seguridad','<button type="button" class="b sm" data-a="exp">Descargar</button>')}
    ${row('♻️','Restaurar copia','<label class="b sm" style="display:inline-grid;place-items:center">Elegir<input type="file" id="imp" accept="application/json" hidden></label>')}
    <details class="gblk"><summary>ID de cliente de Google</summary><input class="inp" data-set="gClientId" value="${esc(S.settings.gClientId||'')}" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off"></details>
    <div class="gblk"><b class="gbt">Papelera <span class="cnum">${(S.trash||[]).length}</span></b>${(S.trash||[]).length?(S.trash||[]).map((x,i)=>`<div class="ln"><span class="pill">${({tasks:'Tarea',clients:'Cliente',events:'Cita',invoices:'Factura'})[x.kind]||''}</span><span>${esc(x.item.title||x.item.name||('Factura '+(x.item.number||'')))}<br><small style="color:var(--mut)">${esc(new Date(x.at).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span><button type="button" class="b sm" data-a="restore" data-v="${i}">Restaurar</button><button type="button" class="x" data-a="trashX" data-v="${i}" aria-label="Borrar para siempre">×</button></div>`).join('')+'<div class="btns"><button type="button" class="b sm warn" data-a="purge">Vaciar papelera</button></div>':'<p class="emp" style="margin:4px 0 0;font-size:13px">Vacía.</p>'}</div>
   </section>`:''}
-  ${isAdmin()?`<section class="grp" style="margin-top:14px">${row('🛠️','Modo desarrollador',sw('dev'),'Borrar, equipo, copias, papelera')}</section>`:''}
   <p class="grt c" style="margin-top:18px">ÓRBITA · Lumiret</p>`;
 }
 
@@ -1106,7 +1105,7 @@ function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==
 function drawMenu(){const m=$('#tmenu');if(!m||m.hidden)return;
   m.innerHTML=`<div class="tmh">${avH(me(),'lg')}<span><b>${esc(me().name)}</b><small>${esc(CL.email||S.settings.gEmail||'')}</small></span></div>
   <button type="button" class="asw ${isMk()?'mk':'avs'}" data-a="area" data-v="${isMk()?'av':'mk'}" role="switch" aria-checked="${isMk()}" aria-label="Área: ${isMk()?'Marketing':'Audiovisual'}"><span class="${isMk()?'':'on'}">🎬 Audiovisual</span><i></i><span class="${isMk()?'on':''}">📣 Marketing</span></button>
-  ${S.settings.ayuda?`<button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:''}</button>`:''}<a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
+  ${S.settings.ayuda?`<button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:''}</button>`:''}${dev()?'<button type="button" class="tml" data-a="testOn">🧪 Entrar como invitado</button>':''}<a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
 function render(){
   applyTheme();
   $('#tabs').innerHTML=TABS.filter(t=>t[0]!=='ayuda').map(([k,l,p])=>`<a class="tab" href="#${k}" ${UI.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</a>`).join('');
@@ -1450,7 +1449,7 @@ document.addEventListener('click',async e=>{
   case 'day':UI.day=v;UI.month=v.slice(0,7);render();break;
   case 'mon':{const [y,m]=UI.month.split('-').map(Number),d=new Date(y,m-1+(+v),1);UI.month=d.getFullYear()+'-'+pad(d.getMonth()+1);render()}break;
   case 'theme':S.settings.theme=v;save();break;
-  case 'testOn':testOn();break;
+  case 'testOn':{const m=$('#tmenu');if(m)m.hidden=true;testOn()}break;
   case 'testOff':testOff();break;
   case 'pbOpen':{const m=$('#tmenu');m.hidden=true;UI.pov=true;render()}break;
   case 'pbClose':UI.pov=false;render();break;
