@@ -410,6 +410,42 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .helpbox h3{font-size:15px;margin-bottom:6px}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;pointer-events:none;background:var(--navy);color:#fff;border:2px solid var(--sky);padding:12px 16px;border-radius:14px;font-weight:700;z-index:30;max-width:min(92vw,480px);transition:.25s}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+
+/* ===== Estilo Mac / iOS ===== */
+:root{--bg:light-dark(#f2f2f7,#0b1218);--sf:light-dark(#ffffff,#16212b);--sf2:light-dark(#7676801a,#7676803d);--line:light-dark(#3c3c4324,#ffffff1c);--mut:light-dark(#6e6e73,#98a2ad)}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.02em}
+.brand b{letter-spacing:.06em}
+.bar{background:color-mix(in srgb,var(--navy) 84%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.vh h1{font-size:34px;font-weight:800}
+.box,.set,.pbx,.cl,.ct{border:0;box-shadow:0 1px 2px #0000000d,0 8px 24px -14px #15263233}
+.box{border-radius:18px;padding:12px 16px 6px}
+.bh h2,.set h2{font-size:19px;font-weight:700}
+.bh a{font-size:14px;font-weight:600;text-decoration:none}
+.mt,.tm,.rvr{border-top:.5px solid var(--line)}
+.row{border:0;border-radius:14px;box-shadow:0 1px 2px #0000000d,0 6px 18px -14px #15263233}
+.seg{background:var(--sf2);border-radius:10px;padding:2px}
+.seg button{border-radius:8px;font-weight:600;min-height:34px}
+.seg button[aria-pressed=true]{background:light-dark(#fff,#3a4652);box-shadow:0 3px 8px #0000001f,0 1px 1px #0000000a}
+.inp,.sel2,textarea.inp{border:0;background:var(--sf2);border-radius:10px}
+.inp:focus,.sel2:focus{outline:3px solid color-mix(in srgb,var(--sky) 60%,transparent);outline-offset:0}
+.b{border:0;background:var(--sf2);border-radius:12px;font-weight:600}
+.b.pri{background:var(--pri);color:var(--onpri)}
+.chip{border:0;background:var(--sf2);font-weight:600}
+.tabs{background:color-mix(in srgb,var(--sf) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
+.tab{font-weight:600}
+.fab{border-radius:50%;box-shadow:0 10px 24px -8px #0006}
+.sheet{border-radius:22px 22px 0 0}
+.sheet::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.tmenu{border:0;-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);background:color-mix(in srgb,var(--sf) 82%,transparent)}
+.tseg{display:flex;width:100%}.tseg button{flex:1;padding:0 4px;font-size:13px;white-space:nowrap}
+/* Para revisar */
+.revbox .bh h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#8f7ae6;margin-right:8px;vertical-align:middle}
+.rvr{display:grid;grid-template-columns:34px minmax(0,1fr) 14px;gap:10px;align-items:center;min-height:54px;color:var(--ink);text-decoration:none}
+.revbox .rvr:first-of-type{border-top:0}
+.rvav{display:grid;place-items:center}
+.rvt{display:flex;flex-direction:column;line-height:1.25}.rvt b{font-size:15px;font-weight:600}.rvt small{font-size:13.5px;color:var(--mut)}
+.chev{color:var(--mut);font-size:22px;line-height:1}
 </style>
 <button class="fab" id="fab" type="button" aria-label="Añadir">+</button>
 <nav class="tabs" aria-label="Secciones"><div class="tin" id="tabs"></div></nav>
@@ -585,12 +621,12 @@ function vInicio(){
   const top=mine;
   const team=S.members.map(x=>({m:x,d:doing(x)}));
   return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(m.name)}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p><span class="splash" aria-hidden="true">${esc(mo.s)}</span>`})()}</section>
-  ${(()=>{const rv=[];vis().forEach(t=>{const ok=x=>!t.shared||x.revBy!==meId(),st=t.steps||[];if(st.length)st.forEach(x=>{if(stS(x)==='revision'&&ok(x))rv.push({t,x})});else if(t.status==='revision'&&ok(t))rv.push({t,x:t})});return rv.length?`<section class="box revbox"><div class="bh"><h2>Para revisar</h2><a href="#tareas" data-a="trev">${rv.length} · Revisar</a></div>${rv.map(({t,x})=>`<a class="mt" href="#tareas"><span class="mdot rv"></span><span class="mtt"><b class="mcl">${esc(cli(t.clientId)?cli(t.clientId).name:proj(t.projectId)?proj(t.projectId).name:'Sin cliente')}</b> – ${esc(x===t?t.title:x.t)}</span><span class="md">${esc((mem(x.revBy)||{}).name||'')}</span></a>`).join('')}</section>`:''})()}
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${(()=>{const rows=[];top.forEach(x=>{const cn=cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente',st=(x.steps||[]).filter(y=>['pendiente','haciendo'].includes(stS(y)));
     if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo',due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo',due:x.due})});
     rows.sort((a,b)=>(b.on?1:0)-(a.on?1:0));
     return rows.map(r=>{const late=r.due&&r.due<t,doing=isMk()?'Publicando':'Editando';return `<div class="mt ${r.on?'on':''}"><button type="button" class="mtk" data-a="homeGo" data-id="${esc(r.x.id)}" data-s="${r.y?esc(r.y.id):''}" aria-pressed="${r.on}" aria-label="${r.on?'Dejar de hacer':'Empezar'}: ${esc(r.txt)}">${r.on?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':''}</button><a class="mtt" href="#tareas"><span class="mdot ${ageC(r.x)||(late?'lt':'')}"></span><span><b class="mcl">${esc(r.cn)}</b> – ${esc(r.txt)}</span></a><span class="md ${late?'late':''}">${r.on?'<b class="enl">'+doing+'</b>':esc(r.due?fmtD(r.due):'')}</span></div>`}).join('')})()||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
+  ${(()=>{const rv=[];vis().forEach(t=>{const ok=x=>!t.shared||x.revBy!==meId(),st=t.steps||[];if(st.length)st.forEach(x=>{if(stS(x)==='revision'&&ok(x))rv.push({t,x})});else if(t.status==='revision'&&ok(t))rv.push({t,x:t})});return rv.length?`<section class="box revbox"><div class="bh"><h2>Para revisar</h2><a href="#tareas" data-a="trev">${rv.length} · Revisar</a></div>${rv.map(({t,x})=>`<a class="rvr" href="#tareas" data-a="trev"><span class="rvav" title="Lo manda ${esc((mem(x.revBy)||{}).name||'')}">${x.revBy&&mem(x.revBy)?avH(mem(x.revBy),'sm'):'<span class="mdot rv"></span>'}</span><span class="rvt"><b>${esc(cli(t.clientId)?cli(t.clientId).name:proj(t.projectId)?proj(t.projectId).name:'Sin cliente')}</b><small>${esc(x===t?t.title:x.t)}</small></span><span class="chev">›</span></a>`).join('')}</section>`:''})()}
   <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>${S.members.length<2?'<p class="emp" style="font-size:14px">Añade a tu equipo en <a href="#ajustes">Ajustes</a>.</p>':''}
   ${team.map(({m:x,d})=>`<button type="button" class="tm" ${d.id?`data-a="${d.k==='ev'?'editEvent':'editTask'}" data-id="${esc(d.id)}"`:''}><span class="avw" style="--dc:${DC[d.st]}">${avH(x,"lg")}</span><span class="rt"><b class="tn">${esc(x.name)}</b><span class="tx">${esc(d.txt)}${d.sub?' · '+esc(d.sub):''}</span></span><span class="stp2 ${stc(d.st)}">${STL[d.st]}</span></button>`).join('')}</section>
   ${S.sample?'<p class="emp" style="font-size:13px;text-align:center">Datos de ejemplo: puedes borrarlos en Ajustes.</p>':''}`;
