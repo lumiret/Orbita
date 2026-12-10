@@ -254,7 +254,7 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .rt b{font-weight:700;overflow-wrap:anywhere}.rt small{color:var(--mut);font-size:13px}
 .time{font-size:20px;font-weight:800;min-width:3.4em;color:var(--skyd);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:12px;white-space:nowrap;background:var(--sf2)}
-.s-visitado{background:#99d3f055;color:var(--ink)}.s-interesado{background:#f4b74044;color:var(--ambk)}.s-cliente{background:var(--pri);color:var(--onpri)}.s-no{color:var(--mut);text-decoration:line-through}
+.s-contactado{background:#fddcb866;color:light-dark(#8a4a12,#ffd2a8)}.s-visitado{background:#99d3f055;color:var(--ink)}.s-interesado{background:#f4b74044;color:var(--ambk)}.s-cliente{background:var(--pri);color:var(--onpri)}.s-no{color:var(--mut);text-decoration:line-through}
 details summary{cursor:pointer;color:var(--mut);font-weight:700;padding:10px 0;min-height:44px}
 .search{width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--sf);padding:0 14px;margin-bottom:10px}
 .tog{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mut);min-height:44px}
@@ -354,7 +354,7 @@ const TS={pendiente:'Pendiente',haciendo:'Haciendo',hecho:'Hecho'};
 const STO=(team,cur)=>[['pendiente','Pendiente'],['haciendo','En ello'],['revision','A revisión'],...(cur==='aprobada'?[['aprobada','Aprobada']]:[]),...(cur==='hecho'||dev()?[['hecho','Hecha']]:[])];
 const isRev=x=>x==='revision'||x==='aprobada';
 function markRev(o,prev){if(o.status==='revision'&&prev!=='revision'){o.revBy=meId();o.revAt=Date.now();o.appBy=''}if(o.status==='aprobada'&&prev!=='aprobada'&&!o.appBy)o.appBy=meId()}
-const CS={visitar:'Por visitar',visitado:'Visitado',interesado:'Interesado',cliente:'Cliente',no:'No interesado'};
+const CS={visitar:'Por visitar',contactado:'Contactado',visitado:'Visitado',interesado:'Interesado',cliente:'Cliente',no:'No interesado'};
 const ET={visita:'Visita',grabacion:'Grabación',edicion:'Edición',reunion:'Reunión',entrega:'Entrega',ocupado:'Ocupado'};
 const inDay=(e,k)=>e.date<=k&&(e.dateEnd||e.date)>=k;
 const evOwner=e=>e.owner||e.assignee;
@@ -664,6 +664,7 @@ function fClient(){
   <div class="g2">${fl('Tipo',inp('type',D.type,'text','Bar, cafetería…'))}${fl('Zona',inp('zone',D.zone,'text','Centro, Somió…'))}</div>
   ${fl('Estado',`<select class="sel2" data-f="status">${opts(Object.entries(CS),D.status)}</select>`)}
   <div class="g2">${fl('Persona de contacto',inp('contact',D.contact))}${fl('Teléfono',inp('phone',D.phone,'tel'))}</div>
+  ${fl('Redes (Instagram, web…)',inp('redes',D.redes||'','url','https://instagram.com/…'))}${okU(D.redes)?`<a class="lnk" href="${esc(D.redes)}" target="_blank" rel="noopener" style="display:inline-block;margin:-6px 0 10px">Abrir redes ↗</a>`:''}
   ${fl('Próximo seguimiento',inp('next',D.next,'date'))}
   <div class="helpbox"><h3>Carpetas de MEGA</h3><p class="emp" style="font-size:13px;margin:0 0 8px">Pega el enlace de cada carpeta (empieza por https://).</p>${MEGA.map(([k,l])=>fl(l,inp(k,D[k]||'','url','https://mega.nz/folder/…'))).join('')}</div>
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}
