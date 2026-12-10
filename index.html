@@ -445,7 +445,7 @@ const endM=e=>e.end?toM(e.end):toM(e.time)+60;
 const RS={vacaciones:'Vacaciones',trabajo:'Trabajo',personal:'Personal'};
 const allD=e=>e.allDay||!e.time;
 const endS=e=>e.end||pad(Math.floor(endM(e)/60)%24)+':'+pad(endM(e)%60);
-const seenEv=e=>evVis(e)||e.busyTeam;
+const seenEv=e=>evVis(e)||e._pseudo;
 function doing(m){
   const now=new Date(),mins=now.getHours()*60+now.getMinutes(),t=TODAY();
   const live=e=>inDay(e,t)&&(allD(e)||mins>=toM(e.time)&&mins<endM(e));
@@ -579,10 +579,13 @@ function vClientes(){
 function calItems(k){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'',out=[],ok=team=>!(f==='equipo'&&!team||f==='individual'&&team);
   S.events.filter(e=>seenEv(e)&&inDay(e,k)).sort(byDT).forEach(e=>{
-    if(!evVis(e)){if(pm&&e.assignee===pm)out.push({o:null,ev:true,cls:'t-ocupado',lab:'Personal',all:allD(e),e});return}
+    const who=e.assignee||e.owner;
+    if(!evVis(e)){if(pm&&who===pm)out.push({o:null,ev:true,cls:'t-ocupado',lab:'Ocupado',all:allD(e),e});return}
     const team=e.shared!==false,own=(e.owner||e.assignee)===meId();
+    /* En Equipo, lo personal de una persona sale como «Ocupado», igual que lo ven los demás */
+    if(pm&&!team&&e.type!=='ocupado'){if(who===pm&&!e.hideTeam)out.push({o:null,ev:true,cls:'t-ocupado',lab:'Ocupado',all:allD(e),e});return}
     if(e.type==='ocupado'){
-      if(pm){if(e.assignee===pm)out.push({o:e,ev:true,cls:'t-ocupado',lab:team?(RS[e.reason]||'Ocupado'):'Ocupado',all:allD(e)});return}
+      if(pm){if(who===pm)out.push({o:e,ev:true,cls:'t-ocupado',lab:team?(RS[e.reason]||'Ocupado'):'Ocupado',all:allD(e)});return}
       if(own&&(f==='todo'||(f==='individual'&&!team)))out.push({o:e,ev:true,cls:'t-ocupado'+(team?'':' priv'),lab:e.title&&e.title!==RS[e.reason]?e.title:(RS[e.reason]||'Ocupado'),all:allD(e)});
       return}
     if(!ok(team))return;if(pm&&e.assignee!==pm)return;
@@ -604,7 +607,7 @@ function vCal(){
   <p class="gst">${S.settings.gEmail?(S.gerr?`<span class="late">Google: ${esc(S.gerr)}</span> <button type="button" class="lnk" data-a="gSync">Reintentar</button>`:S.gsync?`Tus citas de ÓRBITA en Google · sincronizado ${esc(new Date(S.gsync).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))} <button type="button" class="lnk" data-a="gSync">Actualizar</button>`:'<button type="button" class="lnk" data-a="gSync">Sincronizar con Google</button>'):'Google Calendar sin conectar · <a href="#ajustes">Entrar con Google</a>'}</p>
   <p class="cnote">${UI.cal==='individual'?'Solo lo ves tú: es privado.':UI.cal==='equipo'?(UI.calMem?'Agenda de <b>'+esc((mem(UI.calMem)||{}).name||'')+'</b>, incluidos sus ratos ocupados (en rojo).':'Lo ve todo el equipo. Toca una persona para ver su agenda.'):Object.keys(ET).filter(k=>k!=='ocupado').map(k=>`<span class="lgd t-${k}">${ET[k]}</span>`).join('')+'<span class="lgd priv">Privado</span><span class="lgd tk">Tarea</span>'}</p>
   <div class="cg">${cells}</div>
-  <h2 class="sh">${esc(cap(fmtD(UI.day)))}<span>${day.length} cosas</span></h2>${day.map(x=>!x.o?`<div class="row"><span class="time">${allD(x.e)?'<small style="font-size:12px">Todo el día</small>':esc(x.e.time)}</span><span class="rt"><b>Ocupado</b><small>Personal · ${esc((mem(x.e.assignee)||{}).name||'')}</small></span></div>`:x.g?gRow(x.o):x.ev?evRow(x.o):taskCard(x.o)).join('')||empty('Día libre. Pulsa + para añadir algo.')}`;
+  <h2 class="sh">${esc(cap(fmtD(UI.day)))}<span>${day.length} cosas</span></h2>${day.map(x=>!x.o?`<div class="row"><span class="time">${allD(x.e)?'<small style="font-size:12px">Todo el día</small>':esc(x.e.time)}</span><span class="rt"><b>Ocupado</b><small>Personal · ${esc((mem(x.e.assignee||x.e.owner)||{}).name||'')}</small></span></div>`:x.g?gRow(x.o):x.ev?evRow(x.o):taskCard(x.o)).join('')||empty('Día libre. Pulsa + para añadir algo.')}`;
 }
 function vAyuda(){
   if(!S.settings.ayuda)return `<div class="vh"><h1>Ayuda para trabajar</h1></div><div class="set"><p>Un apartado opcional para arrancar tareas cuando cuesta empezar: pasos pequeños, temporizador corto y solo 3 tareas para hoy.</p><div class="btns"><button type="button" class="b pri" data-a="ayudaOn">Activarlo</button></div></div>`;
@@ -704,12 +707,12 @@ function fEvent(){
   ${D.allDay?'':`<div class="g2">${fl('Hora de inicio',inp('time',D.time,'time'))}${fl('Hora de final',inp('end',D.end||'','time'))}</div>`}
   ${fl('Lugar · ubicación',inp('place',D.place||'','text','Dirección o pega lo que copias de Maps'))}${evWaze(D)?`<div class="navr" style="padding:0;margin:-6px 0 12px">${evWaze(D)}</div>`:''}
   ${D.vis==='solo'?fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`):`<div class="g2">${fl('Quién lo hace',`<select class="sel2" data-f="assignee">${opts(MEM(),D.assignee)}</select>`)}${fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`)}</div>`}
-  ${D.vis==='solo'&&D.type!=='ocupado'?`<label class="sw" style="margin-bottom:10px"><span>Marcarme como ocupado (personal) en el equipo<br><small style="color:var(--mut)">Los demás solo verán «Ocupado · Personal»</small></span><input type="checkbox" data-f="busyTeam" ${D.busyTeam?'checked':''}></label>`:''}
+  ${D.vis==='solo'&&D.type!=='ocupado'?`<label class="sw" style="margin-bottom:10px"><span>No mostrarme como ocupado al equipo<br><small style="color:var(--mut)">Por defecto los demás ven «Ocupado» ese rato, sin detalles</small></span><input type="checkbox" data-f="hideTeam" ${D.hideTeam?'checked':''}></label>`:''}
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}${foot(!D._new)}`;
 }
 const newTask=o=>({start:TODAY(),id:uid(),title:'',projectId:UI.proj||'',assignee:meId(),status:'pendiente',due:'',shared:true,notes:'',clientId:'',today:false,at:'',fired:false,steps:[],_new:true,...o});
 const newCli=()=>({scope:UI.cscope==='individual'?'solo':'equipo',owner:meId(),id:uid(),name:'',type:'',zone:'',status:'visitar',contact:'',phone:'',next:'',notes:'',_new:true});
-const newEv=o=>({owner:meId(),shared:true,id:uid(),title:'',type:'visita',date:UI.day,dateEnd:'',time:'',end:'',place:'',allDay:false,reason:'trabajo',busyTeam:false,assignee:meId(),clientId:'',notes:'',_new:true,...o});
+const newEv=o=>({owner:meId(),shared:true,id:uid(),title:'',type:'visita',date:UI.day,dateEnd:'',time:'',end:'',place:'',allDay:false,reason:'trabajo',hideTeam:false,assignee:meId(),clientId:'',notes:'',_new:true,...o});
 const LISTS={task:'tasks',client:'clients',event:'events',invoice:'invoices'};
 function openS(k,o){DK=k;D=JSON.parse(JSON.stringify(o));if(k==='task')D.tvis=D.shared===false?'solo':'equipo';if(k==='event'){D.vis=D.shared===false?'solo':'equipo';D.multi=!!(D.dateEnd&&D.dateEnd>D.date)}drawS();$('#sheet').hidden=false;document.body.classList.add('lock');if(D._new)setTimeout(()=>{const f=$('#sb input[data-f]');f&&f.focus()},60)}
 function drawS(){$('#sb').innerHTML=DK==='chg'?`<h2>Pedir cambios</h2>${fl('¿Qué hay que cambiar?',`<textarea class="inp" data-f="note" placeholder="Ej. Subir el volumen de la música y cambiar la portada"></textarea>`)}<div class="btns"><button type="button" class="b pri" data-a="chgSave">Devolver con cambios</button><button type="button" class="b" data-a="close">Cancelar</button></div>`:DK==='sub'?fSub():DK==='task'?fTask():DK==='client'?fClient():DK==='invoice'?fInvoice():fEvent()}
@@ -825,7 +828,7 @@ async function push(){
 let lastPub='';
 function publishMe(){if(!CL.on)return;const me_=meId();
   const now=S.tasks.some(t=>t.assignee===me_&&t.shared===false&&t.status==='haciendo')?{priv:true,at:Date.now()}:null;
-  const busy=S.events.filter(e=>!e._pseudo&&(e.owner||e.assignee)===me_&&e.shared===false&&e.busyTeam).map(e=>({date:e.date,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',allDay:!!e.allDay,type:e.type}));
+  const busy=S.events.filter(e=>!e._pseudo&&(e.owner||e.assignee)===me_&&e.shared===false&&!e.hideTeam).map(e=>({date:e.date,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',allDay:!!e.allDay,type:e.type}));
   const k=JSON.stringify([!!now,busy]);if(k===lastPub)return;lastPub=k;
   CL.sb.from('members').update({now,busy}).eq('user_id',me_).then(()=>{});
 }
