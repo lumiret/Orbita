@@ -297,6 +297,16 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 @keyframes bpop{0%{opacity:0;transform:scale(.7)}15%{opacity:1;transform:scale(1.05)}80%{opacity:1}100%{opacity:0}}
 @keyframes conf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.blast .rk,.blast i{animation:none}}
+
+.wiz h2{font-size:22px;margin:6px 0 4px}.wzd{display:flex;gap:6px;margin-bottom:10px}.wzd i{flex:1;height:5px;border-radius:9px;background:var(--sf2)}.wzd i.on{background:var(--area)}
+.wzf{display:flex;justify-content:space-between;margin-top:10px}a.pbop{text-decoration:none}
+.sumy{background:var(--sf2);border-radius:14px;padding:12px;margin:8px 0 12px}.sumy p{margin:4px 0}
+.pbgo button[aria-pressed=true]{outline:3px solid var(--area);outline-offset:-3px}
+.fly{min-height:calc(100dvh - 230px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:10px 0}
+.flym{font-weight:800;color:var(--mut);margin:0;font-size:15px}.ringw.big{width:min(290px,78vw);height:min(290px,78vw)}.ringw.big .ringt b{font-size:58px}
+.flystep{border:1px dashed var(--line);background:var(--sf);border-radius:14px;padding:12px 16px;font:inherit;font-weight:700;color:var(--ink);display:flex;gap:10px;align-items:center;cursor:pointer;max-width:340px}.flystep span{color:var(--skyd);font-size:18px}
+.flyb{display:flex;gap:18px;justify-content:center}.fly .pbfree{width:min(360px,100%)}
+.reward{text-align:center}.rwbig{font-size:64px;margin:0}.rwr{font-size:18px}.pbcol{display:grid;gap:10px;margin-top:10px}
 .navr{display:flex;gap:8px;padding:0 14px 10px}.navr.evn{padding:0 0 8px 64px;margin-top:-4px}.waze{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;background:#33ccff;color:#06283d;font-weight:800;font-size:13px;text-decoration:none}.waze.maps{background:var(--sf2);color:var(--ink)}.s-contactado{background:#fddcb866;color:light-dark(#8a4a12,#ffd2a8)}.s-visitado{background:#99d3f055;color:var(--ink)}.s-interesado{background:#f4b74044;color:var(--ambk)}.s-cliente{background:var(--pri);color:var(--onpri)}.s-no{color:var(--mut);text-decoration:line-through}
 details summary{cursor:pointer;color:var(--mut);font-weight:700;padding:10px 0;min-height:44px}
 .search{width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--sf);padding:0 14px;margin-bottom:10px}
@@ -689,34 +699,52 @@ function blast(txt){const d=document.createElement('div');d.className='blast';d.
 /* tareas mías para elegir misión */
 function pbOptions(){const out=[];vis().filter(t=>t.status!=='hecho'&&(t.assignee===meId()||(t.shared&&!t.assignee))).sort(prio).forEach(t=>{const c=cli(t.clientId),cn=c?c.name:'';const st=(t.steps||[]).filter(x=>['pendiente','haciendo'].includes(stS(x)));if(st.length)st.forEach(x=>out.push({tid:t.id,sid:x.id,label:(cn?cn+' – ':'')+x.t,doing:stS(x)==='haciendo'}));else if(!isRev(t.status))out.push({tid:t.id,sid:'',label:(cn?cn+' – ':'')+t.title,doing:t.status==='haciendo'})});return out.sort((a,b)=>(b.doing?1:0)-(a.doing?1:0)).slice(0,6)}
 function ring(left,dur){const p=dur?Math.max(0,Math.min(1,left/dur)):1,R=88,C=2*Math.PI*R;return `<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="${R}" class="rg0"/><circle id="rg" cx="100" cy="100" r="${R}" class="rg1 ${T&&T.kind==='break'?'brk':''}" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 100 100)"/></svg>`}
+const MUSIC=[['🎧 Lofi','https://open.spotify.com/search/lofi%20beats/playlists'],['🧠 Deep Focus','https://open.spotify.com/search/deep%20focus/playlists'],['🟤 Ruido marrón','https://open.spotify.com/search/brown%20noise/playlists'],['🎬 Bandas sonoras épicas','https://open.spotify.com/search/epic%20soundtracks%20focus/playlists']];
+const SUGG={empezar:5,agobio:5,aburrido:15,cansado:15,perfecto:25,nada:25};
 function vAyuda(){
-  if(!S.settings.ayuda)return `<div class="vh"><h1>🚀 Propulsor</h1></div><section class="pbx hero"><p class="pbbig">Tu modo despegue para cuando cuesta arrancar.</p><p>Pasos ridículamente pequeños, un temporizador que se ve, premios al momento, un sitio donde aparcar distracciones y saber quién del equipo está concentrado contigo.</p><div class="btns"><button type="button" class="b pri" data-a="ayudaOn">Encender el propulsor</button></div></section>`;
-  const run=T&&T.endAt>Date.now(),left=run?T.endAt-Date.now():0,m=PB.mission,cur=PB.steps.find(s=>!s.done),dn=PB.steps.filter(s=>s.done).length,pc=PB.steps.length?Math.round(100*dn/PB.steps.length):0;
+  if(!S.settings.ayuda)return `<div class="vh"><h1>🚀 Propulsor</h1></div><section class="pbx hero"><p class="pbbig">Tu modo despegue para cuando cuesta arrancar.</p><p>Te hace 4 preguntas rápidas, prepara la misión y luego solo ves el temporizador. Al acabar, tu premio.</p><div class="btns"><button type="button" class="b pri" data-a="ayudaOn">Encender el propulsor</button></div></section>`;
+  const run=T&&T.endAt>Date.now(),m=PB.mission,w=PB.wiz||0;
   const mates=S.members.filter(x=>x.id!==meId()&&x.now&&x.now.focus&&x.now.focus>Date.now());
-  const head=`<div class="vh"><h1>🚀 Propulsor</h1><span class="pbst"><span title="Días seguidos">🔥 ${streak()}</span><span title="Combustible">⛽ ${PB.xp||0}</span></span></div>
-  <p class="pblv">${esc(level())} · hoy llevas <b>${todayMin()} min</b> de vuelo</p>
-  ${mates.length?`<div class="pbmate">${mates.map(x=>avH(x,'sm')).join('')}<span><b>${esc(mates.map(x=>x.name).join(', '))}</b> ${mates.length>1?'están':'está'} en el propulsor ahora. Vuela con ${mates.length>1?'ellos':'él/ella'}.</span></div>`:''}`;
-  if(!m){const op=pbOptions();return head+`<section class="pbx"><h2>¿Cuál es la misión?</h2><p class="pbs">Elige UNA cosa. Solo una.</p>
-    ${op.map(o=>`<button type="button" class="pbop" data-a="pbPick" data-id="${esc(o.tid)}" data-s="${esc(o.sid)}">${o.doing?'<i class="dot"></i>':''}<span>${esc(o.label)}</span><b>→</b></button>`).join('')||'<p class="emp">No tienes tareas pendientes. Escribe abajo lo que vayas a hacer.</p>'}
-    <form class="pbfree" data-f2="pbFree"><input class="inp" placeholder="Otra cosa: editar charla, responder correos…" aria-label="Otra misión"><button class="b" type="submit">Vale</button></form></section>`+parkUI()}
-  return head+`
-  <section class="pbx mis"><div class="pbmh"><span class="pbtag">Misión</span><button type="button" class="lnk" data-a="pbEnd">Cambiar</button></div><h2>${esc(m.label)}</h2>
-   <div class="prog"><i style="width:${pc}%"></i></div><small class="pbs">${dn}/${PB.steps.length} pasos</small></section>
-  <section class="pbx now2"><span class="pbtag">Solo esto ahora</span>
-   ${cur?`<p class="pbstep">${esc(cur.t)}</p><button type="button" class="b pri big" data-a="pbStep" data-v="${PB.steps.indexOf(cur)}">✓ Hecho</button>`:`<p class="pbstep">¡Todos los pasos hechos! 🎉</p>${m.tid?`<button type="button" class="b pri big" data-a="pbRev">Mandar a revisión</button>`:`<button type="button" class="b pri big" data-a="pbEnd" data-v="win">Terminar misión</button>`}`}
-   <details class="pball"><summary>Ver todos los pasos</summary><ol>${PB.steps.map((s,i)=>`<li class="${s.done?'on':''}"><button type="button" data-a="pbStep" data-v="${i}">${s.done?'✓':'○'}</button><span>${esc(s.t)}</span><button type="button" class="x" data-a="pbDelStep" data-v="${i}" aria-label="Quitar">×</button></li>`).join('')}</ol>
-   <form class="pbfree" data-f2="pbAdd"><input class="inp" placeholder="+ Añadir un paso pequeño" aria-label="Nuevo paso"><button class="b" type="submit">+</button></form></details></section>
-  <section class="pbx tim"><div class="ringw">${ring(left,run?T.dur:1)}<div class="ringt"><b id="clk">${run?mmss(left):'Listo'}</b><small>${run?(T.kind==='break'?'Descanso':'Concentrado'):'para despegar'}</small></div></div>
-   ${run?`<div class="btns c"><button type="button" class="b" data-a="pbMore">+5 min</button><button type="button" class="b" data-a="stop">Parar</button></div>${T.kind==='break'?'<p class="pbs c">Levántate, bebe agua, estira. Nada de redes 😉</p>':'<p class="pbs c">Si te viene una idea o algo que hacer, apárcalo abajo y sigue.</p>'}`
-   :`${PB.after?`<div class="pbafter"><b>¡Tiempo! +${PB.after} min de vuelo 🚀</b>${PB.reward?`<span>Te has ganado: ${esc(PB.reward)}</span>`:''}<div class="btns c"><button type="button" class="b" data-a="pbBreak">☕ Descanso 5 min</button><button type="button" class="b pri" data-a="pbGo" data-m="${PB.after}">Otra ronda</button></div></div>`:''}<div class="pbgo">${[[5,'5 min','Arrancar'],[15,'15 min','Carrera'],[25,'25 min','Pomodoro'],[45,'45 min','Hiperfoco']].map(([n,l,s],i)=>`<button type="button" class="${i===0?'hot':''}" data-a="pbGo" data-m="${n}"><b>${l}</b><small>${s}</small></button>`).join('')}</div><p class="pbs c">¿Te cuesta? Pulsa 5 min. Si al sonar quieres parar, paras.</p>`}</section>
-  <section class="pbx"><h3>¿Qué te frena?</h3><div class="chips">${Object.entries(BLOCKS).map(([k,[l]])=>`<button type="button" class="chip" data-a="pbBlock" data-v="${k}" aria-pressed="${PB.block===k}">${l}</button>`).join('')}</div>${PB.block?`<p class="pbtip">${esc(BLOCKS[PB.block][1])}</p>`:''}</section>
-  <section class="pbx"><h3>Tu premio al acabar</h3><div class="chips">${REWARDS.map(r=>`<button type="button" class="chip" data-a="pbRew" data-v="${esc(r)}" aria-pressed="${PB.reward===r}">${r}</button>`).join('')}</div></section>
-  <section class="pbx"><h3>Ambiente</h3><div class="btns"><a class="b" href="https://www.youtube.com/results?search_query=lofi+para+concentrarse" target="_blank" rel="noopener">🎧 Lofi</a><a class="b" href="https://www.youtube.com/results?search_query=ruido+marron+10+horas" target="_blank" rel="noopener">🟤 Ruido marrón</a>${'Notification' in window&&Notification.permission==='default'?'<button type="button" class="b" data-a="perm">🔔 Activar avisos</button>':''}</div><p class="pbs">Consejo: deja el móvil boca abajo y cierra todo lo que no sea Premiere.</p></section>`+parkUI();
+  const mateL=mates.length?`<div class="pbmate">${mates.map(x=>avH(x,'sm')).join('')}<span><b>${esc(mates.map(x=>x.name).join(', '))}</b> ${mates.length>1?'están':'está'} en el propulsor contigo.</span></div>`:'';
+  /* 1. EN VUELO: solo el temporizador */
+  if(run){const l=T.endAt-Date.now(),cur=PB.steps.find(s=>!s.done),brk=T.kind==='break';
+    return `<section class="fly ${brk?'brk':''}">${m&&!brk?`<p class="flym">${esc(m.label)}</p>`:''}
+    <div class="ringw big">${ring(l,T.dur)}<div class="ringt"><b id="clk">${mmss(l)}</b><small>${brk?'Descanso':'Concentrado'}</small></div></div>
+    ${brk?'<p class="pbs c">Levántate, bebe agua, estira. Nada de redes 😉</p>':cur?`<button type="button" class="flystep" data-a="pbStep" data-v="${PB.steps.indexOf(cur)}"><span>○</span>${esc(cur.t)}</button>`:''}
+    ${mateL}
+    <div class="flyb"><button type="button" class="lnk" data-a="pbMore">+5 min</button><button type="button" class="lnk" data-a="pbParkOpen">🛰️ Aparcar idea</button><button type="button" class="lnk" data-a="stop">Parar</button></div>
+    ${UI.park?`<form class="pbfree" data-f2="pbPark"><input class="inp" placeholder="Escríbelo y sigue…" aria-label="Aparcar idea" autofocus><button class="b" type="submit">Aparcar</button></form>`:''}</section>`}
+  /* 2. TIEMPO ACABADO: premio */
+  if(PB.after&&m){const left=PB.steps.filter(s=>!s.done).length;
+    return `<section class="pbx reward"><p class="rwbig">🎉</p><h2>¡+${PB.after} min de vuelo!</h2>${PB.reward?`<p class="rwr">Te has ganado: <b>${esc(PB.reward)}</b></p>`:''}<p class="pbs c">🔥 ${streak()} ${streak()===1?'día seguido':'días seguidos'} · ⛽ ${PB.xp||0} · ${esc(level())}</p>
+    <div class="pbcol"><button type="button" class="b pri big" data-a="pbBreak">☕ Descanso 5 min</button><button type="button" class="b big" data-a="pbGo" data-m="${PB.cfg&&PB.cfg.mins||PB.after}">🚀 Otra ronda</button>
+    ${left?'':m.tid?'<button type="button" class="b big" data-a="pbRev">✅ Mandar a revisión</button>':'<button type="button" class="b big" data-a="pbEnd" data-v="win">✅ Terminar misión</button>'}
+    <button type="button" class="lnk" data-a="pbEnd">Terminar por hoy</button></div>
+    ${PB.parked.length?`<details class="pball"><summary>🛰️ Ideas aparcadas (${PB.parked.length})</summary><ul class="park">${PB.parked.map((p,i)=>`<li><span>${esc(p.t)}</span><button type="button" class="x" data-a="pbUnpark" data-v="${i}" aria-label="Quitar">×</button></li>`).join('')}</ul></details>`:''}</section>`}
+  /* 3. PREPARACIÓN: una pregunta cada vez */
+  const N=5,dots=`<div class="wzd">${Array.from({length:N},(_,i)=>`<i class="${i<=w?'on':''}"></i>`).join('')}</div>`,back=w?`<button type="button" class="lnk" data-a="pbW" data-v="${w-1}">← Atrás</button>`:'<span></span>';
+  const top=`<div class="vh"><h1>🚀 Propulsor</h1><span class="pbst"><span title="Días seguidos">🔥 ${streak()}</span><span title="Combustible">⛽ ${PB.xp||0}</span></span></div>`;
+  let q='';
+  if(w===0||!m){const op=pbOptions();q=`<h2>¿Cuál es la misión?</h2><p class="pbs">Elige UNA cosa. Solo una.</p>${op.map(o=>`<button type="button" class="pbop" data-a="pbPick" data-id="${esc(o.tid)}" data-s="${esc(o.sid)}">${o.doing?'<i class="dot"></i>':''}<span>${esc(o.label)}</span><b>→</b></button>`).join('')||'<p class="emp">No tienes tareas pendientes. Escribe lo que vayas a hacer.</p>'}
+    <form class="pbfree" data-f2="pbFree"><input class="inp" placeholder="Otra cosa: editar charla…" aria-label="Otra misión"><button class="b" type="submit">Vale</button></form>`}
+  else if(w===1)q=`<h2>¿Qué te frena ahora?</h2><p class="pbs">Sé sincero, es para ayudarte.</p>${[...Object.entries(BLOCKS).map(([k,[l]])=>[k,l]),['nada','Nada, ¡vamos!']].map(([k,l])=>`<button type="button" class="pbop" data-a="pbAns" data-k="block" data-v="${k}"><span>${esc(l)}</span><b>→</b></button>`).join('')}`;
+  else if(w===2)q=`<h2>¿Qué premio te das al acabar?</h2><p class="pbs">Elígelo ahora: te lo recordaré.</p>${REWARDS.map(r=>`<button type="button" class="pbop" data-a="pbAns" data-k="reward" data-v="${esc(r)}"><span>${r}</span><b>→</b></button>`).join('')}<button type="button" class="lnk" data-a="pbAns" data-k="reward" data-v="">Sin premio</button>`;
+  else if(w===3)q=`<h2>¿Con qué música?</h2><p class="pbs">Se abre en Spotify. Dale a play y vuelve aquí.</p>${MUSIC.map(([l,u])=>`<a class="pbop" href="${u}" target="_blank" rel="noopener" data-a="pbAns" data-k="music" data-v="${esc(l)}"><span>${l}</span><b>↗</b></a>`).join('')}<button type="button" class="pbop" data-a="pbAns" data-k="music" data-v=""><span>🔇 Sin música</span><b>→</b></button>`;
+  else{const c=PB.cfg||{},sug=SUGG[c.block||'nada']||25;
+    q=`<h2>Listo para despegar</h2>
+    <div class="sumy"><p><b>Misión:</b> ${esc(m.label)}</p><p><b>Primer paso:</b> ${esc((PB.steps.find(s=>!s.done)||{t:'—'}).t)}</p>${c.block&&c.block!=='nada'?`<p class="pbtip">${esc(BLOCKS[c.block][1])}</p>`:''}${c.reward?`<p><b>Premio:</b> ${esc(c.reward)}</p>`:''}</div>
+    <p class="pbs">Te propongo <b>${sug} min</b>. Si quieres, cambia:</p>
+    <div class="pbgo">${[[5,'Arrancar'],[15,'Carrera'],[25,'Pomodoro'],[45,'Hiperfoco']].map(([n,s])=>`<button type="button" class="${n===sug?'hot':''}" data-a="pbSetM" data-m="${n}" aria-pressed="${(c.mins||sug)===n}"><b>${n} min</b><small>${s}</small></button>`).join('')}</div>
+    <button type="button" class="b pri big" style="margin-top:14px" data-a="pbGo" data-m="${c.mins||sug}">🚀 Despegar · ${c.mins||sug} min</button>
+    <details class="pball"><summary>Ver o cambiar los pasos</summary><ol>${PB.steps.map((s,i)=>`<li class="${s.done?'on':''}"><button type="button" data-a="pbStep" data-v="${i}">${s.done?'✓':'○'}</button><span>${esc(s.t)}</span><button type="button" class="x" data-a="pbDelStep" data-v="${i}" aria-label="Quitar">×</button></li>`).join('')}</ol>
+    <form class="pbfree" data-f2="pbAdd"><input class="inp" placeholder="+ Añadir un paso pequeño" aria-label="Nuevo paso"><button class="b" type="submit">+</button></form></details>
+    ${'Notification' in window&&Notification.permission==='default'?'<button type="button" class="lnk" data-a="perm" style="margin-top:8px">🔔 Activar avisos para cuando acabe el tiempo</button>':''}`}
+  return top+mateL+`<section class="pbx wiz">${dots}${q}<div class="wzf">${back}${m&&w===0?'':''}</div></section>`;
 }
 function parkUI(){return `<section class="pbx"><h3>🛰️ Aparcamiento de distracciones</h3><p class="pbs">¿Se te ocurre otra cosa? Escríbela aquí y olvídate hasta acabar.</p>
   <form class="pbfree" data-f2="pbPark"><input class="inp" placeholder="Llamar a…, mirar…, idea para…" aria-label="Aparcar distracción"><button class="b" type="submit">Aparcar</button></form>
   ${PB.parked.length?`<ul class="park">${PB.parked.map((p,i)=>`<li><span>${esc(p.t)}</span><button type="button" class="x" data-a="pbUnpark" data-v="${i}" aria-label="Quitar">×</button></li>`).join('')}</ul>`:''}</section>`}
-function pbStart(label,tid,sid){const t=tid&&byId('tasks',tid);PB.mission={label,tid:tid||'',sid:sid||''};PB.steps=stepsFor(label).map(x=>({t:x,done:false}));PB.block='';pbSave();
+function pbStart(label,tid,sid){const t=tid&&byId('tasks',tid);PB.mission={label,tid:tid||'',sid:sid||''};PB.steps=stepsFor(label).map(x=>({t:x,done:false}));PB.block='';PB.cfg={};PB.wiz=1;PB.after=0;pbSave();
   if(t){const x=sid?t.steps.find(y=>y.id===sid):null;if(x&&stS(x)==='pendiente'){x.status='haciendo';if(!t.assignee)t.assignee=meId();syncTask(t)}else if(!x&&t.status==='pendiente'){t.status='haciendo';if(!t.assignee)t.assignee=meId()}save()}else render()}
 function pbTick(){if(!T||T.kind==='break')return;const k=TODAY();PB.min[k]=(PB.min[k]||0);}
 
@@ -1148,11 +1176,15 @@ document.addEventListener('click',async e=>{
   case 'pbPick':{const t=byId('tasks',id),x=b.dataset.s&&t?t.steps.find(y=>y.id===b.dataset.s):null,c=t&&cli(t.clientId);pbStart((c?c.name+' – ':'')+(x?x.t:t.title),id,b.dataset.s)}break;
   case 'pbStep':{const i=+v,st=PB.steps[i];if(!st)break;st.done=!st.done;if(st.done){addXP(10);const all=PB.steps.every(x=>x.done);blast(all?'¡Misión lista!':rnd(PB_CHEERS))}pbSave();render()}break;
   case 'pbDelStep':PB.steps.splice(+v,1);pbSave();render();break;
+  case 'pbW':PB.wiz=+v;pbSave();render();break;
+  case 'pbAns':{PB.cfg=PB.cfg||{};PB.cfg[b.dataset.k]=v;if(b.dataset.k==='reward')PB.reward=v;PB.wiz=(PB.wiz||1)+1;pbSave();if(b.tagName==='A'){setTimeout(render,50);return}render()}break;
+  case 'pbSetM':PB.cfg=PB.cfg||{};PB.cfg.mins=+b.dataset.m;pbSave();render();break;
+  case 'pbParkOpen':UI.park=!UI.park;render();break;
   case 'pbBlock':PB.block=PB.block===v?'':v;pbSave();render();break;
   case 'pbRew':PB.reward=PB.reward===v?'':v;pbSave();render();break;
   case 'pbUnpark':PB.parked.splice(+v,1);pbSave();render();break;
-  case 'pbEnd':{if(v==='win'){addXP(30);blast('¡Misión cumplida!'+(PB.reward?' '+PB.reward:''))}PB.mission=null;PB.steps=[];PB.block='';pbSave();render()}break;
-  case 'pbRev':{const m=PB.mission,t=m&&byId('tasks',m.tid);if(t){const x=m.sid?t.steps.find(y=>y.id===m.sid):t;if(x){const prev=stS(x);x.status='revision';markRev(x,prev);syncTask(t)}}addXP(30);blast('¡Misión cumplida!'+(PB.reward?' '+PB.reward:''));toast('Enviado a revisión. '+(PB.reward?'Ve a por tu premio: '+PB.reward:'¡Bien hecho!'));PB.mission=null;PB.steps=[];PB.block='';pbSave();save()}break;
+  case 'pbEnd':{if(v==='win'){addXP(30);blast('¡Misión cumplida!'+(PB.reward?' '+PB.reward:''))}PB.mission=null;PB.steps=[];PB.block='';PB.wiz=0;PB.after=0;pbSave();render()}break;
+  case 'pbRev':{const m=PB.mission,t=m&&byId('tasks',m.tid);if(t){const x=m.sid?t.steps.find(y=>y.id===m.sid):t;if(x){const prev=stS(x);x.status='revision';markRev(x,prev);syncTask(t)}}addXP(30);blast('¡Misión cumplida!'+(PB.reward?' '+PB.reward:''));toast('Enviado a revisión. '+(PB.reward?'Ve a por tu premio: '+PB.reward:'¡Bien hecho!'));PB.mission=null;PB.steps=[];PB.block='';PB.wiz=0;PB.after=0;pbSave();save()}break;
   case 'go':setT({endAt:Date.now()+(+b.dataset.m)*60000,dur:(+b.dataset.m)*60000});break;
   case 'stop':{if(T&&T.kind!=='break')pbLog(Math.floor((Date.now()-(T.endAt-T.dur))/60000));PB.after=0;pbSave();setT(null)}break;
   case 'scope':UI.scope=v;render();break;
@@ -1193,7 +1225,7 @@ document.addEventListener('change',e=>{const i=e.target;
   else if(i.id==='imp'&&i.files[0]&&dev()){i.files[0].text().then(t=>{const n=importBackup(JSON.parse(t));toast('Copia importada: '+n+' elementos.')}).catch(()=>toast('Ese archivo no es una copia de ÓRBITA.'));i.value=''}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){UI.q=t.value;$('#clist').innerHTML=cliList()}else if(t.dataset.calc){UI.calc[t.dataset.calc]=t.value;$('#cresw').innerHTML=calcRes()}else if(t.dataset.calcp!==undefined){UI.calc.sel[t.dataset.calcp]=t.value;$('#cresw').innerHTML=calcRes()}});
-document.addEventListener('submit',e=>{const f=e.target,k=f.dataset.f2;if(k&&k.startsWith('pb')){e.preventDefault();const v=(f.querySelector('input').value||'').trim();if(!v)return;if(k==='pbFree')pbStart(v);if(k==='pbAdd'){const i=PB.steps.findIndex(x=>!x.done);PB.steps.splice(i<0?PB.steps.length:i,0,{t:v,done:false});pbSave();render()}if(k==='pbPark'){PB.parked.unshift({t:v,at:Date.now()});pbSave();toast('Aparcado. Sigue con lo tuyo 🛰️');render();const n=document.querySelector('form[data-f2=pbPark] input');n&&n.focus()}return}
+document.addEventListener('submit',e=>{const f=e.target,k=f.dataset.f2;if(k&&k.startsWith('pb')){e.preventDefault();const v=(f.querySelector('input').value||'').trim();if(!v)return;if(k==='pbFree')pbStart(v);if(k==='pbAdd'){const i=PB.steps.findIndex(x=>!x.done);PB.steps.splice(i<0?PB.steps.length:i,0,{t:v,done:false});pbSave();render()}if(k==='pbPark'){PB.parked.unshift({t:v,at:Date.now()});pbSave();UI.park=false;toast('Aparcado. Sigue con lo tuyo 🛰️');render()}return}
   if(f.dataset.f2==='sub'){e.preventDefault();const t=byId('tasks',f.dataset.id),i=f.querySelector('input'),v=i.value.trim();if(t&&v){t.steps.push({id:uid(),t:v,done:false,status:'pendiente'});syncTask(t);save();const ni=document.querySelector(`form[data-id="${t.id}"] input`);ni&&ni.focus()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&D)closeS();if(e.key==='Enter'&&e.target.matches('div[data-a]')){e.preventDefault();e.target.click()}if(e.key==='Enter'&&e.target.id==='stepIn'){e.preventDefault();$('[data-a=dAdd]').click()}});
 $('#fab').onclick=()=>{unlock();if(UI.tab==='facturas')openS('invoice',newInv());else if(UI.tab==='clientes')openS('client',{...newCli(),status:UI.ctab==='captacion'?'visitar':'cliente'});else if(UI.tab==='calendario')openS('event',newEv({shared:UI.cal!=='individual'}));else openS('task',newTask({today:false,shared:UI.tab==='tareas'?UI.cal!=='individual':true,assignee:UI.tab==='tareas'&&UI.calMem?UI.calMem:meId()}))};
