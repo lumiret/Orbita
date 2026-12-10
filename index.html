@@ -71,7 +71,11 @@ main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 @keyframes fl{50%{transform:translateY(-7px)}}
 .box{background:var(--sf);border:1px solid var(--line);border-radius:22px;padding:14px 16px 8px;margin-top:16px;box-shadow:0 10px 24px -18px #15263266}
 .bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.bh h2{font-size:17px}.bh a{font-size:14px;font-weight:700;text-decoration:none}
-.mt{color:inherit;text-decoration:none;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);min-height:46px}
+.mt{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);min-height:50px}
+.mt .mtt{color:inherit;text-decoration:none;display:flex;align-items:center;gap:8px;min-height:46px}.mt .mtt .mdot{flex:none}
+.mtk{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:none;display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .15s,background .2s}
+.mtk:hover{border-color:var(--area)}.mtk:active{transform:scale(.88)}.mtk svg{width:18px;height:18px;fill:none;stroke:#152632;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.mt.on .mtk{background:var(--area);border-color:var(--area)}.mt.on .mtt b.mcl{color:inherit}
 .mt:first-of-type{border-top:0}
 .mck{width:26px;height:26px;border-radius:50%;border:2px solid var(--mut);background:none;padding:0}
 .mck.pop{background:var(--sky);border-color:var(--sky)}
@@ -560,7 +564,10 @@ function vInicio(){
   return `<section class="greet">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(m.name)}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p><span class="splash" aria-hidden="true">${esc(mo.s)}</span>`})()}</section>
   ${(()=>{const rv=[];vis().forEach(t=>{const ok=x=>!t.shared||x.revBy!==meId(),st=t.steps||[];if(st.length)st.forEach(x=>{if(stS(x)==='revision'&&ok(x))rv.push({t,x})});else if(t.status==='revision'&&ok(t))rv.push({t,x:t})});return rv.length?`<section class="box revbox"><div class="bh"><h2>Para revisar</h2><a href="#tareas" data-a="trev">${rv.length} · Revisar</a></div>${rv.map(({t,x})=>`<a class="mt" href="#tareas"><span class="mdot rv"></span><span class="mtt"><b class="mcl">${esc(cli(t.clientId)?cli(t.clientId).name:proj(t.projectId)?proj(t.projectId).name:'Sin cliente')}</b> – ${esc(x===t?t.title:x.t)}</span><span class="md">${esc((mem(x.revBy)||{}).name||'')}</span></a>`).join('')}</section>`:''})()}
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
-  ${top.map(x=>{const late=x.due&&x.due<t;return `<a class="mt" href="#tareas"><span class="mdot ${ageC(x)||(late?'lt':'')}"></span><span class="mtt"><b class="mcl">${esc(cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente')}</b> – ${esc(x.title)}${(x.steps||[]).length?` <small class="mpart">${workLeft(x)} parte${workLeft(x)===1?'':'s'}</small>`:''}</span><span class="md ${late?'late':''}">${x.status==='haciendo'?'<b class="enl">En ello</b>':esc(x.due?fmtD(x.due):'')}</span></a>`}).join('')||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
+  ${(()=>{const rows=[];top.forEach(x=>{const cn=cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente',st=(x.steps||[]).filter(y=>['pendiente','haciendo'].includes(stS(y)));
+    if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo',due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo',due:x.due})});
+    rows.sort((a,b)=>(b.on?1:0)-(a.on?1:0));
+    return rows.map(r=>{const late=r.due&&r.due<t,doing=isMk()?'Publicando':'Editando';return `<div class="mt ${r.on?'on':''}"><button type="button" class="mtk" data-a="homeGo" data-id="${esc(r.x.id)}" data-s="${r.y?esc(r.y.id):''}" aria-pressed="${r.on}" aria-label="${r.on?'Dejar de hacer':'Empezar'}: ${esc(r.txt)}">${r.on?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':''}</button><a class="mtt" href="#tareas"><span class="mdot ${ageC(r.x)||(late?'lt':'')}"></span><span><b class="mcl">${esc(r.cn)}</b> – ${esc(r.txt)}</span></a><span class="md ${late?'late':''}">${r.on?'<b class="enl">'+doing+'</b>':esc(r.due?fmtD(r.due):'')}</span></div>`}).join('')})()||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
   <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>${S.members.length<2?'<p class="emp" style="font-size:14px">Añade a tu equipo en <a href="#ajustes">Ajustes</a>.</p>':''}
   ${team.map(({m:x,d})=>`<button type="button" class="tm" ${d.id?`data-a="${d.k==='ev'?'editEvent':'editTask'}" data-id="${esc(d.id)}"`:''}><span class="avw" style="--dc:${DC[d.st]}">${avH(x,"lg")}</span><span class="rt"><b class="tn">${esc(x.name)}</b><span class="tx">${esc(d.txt)}${d.sub?' · '+esc(d.sub):''}</span></span><span class="stp2 ${stc(d.st)}">${STL[d.st]}</span></button>`).join('')}</section>
   ${S.sample?'<p class="emp" style="font-size:13px;text-align:center">Datos de ejemplo: puedes borrarlos en Ajustes.</p>':''}`;
@@ -1130,6 +1137,10 @@ document.addEventListener('click',async e=>{
   case 'sbOut':if(b.dataset.sure){cloudSignOut()}else{b.dataset.sure=1;b.textContent='Pulsa otra vez para salir'}break;
   case 'invite':{const i=$('#newMail'),e=(i.value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Escribe un correo válido.');break}const {error}=await CL.sb.from('allowed').upsert({email:e,role:'member'});if(error){toast('No se pudo invitar.');break}await pullAllowed();toast('Invitado: '+e+'. Recuerda añadirlo también como usuario de prueba en Google.');render()}break;
   case 'uninvite':{if(b.dataset.sure){await CL.sb.from('allowed').delete().eq('email',v);await pullAllowed();render()}else{b.dataset.sure=1;b.textContent='?'}}break;
+  case 'homeGo':{const t=byId('tasks',id);if(!t)break;const x=b.dataset.s?t.steps.find(y=>y.id===b.dataset.s):null;
+    if(x){const on=stS(x)==='haciendo';x.status=on?'pendiente':'haciendo';if(!on&&!t.assignee)t.assignee=meId();syncTask(t);toast(on?'Vuelve a pendientes.':'«'+x.t+'» en marcha. ¡Vamos! 🚀')}
+    else{const on=t.status==='haciendo';t.status=on?'pendiente':'haciendo';if(!on&&!t.assignee)t.assignee=meId();toast(on?'Vuelve a pendientes.':'En marcha. ¡Vamos! 🚀')}
+    if(navigator.vibrate)try{navigator.vibrate(20)}catch(e){}save()}break;
   case 'stStart':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);x.status='haciendo';if(!t.assignee)t.assignee=meId();syncTask(t);save();toast('«'+x.t+'» en marcha.')}break;
   case 'stOpen':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);DK='sub';D={...x,status:stS(x),_tid:t.id};drawS();$('#sheet').hidden=false;document.body.classList.add('lock')}break;
   case 'subRev':{const r=document.querySelector('#sb [data-f=status][value=revision]');if(r)r.checked=true;if(commit()){save();closeS()}}break;
