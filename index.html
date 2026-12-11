@@ -114,7 +114,9 @@ main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 .t-grabacion{background:light-dark(#efbf45,#8a6608);color:light-dark(#3d2a00,#fff3d1)}
 .t-edicion{background:light-dark(#f8c9e4,#7a2d5c);color:light-dark(#6b1347,#ffe3f3)}
 .t-publicacion{background:light-dark(#ddd3fd,#4b3794);color:light-dark(#35217e,#efe9ff)}.t-entrega{background:light-dark(#fddcb8,#7b4a1a);color:light-dark(#5a2e00,#ffeedd)}
+.t-ocio{background:light-dark(#fff3a3,#6b5e12);color:light-dark(#4a3f00,#fff9d6)}
 .t-ocupado{background:#e5484d;color:#fff}
+.cc.hol{background:light-dark(#e6e8eb,#2a2d31)}.cc.hol .cn{color:var(--mut)}.hol-n{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:-4px 0 8px}
 .ch.priv{outline:1.5px dashed light-dark(#5b6b7a,#c9d4de);outline-offset:-1.5px}
 .ch.team{color:var(--skyd)}.ch.solo{color:var(--mut)}
 .ch.t-ocupado{white-space:nowrap;text-overflow:clip;text-align:center;font-size:9.5px;letter-spacing:-.02em;padding:2px 1px}.ch.vac .sh2{display:none}
@@ -564,7 +566,14 @@ const STO=(team,cur)=>[['pendiente','Pendiente'],['haciendo','En ello'],['revisi
 const isRev=x=>x==='revision'||x==='aprobada';
 function markRev(o,prev){if(o.status==='revision'&&prev!=='revision'){o.revBy=meId();o.revAt=Date.now();o.appBy=''}if(o.status==='aprobada'&&prev!=='aprobada'&&!o.appBy)o.appBy=meId()}
 const CS={visitar:'Por visitar',contactado:'Contactado',visitado:'Visitado',interesado:'Interesado',cliente:'Cliente',no:'No interesado'};
-const ET={visita:'Visita',grabacion:'Grabación',edicion:'Edición',publicacion:'Publicación',reunion:'Reunión',entrega:'Entrega',ocupado:'Ocupado'};
+const ET={visita:'Visita',grabacion:'Grabación',edicion:'Edición',publicacion:'Publicación',reunion:'Reunión',entrega:'Entrega',ocio:'Ocio',ocupado:'Ocupado'};
+/* Festivos: nacionales + Asturias + locales de Gijón */
+const HOL={'2026-01-01':'Año Nuevo','2026-01-06':'Reyes','2026-02-17':'Martes de Carnaval (Gijón)','2026-04-02':'Jueves Santo','2026-04-03':'Viernes Santo','2026-05-01':'Día del Trabajo','2026-06-29':'San Pedro (Gijón)','2026-08-15':'Asunción','2026-09-08':'Día de Asturias','2026-10-12':'Fiesta Nacional','2026-11-02':'Todos los Santos (traslado)','2026-12-07':'Constitución (traslado)','2026-12-08':'Inmaculada','2026-12-25':'Navidad',
+'2027-01-01':'Año Nuevo','2027-01-06':'Reyes','2027-02-09':'Martes de Carnaval (Gijón)','2027-03-25':'Jueves Santo','2027-03-26':'Viernes Santo','2027-05-01':'Día del Trabajo','2027-06-29':'San Pedro (Gijón)','2027-08-16':'Asunción (traslado)','2027-09-08':'Día de Asturias','2027-10-12':'Fiesta Nacional','2027-11-01':'Todos los Santos','2027-12-06':'Constitución','2027-12-08':'Inmaculada','2027-12-25':'Navidad'};
+const HOLY=new Set(['2026','2027']);
+function holLoad(y){if(HOLY.has(y))return;HOLY.add(y);let c;try{c=JSON.parse(localStorage.getItem('orbita-hol-'+y)||'null')}catch(e){}
+  const put=a=>{a.forEach(h=>{if(!HOL[h.date])HOL[h.date]=h.localName||h.name})};if(c){put(c);return}
+  fetch('https://date.nager.at/api/v3/PublicHolidays/'+y+'/ES').then(r=>r.json()).then(a=>{a=a.filter(h=>h.global||(h.counties||[]).includes('ES-AS')).map(h=>({date:h.date,localName:h.localName}));try{localStorage.setItem('orbita-hol-'+y,JSON.stringify(a))}catch(e){}put(a);if(UI.tab==='calendario')render()}).catch(()=>{HOLY.delete(y)})}
 const inDay=(e,k)=>e.date<=k&&(e.dateEnd||e.date)>=k;
 const evOwner=e=>e.owner||e.assignee;
 const evVis=e=>e.shared!==false||evOwner(e)===S.settings.me;
@@ -695,7 +704,7 @@ function doing(m){
   const cur=evs.find(e=>mins>=toM(e.time)&&mins<endM(e));
   if(cur&&!evVis(cur))return {st:'occ',id:'',k:'ev',txt:'Ocupado · Personal',sub:'Hasta las '+endS(cur)};
   if(cur){const c=cli(cur.clientId),cn=c?c.name:(cur.place||'');
-    const tx={publicacion:'Publicando'+(cn?' para '+cn:''),edicion:'Editando '+(cn?'para '+cn:'«'+cur.title+'»'),grabacion:'Grabando '+(cn?'en '+cn:'«'+cur.title+'»'),visita:'Visitando '+(cn||'«'+cur.title+'»'),reunion:'En una reunión'+(cn?' con '+cn:''),entrega:'Preparando una entrega'+(cn?' para '+cn:'')}[cur.type]||'En «'+cur.title+'»';
+    const tx={publicacion:'Publicando'+(cn?' para '+cn:''),edicion:'Editando '+(cn?'para '+cn:'«'+cur.title+'»'),grabacion:'Grabando '+(cn?'en '+cn:'«'+cur.title+'»'),visita:'Visitando '+(cn||'«'+cur.title+'»'),reunion:'En una reunión'+(cn?' con '+cn:''),entrega:'Preparando una entrega'+(cn?' para '+cn:''),ocio:'De '+cur.title.toLowerCase()}[cur.type]||'En «'+cur.title+'»';
     return {st:cur.type,id:cur.id,k:'ev',txt:tx,sub:'Hasta las '+endS(cur)}}
   const tk=S.tasks.find(x=>x.assignee===m.id&&x.status==='haciendo');
   if(!tk&&m.id!==meId()&&m.now&&m.now.priv&&Date.now()-m.now.at<12*3600e3)return {st:'edicion',id:'',k:'task',txt:'Editando · Personal',sub:''};
@@ -703,8 +712,8 @@ function doing(m){
   const nx=evs.find(e=>toM(e.time)>mins&&evVis(e));
   return {st:'free',id:nx?nx.id:'',k:'ev',txt:'Sin nada en marcha',sub:nx?'Luego: '+nx.title+' a las '+nx.time:''};
 }
-const STL={free:'Libre',occ:'Ocupado',grabacion:'Grabando',edicion:'Editando',reunion:'Reunión',visita:'Visita',entrega:'Entrega',publicacion:'Publicando'};
-const DC={free:'#2fcf8a',occ:'#e5484d',grabacion:'#e0a91f',edicion:'#e86bb5',reunion:'#3cc47c',visita:'#5ab8e6',entrega:'#f5a764',publicacion:'#8b6cf0'};
+const STL={free:'Libre',occ:'Ocupado',grabacion:'Grabando',edicion:'Editando',reunion:'Reunión',visita:'Visita',entrega:'Entrega',publicacion:'Publicando',ocio:'Ocio'};
+const DC={free:'#2fcf8a',occ:'#e5484d',grabacion:'#e0a91f',edicion:'#e86bb5',reunion:'#3cc47c',visita:'#5ab8e6',entrega:'#f5a764',publicacion:'#8b6cf0',ocio:'#e8cf3a'};
 const stc=st=>st==='free'||st==='occ'?st:'t-'+st;
 const PLANETS=`<svg class="planets" viewBox="0 0 260 190" aria-hidden="true"><defs><radialGradient id="pg1" cx=".35" cy=".3"><stop offset="0" stop-color="#d4eefb"/><stop offset=".55" stop-color="#99d3f0"/><stop offset="1" stop-color="#4a8fb5"/></radialGradient><radialGradient id="pg2" cx=".35" cy=".3"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d98f12"/></radialGradient><radialGradient id="pg3" cx=".35" cy=".3"><stop offset="0" stop-color="#e3dbff"/><stop offset="1" stop-color="#7f69d6"/></radialGradient></defs>
 <g fill="#fff"><circle cx="30" cy="30" r="1.6" opacity=".8"/><circle cx="90" cy="16" r="1.2" opacity=".6"/><circle cx="236" cy="24" r="1.4" opacity=".7"/><circle cx="70" cy="150" r="1.3" opacity=".5"/><circle cx="210" cy="172" r="1.6" opacity=".7"/><circle cx="120" cy="96" r="1" opacity=".5"/><path d="M60 80l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".7"/></g>
@@ -879,14 +888,15 @@ function calItems(k){
     out.push({o:e,ev:true,cls:'t-'+e.type+(team?'':' priv'),lab:e.type==='ocupado'?(RS[e.reason]||'Ocupado'):e.title,all:allD(e)})});
   if(f!=='equipo')(S.gcal||[]).filter(g=>inDay(g,k)).forEach(g=>out.push({o:g,ev:true,g:true,cls:'t-google',col:g.col,lab:g.title,all:allD(g)}));
   vis().filter(t=>t.due===k&&t.status!=='hecho').forEach(t=>{if(!ok(t.shared))return;if(pm&&t.assignee!==pm)return;out.push({o:t,ev:false,cls:t.shared?'team':'solo priv',lab:t.title})});
-  return out;
+  const tk=x=>{const e=x.o&&x.ev?x.o:x.e;if(!e)return '98';if(x.all||allD(e))return '00';return e.time||'99'};
+  return out.map((x,i)=>[x,i]).sort((a,b)=>tk(a[0])<tk(b[0])?-1:tk(a[0])>tk(b[0])?1:a[1]-b[1]).map(a=>a[0]);
 }
 function vCal(){
   const [y,m]=UI.month.split('-').map(Number),first=new Date(y,m-1,1),off=(first.getDay()+6)%7,dim=new Date(y,m,0).getDate(),weeks=Math.ceil((off+dim)/7);
   let cells=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'].map((d,i)=>`<span class="cw ${i===6?'sun':''}">${d}</span>`).join('');
   for(let i=0;i<weeks*7;i++){const d=new Date(y,m-1,1-off+i),k=ymd(d),it=calItems(k),out=d.getMonth()!==m-1;
-    cells+=`<div class="cc ${it.some(x=>x.cls.startsWith('t-ocupado')&&x.all)?'occ':''} ${out?'out':''} ${k===TODAY()?'tdy':''} ${k===UI.day?'sel':''}" data-a="day" data-v="${k}" role="button" tabindex="0" aria-label="${d.getDate()}, ${it.length} cosas"><span class="cn ${i%7===6?'sun':''}">${d.getDate()}</span>${it.slice(0,3).map(x=>`<span class="ch ${x.cls} ${x.ev?'':'tk'}"${x.col?` style="background:${okC(x.col)};color:#fff"`:''}>${esc(x.lab)}</span>`).join('')}${it.length>3?`<span class="more">+${it.length-3}</span>`:''}</div>`}
-  const day=calItems(UI.day);
+    cells+=`<div class="cc ${HOL[k]?'hol':''} ${it.some(x=>x.cls.startsWith('t-ocupado')&&x.all)?'occ':''} ${out?'out':''} ${k===TODAY()?'tdy':''} ${k===UI.day?'sel':''}" data-a="day" data-v="${k}" role="button" tabindex="0" aria-label="${d.getDate()}, ${it.length} cosas"><span class="cn ${i%7===6?'sun':''}">${d.getDate()}</span>${it.slice(0,3).map(x=>`<span class="ch ${x.cls} ${x.ev?'':'tk'}"${x.col?` style="background:${okC(x.col)};color:#fff"`:''}>${esc(x.lab)}</span>`).join('')}${it.length>3?`<span class="more">+${it.length-3}</span>`:''}</div>`}
+  holLoad(String(y));const day=calItems(UI.day);
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']];
   return `<div class="calh"><h1>${esc(cap(first.toLocaleDateString('es-ES',{month:'long'})))}<small>${y}</small></h1><button type="button" class="ib" data-a="mon" data-v="-1" aria-label="Mes anterior">‹</button><button type="button" class="b" data-a="day" data-v="${TODAY()}">Hoy</button><button type="button" class="ib" data-a="mon" data-v="1" aria-label="Mes siguiente">›</button></div>
   <div class="seg cseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${UI.cal===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}</div>
@@ -894,7 +904,7 @@ function vCal(){
   <p class="gst">${S.settings.gEmail?(S.gerr?`<span class="late">Google: ${esc(S.gerr)}</span> <button type="button" class="lnk" data-a="gSync">Reintentar</button>`:S.gsync?`Tus citas de ÓRBITA en Google · sincronizado ${esc(new Date(S.gsync).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))} <button type="button" class="lnk" data-a="gSync">Actualizar</button>`:'<button type="button" class="lnk" data-a="gSync">Sincronizar con Google</button>'):'Google Calendar sin conectar · <a href="#ajustes">Entrar con Google</a>'}</p>
   <p class="cnote">${UI.cal==='individual'?'Solo lo ves tú: es privado.':UI.cal==='equipo'?(UI.calMem?'Agenda de <b>'+esc((mem(UI.calMem)||{}).name||'')+'</b>, incluidos sus ratos ocupados (en rojo).':'Lo ve todo el equipo. Toca una persona para ver su agenda.'):Object.keys(ET).filter(k=>k!=='ocupado').map(k=>`<span class="lgd t-${k}">${ET[k]}</span>`).join('')+'<span class="lgd priv">Privado</span><span class="lgd tk">Tarea</span>'}</p>
   <div class="cg">${cells}</div>
-  <h2 class="sh">${esc(cap(fmtD(UI.day)))}<span>${day.length} cosas</span></h2>${day.map(x=>!x.o?`<div class="row"><span class="time">${allD(x.e)?'<small style="font-size:12px">Todo el día</small>':esc(x.e.time)}</span><span class="rt"><b>Ocupado</b><small>Personal · ${esc((mem(x.e.assignee||x.e.owner)||{}).name||'')}</small></span></div>`:x.g?gRow(x.o):x.ev?evRow(x.o):taskCard(x.o)).join('')||empty('Día libre. Pulsa + para añadir algo.')}`;
+  <h2 class="sh">${esc(cap(fmtD(UI.day)))}<span>${day.length} cosas</span></h2>${HOL[UI.day]?`<span class="hol-n">Festivo · ${esc(HOL[UI.day])}</span>`:''}${day.map(x=>!x.o?`<div class="row"><span class="time">${allD(x.e)?'<small style="font-size:12px">Todo el día</small>':esc(x.e.time)}</span><span class="rt"><b>Ocupado</b><small>Personal · ${esc((mem(x.e.assignee||x.e.owner)||{}).name||'')}</small></span></div>`:x.g?gRow(x.o):x.ev?evRow(x.o):taskCard(x.o)).join('')||empty('Día libre. Pulsa + para añadir algo.')}`;
 }
 /* ---------- PROPULSOR 🚀 (modo enfoque para TDAH) ---------- */
 let PB=(()=>{try{return JSON.parse(localStorage.getItem('orbita-boost')||'null')}catch(e){return null}})()||{};
@@ -1349,7 +1359,7 @@ async function gPush(e){if(TM)return;
   if(!e||!S.settings.gEmail||!S.settings.gPush||e.assignee!==meId())return;
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,last=e.dateEnd||e.date;
   const nx=d=>{const x=parseD(d);x.setDate(x.getDate()+1);return ymd(x)};
-  const body={summary:'🎥 '+e.title.replace(/^🎥\s*/,''),location:e.place||'',description:(e.notes?e.notes+'\n':'')+'Creado desde ÓRBITA',
+  const ttl=e.title.replace(/^🎥\s*/,''),body={summary:e.type==='ocio'?ttl:'🎥 '+ttl,...(e.type==='ocio'?{colorId:'5'}:{}),reminders:e.type==='grabacion'?{useDefault:false,overrides:[{method:'popup',minutes:90}]}:{useDefault:true},location:e.place||'',description:(e.notes?e.notes+'\n':'')+'Creado desde ÓRBITA',
     start:allD(e)?{date:e.date}:{dateTime:e.date+'T'+e.time+':00',timeZone:tz},
     end:allD(e)?{date:nx(last)}:{dateTime:last+'T'+endS(e)+':00',timeZone:tz},
     extendedProperties:{private:{orbita:'1',od:JSON.stringify({id:e.id,title:e.title,type:e.type,shared:e.shared!==false,owner:e.owner||meId(),clientId:e.clientId||'',place:e.place||'',reason:e.reason||'',busyTeam:!!e.busyTeam,allDay:!!e.allDay,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',notes:(e.notes||'').slice(0,300)})}}};
