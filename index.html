@@ -402,12 +402,26 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .kr{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:start;color:var(--fg);cursor:pointer}.kr:last-child{border-bottom:0}
 .kxd{width:24px;font-weight:800;font-size:15px;color:var(--acc,#1f7fb0);text-align:center;flex:none}.kxt{flex:1;min-width:0;display:flex;flex-direction:column}.kxt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kxt span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kl{display:flex;gap:3px;flex:none}.kdot{width:8px;height:8px;border-radius:50%;background:#98a2b3}.kdot.video{background:#e5484d}.kdot.fotos{background:#1f8fd6}.kdot.no{background:transparent;box-shadow:inset 0 0 0 1.5px #98a2b3}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;touch-action:pan-y}
+.ktile{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:9px;border:0;border-radius:14px;background:var(--sf);box-shadow:0 1px 2px #0000000d,0 6px 16px -14px #15263240;text-align:start;color:var(--fg);cursor:pointer}
+.ktile:active{transform:scale(.97)}.ktop{display:flex;justify-content:space-between;align-items:flex-start;width:100%;margin-bottom:5px}
+.kpic{width:30px;height:30px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--navy);color:var(--sky);font-weight:800;font-size:11px}.kpic img{width:100%;height:100%;object-fit:cover;display:block}
+.kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
+.ktile b{font-size:12px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktile small{font-size:10.5px;color:var(--mut);width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;min-height:2.5em}.ktile .kl{margin-top:5px}
+.ksh{position:relative;background:light-dark(#f2f2f7,#1c1c1e)!important;padding:14px 14px 18px!important}
+.kx{position:absolute;top:10px;right:12px;width:28px;height:28px;border-radius:50%;border:0;background:light-dark(#e3e3e8,#3a3a3c);color:var(--mut);font-size:13px;cursor:pointer}
+.khd{display:flex;flex-direction:column;align-items:center;text-align:center;margin:2px 0 12px}.khd .kpic{width:48px;height:48px;font-size:15px;margin-bottom:5px}.khd small{font-size:11.5px;color:var(--mut)}.khd h3{margin:1px 0;font-size:16px}.khd p{margin:0;font-size:12px;color:var(--mut)}
+.kgrp{background:light-dark(#fff,#2c2c2e);border-radius:11px;overflow:hidden;margin-bottom:12px}
+.kli{display:flex;align-items:center;gap:9px;padding:8px 11px;font-size:13px;border-bottom:.5px solid light-dark(#d9d9de,#3a3a3c);min-height:36px}.kli:last-child{border-bottom:0}
+.kli span{width:20px;text-align:center;font-size:14px;flex:none}.kli em{font-style:normal;flex:none}.kli b{flex:1;text-align:end;font-weight:500;color:var(--mut);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kli b.kfree{text-align:start;white-space:normal;color:var(--fg)}.kli.tap{cursor:pointer}.kli.tap:active{background:light-dark(#e5e5ea,#3a3a3c)}.kch{font-style:normal;color:var(--mut);opacity:.6}.kadd em{color:#0a84ff;font-weight:600}
+.kcap{margin:0 0 5px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 .kempty{color:var(--mut);font-size:13px;padding:14px;margin:0}
 #kov{position:fixed;inset:0;z-index:85;display:flex;align-items:flex-end;justify-content:center}#kov .sheet{padding-top:14px;max-height:86vh;overflow:auto}
 .kh{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}.kh span{flex:1;min-width:0}.kh h3{margin:1px 0;font-size:18px}.kh small{color:var(--mut);font-size:12px}
 .kdl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:13px}.kdl dt{color:var(--mut)}.kdl dd{margin:0}
 .kh4{margin:12px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}.knote{font-size:13px;margin:0 0 6px}
-.klog{list-style:none;margin:0;padding:0;font-size:11.5px;color:var(--mut);opacity:.65}.klog li{padding:2px 0}
+.klog{list-style:none;margin:0 0 0 12px;padding:0;font-size:11px;color:var(--mut);opacity:.65}.klog li{padding:2px 0}
 .lks{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}.lk{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;text-decoration:none;cursor:pointer}.lk.video{background:light-dark(#ffe0e0,#5a1f24);color:light-dark(#b42318,#ffd6d6)}.lk.fotos{background:light-dark(#dff3ff,#173f57);color:light-dark(#0b5a85,#d8f0ff)}.lk.otro{background:light-dark(#ececf0,#33363c);color:var(--fg)}.lk.add{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mut);color:var(--mut)}
 .sheet{position:relative;background:var(--sf);width:min(100%,640px);max-height:92dvh;overflow:auto;border-radius:24px 24px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -952,22 +966,24 @@ const mAdd=(k,n)=>{let [y,m]=k.split('-').map(Number);m+=n;while(m<1){m+=12;y--}
 const mKey=at=>{const d=new Date(at);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 function vCont(){const all=contItems(),now=mKey(Date.now()),mk=UI.kmon||now;UI.kmon=mk;
   const inM=all.filter(i=>mKey(i.at)===mk),cids=[...new Set(inM.map(i=>i.cid))].filter(Boolean).sort((a,b)=>((cli(a)||{}).name||'').localeCompare((cli(b)||{}).name||'')),f=UI.kcli&&cids.includes(UI.kcli)?UI.kcli:'',list=inM.filter(i=>!f||i.cid===f);
-  const row=({t,x,at})=>{const c=cli(t.clientId),d=new Date(at),l=(x.links||[]).filter(y=>y.u);return `<button type="button" class="kr" data-a="kOpen" data-id="${esc(t.id)}" data-s="${x===t?'':esc(x.id)}"><span class="kxd">${d.getDate()}</span><span class="kxt"><b>${esc(c?c.name:'Sin cliente')}</b><span>${esc(x===t?t.title:t.title+' · '+x.t)}</span></span><span class="kl">${l.length?l.map(y=>`<i class="kdot ${esc(y.k)}"></i>`).join(''):'<i class="kdot no" title="Sin enlace"></i>'}</span><span class="chev">›</span></button>`};
+  const row=({t,x,at})=>{const c=cli(t.clientId),d=new Date(at),l=(x.links||[]).filter(y=>y.u);return `<button type="button" class="ktile" data-a="kOpen" data-id="${esc(t.id)}" data-s="${x===t?'':esc(x.id)}"><span class="ktop">${kPic(c)}<span class="kday">${d.getDate()}</span></span><b>${esc(c?c.name:'Sin cliente')}</b><small>${esc(x===t?t.title:x.t)}</small><span class="kl">${l.length?l.map(y=>`<i class="kdot ${esc(y.k)}"></i>`).join(''):'<i class="kdot no"></i>'}</span></button>`};
   return `<div class="vh"><h1>Contenido</h1></div>
   <div class="kmon"><button type="button" class="kar" data-a="kmon" data-v="-1" aria-label="Mes anterior">‹</button><span><b>${esc(MESL(mk))}</b><small>${inM.length} aprobado${inM.length===1?'':'s'}</small></span><button type="button" class="kar" data-a="kmon" data-v="1" aria-label="Mes siguiente" ${mk>=now?'disabled':''}>›</button></div>
   ${cids.length>1?`<div class="kchips"><button type="button" class="chip" data-a="kcli" data-v="" aria-pressed="${!f}">Todos</button>${cids.map(id=>`<button type="button" class="chip" data-a="kcli" data-v="${esc(id)}" aria-pressed="${f===id}">${esc((cli(id)||{}).name||'—')}</button>`).join('')}</div>`:''}
-  <div class="klist" id="klist">${list.map(row).join('')||`<p class="kempty">Nada aprobado en ${esc(MESL(mk).toLowerCase())}.</p>`}</div>`}
+  ${list.length?`<div class="kgrid">${list.map(row).join('')}</div>`:`<p class="kempty">Nada aprobado en ${esc(MESL(mk).toLowerCase())}.</p>`}`}
+const kPic=c=>c&&c.photo&&(okU(c.photo)||/^data:image\/(webp|jpeg|png);base64,/.test(c.photo))?`<span class="kpic"><img src="${esc(c.photo)}" alt="" referrerpolicy="no-referrer"></span>`:`<span class="kpic">${esc(ini((c&&c.name)||'?'))}</span>`;
 let KO=null;
 function kOpen(tid,sid){const t=byId('tasks',tid);if(!t)return;const x=sid?(t.steps||[]).find(y=>y.id===sid):t;if(!x)return;KO={tid,sid};
   let el=document.getElementById('kov');if(!el){el=document.createElement('div');el.id='kov';document.body.appendChild(el)}
-  const c=cli(t.clientId),who=mem(t.assignee),rb=mem(x.revBy),ab=mem(x.appBy),F=at=>at?new Date(at).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})+', '+new Date(at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'—';
+  const c=cli(t.clientId),who=mem(t.assignee),rb=mem(x.revBy),ab=mem(x.appBy),F=at=>at?new Date(at).toLocaleDateString('es-ES',{day:'numeric',month:'short'}).replace('.','')+', '+new Date(at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'—';
   const l=(x.links||[]).filter(y=>y.u),lg=(x.log||[]).slice().reverse();
-  el.innerHTML=`<div class="scrim" data-a="kClose"></div><div class="sheet" role="dialog" aria-label="Detalle del contenido"><div class="kh">${cliPic(c,'sm')}<span><small>${esc(c?c.name:'Sin cliente')}</small><h3>${esc(x===t?t.title:x.t)}</h3>${x===t?'':`<small>de «${esc(t.title)}»</small>`}</span><button type="button" class="b sm" data-a="kClose" aria-label="Cerrar">✕</button></div>
-  <dl class="kdl"><dt>Área</dt><dd>${tArea(t)==='mk'?'Marketing':'Audiovisual'}</dd><dt>Responsable</dt><dd>${esc(who?who.name:'—')}</dd><dt>Enviado</dt><dd>${esc(F(x.revAt))}${rb?' · '+esc(rb.name):''}</dd><dt>Aprobado</dt><dd>${esc(F(x.appAt))}${ab?' · '+esc(ab.name):''}</dd>${t.due?`<dt>Entrega</dt><dd>${esc(fmtD(t.due))}</dd>`:''}</dl>
-  ${x.notes||t.notes?`<p class="knote">${esc(x.notes||t.notes)}</p>`:''}
-  <h4 class="kh4">Enlaces</h4>${l.length?`<span class="lks">${l.map(y=>`<span class="lk ${esc(y.k)}" data-a="lkGo" data-u="${esc(y.u)}" role="link">${LKT[y.k]||'Enlace'} ↗</span>`).join('')}</span>`:'<p class="kempty" style="margin:0 0 6px">Todavía sin enlace.</p>'}
-  <button type="button" class="b sm" data-a="lkEdit" data-id="${esc(t.id)}" data-s="${esc(sid||'')}" style="margin-top:6px">${l.length?'Editar enlaces':'+ Subir enlace'}</button>
-  ${lg.length?`<h4 class="kh4">Historial</h4><ul class="klog">${lg.map(g=>{const m=mem(g.w);return `<li>${esc(g.a)} · ${esc(m?m.name:'—')} · ${esc(ago(g.at))}</li>`}).join('')}</ul>`:''}</div>`}
+  const LE={video:'🎬',fotos:'📸',otro:'🔗'};
+  el.innerHTML=`<div class="scrim" data-a="kClose"></div><div class="sheet ksh" role="dialog" aria-label="Detalle del contenido"><button type="button" class="kx" data-a="kClose" aria-label="Cerrar">✕</button>
+  <div class="khd">${kPic(c)}<small>${esc(c?c.name:'Sin cliente')}</small><h3>${esc(x===t?t.title:x.t)}</h3>${x===t?'':`<p>${esc(t.title)}</p>`}</div>
+  <div class="kgrp"><div class="kli"><span>${tArea(t)==='mk'?'📣':'🎬'}</span><em>Área</em><b>${tArea(t)==='mk'?'Marketing':'Audiovisual'}</b></div><div class="kli"><span>👤</span><em>Responsable</em><b>${esc(who?who.name:'—')}</b></div><div class="kli"><span>📤</span><em>Enviado</em><b>${esc(F(x.revAt))}${rb?' · '+esc(rb.name):''}</b></div><div class="kli"><span>✅</span><em>Aprobado</em><b>${esc(F(x.appAt))}${ab?' · '+esc(ab.name):''}</b></div>${t.due?`<div class="kli"><span>📅</span><em>Entrega</em><b>${esc(fmtD(t.due))}</b></div>`:''}</div>
+  ${x.notes||t.notes?`<div class="kgrp"><div class="kli"><span>📝</span><b class="kfree">${esc(x.notes||t.notes)}</b></div></div>`:''}
+  <p class="kcap">Enlaces</p><div class="kgrp">${l.map(y=>`<div class="kli tap" data-a="lkGo" data-u="${esc(y.u)}" role="link"><span>${LE[y.k]||'🔗'}</span><em>${LKT[y.k]||'Enlace'}</em><b class="kurl">${esc(y.u.replace(/^https?:\/\/(www\.)?/,''))}</b><i class="kch">›</i></div>`).join('')}<div class="kli tap kadd" data-a="lkEdit" data-id="${esc(t.id)}" data-s="${esc(sid||'')}" role="button"><span>${l.length?'✏️':'➕'}</span><em>${l.length?'Editar enlaces':'Subir enlace'}</em></div></div>
+  ${lg.length?`<p class="kcap">Historial</p><ul class="klog">${lg.map(g=>{const m=mem(g.w);return `<li>${esc(g.a)} · ${esc(m?m.name:'—')} · ${esc(ago(g.at))}</li>`}).join('')}</ul>`:''}</div>`}
 function kClose(){const el=document.getElementById('kov');if(el)el.remove();KO=null}
 /* ---------- PROPULSOR 🚀 (modo enfoque para TDAH) ---------- */
 let PB=(()=>{try{return JSON.parse(localStorage.getItem('orbita-boost')||'null')}catch(e){return null}})()||{};
