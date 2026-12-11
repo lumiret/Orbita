@@ -393,6 +393,8 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .sheetw{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheetw[hidden]{display:none}
 .scrim{position:absolute;inset:0;background:#0d182099}
+#lkov{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center}#lkov .sheet{padding-top:16px}#lkov h3{margin:0 0 2px;font-size:18px}#lkov .lksub{margin:0 0 12px;color:var(--mut);font-size:13px}#lkov .lkr{display:flex;align-items:center;gap:8px;margin-bottom:8px}#lkov .lkr b{width:58px;font-size:13px}#lkov .lkr .inp{flex:1}
+.lks{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}.lk{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;text-decoration:none;cursor:pointer}.lk.video{background:light-dark(#ffe0e0,#5a1f24);color:light-dark(#b42318,#ffd6d6)}.lk.fotos{background:light-dark(#dff3ff,#173f57);color:light-dark(#0b5a85,#d8f0ff)}.lk.otro{background:light-dark(#ececf0,#33363c);color:var(--fg)}.lk.add{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mut);color:var(--mut)}
 .sheet{position:relative;background:var(--sf);width:min(100%,640px);max-height:92dvh;overflow:auto;border-radius:24px 24px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
@@ -564,6 +566,18 @@ const fmtD=s=>{if(!s)return'';if(s===TODAY())return'Hoy';if(s===addD(1))return'M
 const TS={pendiente:'Pendiente',haciendo:'Haciendo',hecho:'Hecho'};
 const STO=(team,cur)=>[['pendiente','Pendiente'],['haciendo','En ello'],['revision','A revisión'],...(cur==='aprobada'?[['aprobada','Aprobada']]:[]),...(cur==='hecho'||dev()?[['hecho','Hecha']]:[])];
 const isRev=x=>x==='revision'||x==='aprobada';
+const LKT={video:'Vídeo',fotos:'Fotos',otro:'Enlace'};
+const lkU=u=>{u=(u||'').trim();if(!u)return'';return /^https?:\/\//i.test(u)?u:'https://'+u.replace(/^\w+:\/\//,'')};
+const lkChips=(x,t,sid,edit)=>{const l=(x.links||[]).filter(y=>y.u);if(!l.length&&!edit)return '';return `<span class="lks">${l.map(y=>`<span class="lk ${esc(y.k)}" data-a="lkGo" data-u="${esc(y.u)}" role="link">${LKT[y.k]||'Enlace'} ↗</span>`).join('')}${edit?`<span class="lk add" data-a="lkEdit" data-id="${esc(t.id)}" data-s="${esc(sid||'')}" role="button">${l.length?'Editar enlaces':'+ Añadir enlace'}</span>`:''}</span>`};
+let LKO=null;
+function lkFind(tid,sid){const t=byId('tasks',tid);if(!t)return null;return sid?(t.steps||[]).find(y=>y.id===sid)||null:t}
+function lkOpen(tid,sid){const x=lkFind(tid,sid);if(!x)return;LKO={tid,sid};let el=document.getElementById('lkov');if(!el){el=document.createElement('div');el.id='lkov';document.body.appendChild(el)}
+  const g=k=>((x.links||[]).find(y=>y.k===k)||{}).u||'';
+  el.innerHTML=`<div class="scrim" data-a="lkSkip"></div><div class="sheet" role="dialog" aria-label="Enlaces para revisar"><h3>Enlaces para revisar</h3><p class="lksub">«${esc(x.t||x.title||'')}». Pega el enlace del vídeo, la carpeta de fotos o lo que haga falta. Puedes dejarlo vacío.</p>
+  ${['video','fotos','otro'].map(k=>`<label class="lkr"><b>${LKT[k]}</b><input class="inp" type="url" inputmode="url" data-lk="${k}" value="${esc(g(k))}" placeholder="${k==='video'?'Enlace del vídeo (MEGA, Drive, YouTube…)':k==='fotos'?'Carpeta de fotos':'Otro enlace'}"></label>`).join('')}
+  <div class="btns"><button type="button" class="b" data-a="lkSkip">Sin enlace</button><button type="button" class="b pri" data-a="lkSave">Guardar enlaces</button></div></div>`}
+function lkClose(){const el=document.getElementById('lkov');if(el)el.remove();LKO=null}
+function lkCheck(){if(LKO||D)return;const now=Date.now();for(const t of S.tasks){const st=t.steps||[];const xs=st.length?st:[t];for(const x of xs){const s2=x.status||(x===t?t.status:stS(x));if(s2==='revision'&&x.revBy===meId()&&x.revAt&&now-x.revAt<120000&&x.lkAt!==x.revAt){x.lkAt=x.revAt;lkOpen(t.id,x===t?'':x.id);return}}}}
 function markRev(o,prev){if(o.status==='revision'&&prev!=='revision'){o.revBy=meId();o.revAt=Date.now();o.appBy=''}if(o.status==='aprobada'&&prev!=='aprobada'&&!o.appBy)o.appBy=meId()}
 const CS={visitar:'Por visitar',contactado:'Contactado',visitado:'Visitado',interesado:'Interesado',cliente:'Cliente',no:'No interesado'};
 const ET={visita:'Visita',grabacion:'Grabación',edicion:'Edición',publicacion:'Publicación',reunion:'Reunión',entrega:'Entrega',ocio:'Ocio',ocupado:'Ocupado'};
@@ -639,7 +653,7 @@ const vis=()=>S.tasks.filter(t=>(t.shared||t.assignee===meId())&&tArea(t)===AREA
 const MKQ=['Subir archivos','Postear reel','Postear carrusel','Stories','Programar publicaciones','Escribir copy','Responder comentarios','Informe del mes'];
 /* Cuando Audiovisual aprueba algo, pasa a Marketing como pendiente de subir/postear */
 function handoff(t,x){if(tArea(t)!=='av')return;const name=x===t?t.title:x.t,c=cli(t.clientId);
-  const step={id:uid(),t:'Subir / postear: '+name,status:'pendiente',done:false,due:''};
+  const step={id:uid(),t:'Subir / postear: '+name,status:'pendiente',done:false,due:'',links:(x.links||[]).filter(y=>y.u).map(y=>({...y}))};
   let mk=S.tasks.find(y=>y.area==='mk'&&y.fromAv&&y.status!=='hecho'&&y.clientId===(t.clientId||'')&&y.projectId===(t.projectId||'')&&!!y.shared===!!t.shared&&(y.shared||y.assignee===t.assignee));
   if(mk){mk.steps.push(step);syncTask(mk)}
   else S.tasks.push({...newTask({area:'mk'}),_new:undefined,title:'Subir y postear',clientId:t.clientId||'',projectId:t.projectId||'',shared:!!t.shared,assignee:t.shared?'':t.assignee,start:TODAY(),steps:[step],fromAv:true,srcId:t.id});
@@ -787,7 +801,7 @@ function vInicio(){
     if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo',due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo',due:x.due})});
     rows.sort((a,b)=>(b.on?1:0)-(a.on?1:0));
     return rows.map(r=>{const late=r.due&&r.due<t,doing=isMk()?'Publicando':'Editando';return `<div class="mt ${r.on?'on':''}"><button type="button" class="mtk" data-a="homeGo" data-id="${esc(r.x.id)}" data-s="${r.y?esc(r.y.id):''}" aria-pressed="${r.on}" aria-label="${r.on?'Dejar de hacer':'Empezar'}: ${esc(r.txt)}">${r.on?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':''}</button><a class="mtt" href="#tareas"><span class="mdot ${ageC(r.x)||(late?'lt':'')}"></span><span><b class="mcl">${esc(r.cn)}</b> – ${esc(r.txt)}</span></a><span class="md ${late?'late':''}">${r.on?'<b class="enl">'+doing+'</b>':esc(r.due?fmtD(r.due):'')}</span></div>`}).join('')})()||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
-  ${(()=>{const rv=[];vis().forEach(t=>{const ok=x=>!t.shared||x.revBy!==meId(),st=t.steps||[];if(st.length)st.forEach(x=>{if(stS(x)==='revision'&&ok(x))rv.push({t,x})});else if(t.status==='revision'&&ok(t))rv.push({t,x:t})});return rv.length?`<section class="box revbox"><div class="bh"><h2>Para revisar</h2><a href="#tareas" data-a="trev">${rv.length} · Revisar</a></div>${rv.map(({t,x})=>`<a class="rvr" href="#tareas" data-a="trev"><span class="rvav" title="Lo manda ${esc((mem(x.revBy)||{}).name||'')}">${x.revBy&&mem(x.revBy)?avH(mem(x.revBy),'sm'):'<span class="mdot rv"></span>'}</span><span class="rvt"><b>${esc(cli(t.clientId)?cli(t.clientId).name:proj(t.projectId)?proj(t.projectId).name:'Sin cliente')}</b><small>${esc(x===t?t.title:x.t)}</small></span><span class="chev">›</span></a>`).join('')}</section>`:''})()}
+  ${(()=>{const rv=[];vis().forEach(t=>{const ok=x=>!t.shared||x.revBy!==meId(),st=t.steps||[];if(st.length)st.forEach(x=>{if(stS(x)==='revision'&&ok(x))rv.push({t,x})});else if(t.status==='revision'&&ok(t))rv.push({t,x:t})});return rv.length?`<section class="box revbox"><div class="bh"><h2>Para revisar</h2><a href="#tareas" data-a="trev">${rv.length} · Revisar</a></div>${rv.map(({t,x})=>`<a class="rvr" href="#tareas" data-a="trev"><span class="rvav" title="Lo manda ${esc((mem(x.revBy)||{}).name||'')}">${x.revBy&&mem(x.revBy)?avH(mem(x.revBy),'sm'):'<span class="mdot rv"></span>'}</span><span class="rvt"><b>${esc(cli(t.clientId)?cli(t.clientId).name:proj(t.projectId)?proj(t.projectId).name:'Sin cliente')}</b><small>${esc(x===t?t.title:x.t)}</small>${lkChips(x,t)}</span><span class="chev">›</span></a>`).join('')}</section>`:''})()}
   <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>${S.members.length<2?'<p class="emp" style="font-size:14px">Añade a tu equipo en <a href="#ajustes">Ajustes</a>.</p>':''}
   ${team.map(({m:x,d})=>`<button type="button" class="tm" ${d.id?`data-a="${d.k==='ev'?'editEvent':'editTask'}" data-id="${esc(d.id)}"`:''}><span class="avw" style="--dc:${DC[d.st]}">${avH(x,"lg")}</span><span class="rt"><b class="tn">${esc(x.name)}</b><span class="tx">${esc(d.txt)}${d.sub?' · '+esc(d.sub):''}</span></span><span class="stp2 ${stc(d.st)}">${STL[d.st]}</span></button>`).join('')}</section>
   ${S.sample?'<p class="emp" style="font-size:13px;text-align:center">Datos de ejemplo: puedes borrarlos en Ajustes.</p>':''}`;
@@ -803,7 +817,7 @@ function jobCard(t,mode){
   const c=cli(t.clientId),p=proj(t.projectId),late=t.due&&t.due<TODAY()&&t.status!=='hecho',st=t.steps||[],dn=st.filter(x=>stS(x)==='hecho').length,pc=st.length?Math.round(100*dn/st.length):0;
   mode=mode||(t.status==='hecho'?'done':t.status==='haciendo'?'doing':'pend');
   const rows=st.filter(x=>mode==='done'||(mode==='rev'?isRev(stS(x)):stS(x)===(mode==='doing'?'haciendo':'pendiente')));
-  const revUI=(x,sid)=>{const s2=x.status||stS(x),by=mem(x.revBy),ap=mem(x.appBy);if(s2==='revision')return `<div class="revb"><small>Enviado por ${esc(by?by.name:'—')}</small>${t.shared&&x.revBy===meId()?'<small class="rw">Esperando a que lo revise otra persona</small>':`<span class="rbtns"><button type="button" class="b sm pri" data-a="approve" data-id="${esc(t.id)}" data-s="${sid}">${t.shared?'Aprobar':'Aprobar y terminar'}</button><button type="button" class="b sm" data-a="changes" data-id="${esc(t.id)}" data-s="${sid}">Pedir cambios</button></span>`}</div>`;if(s2==='aprobada')return `<div class="revb ok"><small>Aprobado por ${esc(ap?ap.name:'—')}</small><button type="button" class="b sm pri" data-a="finish" data-id="${esc(t.id)}" data-s="${sid}">Listo del todo ✓</button></div>`;return ''};
+  const revUI=(x,sid)=>{const s2=x.status||stS(x),by=mem(x.revBy),ap=mem(x.appBy);if(s2==='revision')return `<div class="revb"><small>Enviado por ${esc(by?by.name:'—')}</small>${lkChips(x,t,sid,x.revBy===meId())}${t.shared&&x.revBy===meId()?'<small class="rw">Esperando a que lo revise otra persona</small>':`<span class="rbtns"><button type="button" class="b sm pri" data-a="approve" data-id="${esc(t.id)}" data-s="${sid}">${t.shared?'Aprobar':'Aprobar y terminar'}</button><button type="button" class="b sm" data-a="changes" data-id="${esc(t.id)}" data-s="${sid}">Pedir cambios</button></span>`}</div>`;if(s2==='aprobada')return `<div class="revb ok"><small>Aprobado por ${esc(ap?ap.name:'—')}</small>${lkChips(x,t)}<button type="button" class="b sm pri" data-a="finish" data-id="${esc(t.id)}" data-s="${sid}">Listo del todo ✓</button></div>`;return ''};
   return `<article class="job ${mode!=='done'?ageC(t):''} ${t.shared?'':'priv'} ${mode==='done'?'done':''}">
   <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${cliPic(c,'xs')}${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>${t.start&&mode!=='done'?`<span class="age ${ageC(t)}">${esc(ageL(t))}</span>`:''}
   <span class="meta">${t.due?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(fmtD(t.due))}</span>`:''}${st.length?`<span>${dn}/${st.length} hechas</span>`:''}<span>${t.shared?'Equipo':'Individual'}</span></span></button>
@@ -1129,6 +1143,7 @@ function render(){
   let tb=$('#tmbar');if(TM){if(!tb){tb=document.createElement('div');tb.id='tmbar';document.body.prepend(tb)}tb.innerHTML='<span>🧪 <b>Modo prueba</b> · eres «Prueba»</span><button type="button" data-a="testOff">Salir</button>'}else if(tb)tb.remove();document.body.classList.toggle('tmode',!!TM);
   const po=$('#pov');if(UI.pov){po.hidden=false;po.innerHTML=`<div class="povi"><button type="button" class="povx" data-a="pbClose" aria-label="Cerrar propulsor">✕</button>${vAyuda()}</div>`;document.body.classList.add('lock')}else if(!po.hidden){po.hidden=true;po.innerHTML='';if($('#sheet').hidden)document.body.classList.remove('lock')}
   permUI();
+  setTimeout(lkCheck,0);
 }
 addEventListener('hashchange',()=>{route();render();scrollTo(0,0);if(UI.tab==='calendario'&&S.settings.gEmail&&(!S.gsync||Date.now()-S.gsync>10*60000))gSync(true)});
 
@@ -1378,6 +1393,10 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;unlock();
   switch(a){
   case 'close':closeS();break;
+  case 'lkGo':e.preventDefault();e.stopPropagation();{const u=b.dataset.u;if(/^https?:\/\//i.test(u))window.open(u,'_blank','noopener')}break;
+  case 'lkEdit':e.preventDefault();e.stopPropagation();lkOpen(id,b.dataset.s||'');break;
+  case 'lkSkip':lkClose();save();break;
+  case 'lkSave':{if(!LKO)break;const {tid,sid}=LKO,x=lkFind(tid,sid);if(x){x.links=[...document.querySelectorAll('#lkov [data-lk]')].map(i=>({k:i.dataset.lk,u:lkU(i.value)})).filter(y=>y.u);save();toast(x.links.length?'Enlaces guardados.':'Sin enlaces.')}lkClose()}break;
   case 'cliPhotoX':collect();D.photo='';drawS();break;
   case 'sbOut':if(b.dataset.sure){cloudSignOut()}else{b.dataset.sure=1;b.textContent='Pulsa otra vez para salir'}break;
   case 'invite':{const i=$('#newMail'),e=(i.value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Escribe un correo válido.');break}const {error}=await CL.sb.from('allowed').upsert({email:e,role:'member'});if(error){toast('No se pudo invitar.');break}await pullAllowed();toast('Invitado: '+e+'. Recuerda añadirlo también como usuario de prueba en Google.');render()}break;
