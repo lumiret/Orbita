@@ -397,7 +397,7 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .sheetw{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheetw[hidden]{display:none}
 .scrim{position:absolute;inset:0;background:#0d182099}
-#lkov{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;justify-content:center}#lkov .sheet{padding-top:16px}#lkov h3{margin:0 0 2px;font-size:18px}#lkov .lksub{margin:0 0 12px;color:var(--mut);font-size:13px}#lkov .lkr{display:flex;align-items:center;gap:8px;margin-bottom:8px}#lkov .lkr b{width:58px;font-size:13px}#lkov .lkr .inp{flex:1}#lkov .lkn{display:flex;gap:8px;margin-bottom:12px}#lkov .lkn label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;min-width:0}#lkov .lkn .inp{width:100%;min-width:0}
+#lkov{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;justify-content:center}#lkov .sheet{padding-top:16px}#lkov h3{margin:0 0 2px;font-size:18px}#lkov .lksub{margin:0 0 12px;color:var(--mut);font-size:13px}#lkov .lkr{display:flex;align-items:center;gap:8px;margin-bottom:8px}#lkov .lkr b{width:58px;font-size:13px}#lkov .lkr .inp{flex:1}#lkov .gnol{display:block;margin:10px auto 0;border:0;background:none;color:var(--mut);opacity:.55;font-size:12px;text-decoration:underline;cursor:pointer}#lkov [data-a=gateGo]:disabled{opacity:.4;cursor:not-allowed}#lkov .lkn{display:flex;gap:8px;margin-bottom:12px}#lkov .lkn label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;min-width:0}#lkov .lkn .inp{width:100%;min-width:0}
 .lg{display:block;font-size:10.5px;line-height:1.3;color:var(--mut);opacity:.6;font-weight:500;margin-top:2px}
 .kmon{display:flex;align-items:center;justify-content:space-between;background:var(--sf);border-radius:14px;padding:6px;margin:0 0 10px;box-shadow:0 1px 2px #0000000d}.kmon span{text-align:center}.kmon b{display:block;font-size:16px}.kmon small{font-size:11.5px;color:var(--mut)}
 .kar{width:38px;height:38px;border-radius:10px;border:0;background:light-dark(#f1f2f5,#2a2d31);font-size:22px;line-height:1;color:var(--fg);cursor:pointer}.kar:disabled{opacity:.3;cursor:default}
@@ -605,7 +605,7 @@ const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const fmtD=s=>{if(!s)return'';if(s===TODAY())return'Hoy';if(s===addD(1))return'Mañana';if(s===addD(-1))return'Ayer';return parseD(s).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})};
 const TS={pendiente:'Pendiente',haciendo:'Haciendo',hecho:'Hecho'};
-const STO=(team,cur)=>[['pendiente','Pendiente'],['haciendo','En ello'],['revision','A revisión'],...(cur==='aprobada'?[['aprobada','Aprobada']]:[]),...(cur==='hecho'||dev()?[['hecho','Hecha']]:[])];
+const STO=(team,cur)=>[['pendiente','Pendiente'],['haciendo','En ello'],['revision',isMk()?'Terminar (con enlace)':'A revisión'],...(cur==='aprobada'?[['aprobada','Aprobada']]:[]),...(cur==='hecho'||dev()?[['hecho','Hecha']]:[])];
 const isRev=x=>x==='revision'||x==='aprobada';
 const LKT={video:'Vídeo',fotos:'Fotos',otro:'Enlace'};
 const lkU=u=>{u=(u||'').trim();if(!u)return'';return /^https?:\/\//i.test(u)?u:'https://'+u.replace(/^\w+:\/\//,'')};
@@ -619,9 +619,28 @@ function lkOpen(tid,sid){const x=lkFind(tid,sid);if(!x)return;LKO={tid,sid};let 
   <p class="lksub" style="margin:10px 0 6px">¿Cuánto material hay? Así Marketing sabe cuánto le queda por subir.</p>
   <div class="lkn"><label><span>📸 Fotos</span><input class="inp" type="number" min="0" inputmode="numeric" data-cn="f" value="${(x.cnt||{}).f||''}" placeholder="0"></label><label><span>🎬 Vídeos</span><input class="inp" type="number" min="0" inputmode="numeric" data-cn="v" value="${(x.cnt||{}).v||''}" placeholder="0"></label></div>
   <div class="btns"><button type="button" class="b" data-a="lkSkip">Ahora no</button><button type="button" class="b pri" data-a="lkSave">Guardar</button></div></div>`}
+function gateOpen(tid,sid,mode){const x=lkFind(tid,sid);if(!x)return;LKO={tid,sid,mode};let el=document.getElementById('lkov');if(!el){el=document.createElement('div');el.id='lkov';document.body.appendChild(el)}
+  const g=k=>((x.links||[]).find(y=>y.k===k)||{}).u||'',nm=esc((x.t||x.title||'').replace(/^Subir \/ postear:\s*/,''));
+  el.innerHTML=mode==='fin'?`<div class="scrim" data-a="lkSkip"></div><div class="sheet" role="dialog" aria-label="Terminar"><h3>📤 Terminar</h3><p class="lksub">«${nm}». Pega el enlace de dónde se ha subido (la publicación, el post, el reel…).</p>
+  <label class="lkr"><b>Enlace</b><input class="inp" type="url" inputmode="url" data-pub value="${esc(x.pub||'')}" placeholder="https://instagram.com/p/…"></label>
+  <div class="btns"><button type="button" class="b" data-a="lkSkip">Cancelar</button><button type="button" class="b pri" data-a="gateGo" ${x.pub?'':'disabled'}>✅ Terminar</button></div>
+  <button type="button" class="gnol" data-a="gateNoLink">Subir sin enlace</button></div>`
+  :`<div class="scrim" data-a="lkSkip"></div><div class="sheet" role="dialog" aria-label="Mandar a revisión"><h3>👀 Mandar a revisión</h3><p class="lksub">«${nm}». Pega el enlace del material. Sin enlace no se puede mandar a revisión.</p>
+  ${['video','fotos','otro'].map(k=>`<label class="lkr"><b>${LKT[k]}</b><input class="inp" type="url" inputmode="url" data-lk="${k}" value="${esc(g(k))}" placeholder="${k==='video'?'Enlace del vídeo (MEGA, Drive, YouTube…)':k==='fotos'?'Carpeta de fotos':'Otro enlace'}"></label>`).join('')}
+  <p class="lksub" style="margin:10px 0 6px">¿Cuánto material hay?</p>
+  <div class="lkn"><label><span>📸 Fotos</span><input class="inp" type="number" min="0" inputmode="numeric" data-cn="f" value="${(x.cnt||{}).f||''}" placeholder="0"></label><label><span>🎬 Vídeos</span><input class="inp" type="number" min="0" inputmode="numeric" data-cn="v" value="${(x.cnt||{}).v||''}" placeholder="0"></label></div>
+  <div class="btns"><button type="button" class="b" data-a="lkSkip">Cancelar</button><button type="button" class="b pri" data-a="gateGo" ${(x.links||[]).some(l=>l.u)?'':'disabled'}>Mandar a revisión</button></div></div>`;
+  el.oninput=()=>{const ok=[...el.querySelectorAll('[data-lk],[data-pub]')].some(i=>i.value.trim());const bt=el.querySelector('[data-a=gateGo]');if(bt)bt.disabled=!ok}}
+function gateDo(withLink){if(!LKO)return;const {tid,sid,mode}=LKO,t=byId('tasks',tid),x=lkFind(tid,sid);if(!t||!x){lkClose();return}const prev=x===t?t.status:stS(x),now=Date.now();
+  if(mode==='fin'){const i=document.querySelector('#lkov [data-pub]');x.pub=withLink&&i?lkU(i.value):'';x.status='hecho';x.done=true;x.upAt=now;x.upBy=meId();if(x!==t&&t.steps.every(y=>stS(y)==='hecho'))t.status='hecho';syncTask(t);lkClose();save();if(KO)kOpen(KO.tid,KO.sid);toast(x.pub?'¡Terminado y con enlace!':'Terminado.');cheer();return}
+  x.links=[...document.querySelectorAll('#lkov [data-lk]')].map(i=>({k:i.dataset.lk,u:lkU(i.value)})).filter(y=>y.u);if(!x.links.length){toast('Pon al menos un enlace.');return}
+  const cn={};document.querySelectorAll('#lkov [data-cn]').forEach(i=>{const n=Math.max(0,parseInt(i.value,10)||0);if(n)cn[i.dataset.cn]=n});x.cnt=cn;
+  GPASS=true;x.status='revision';markRev(x,prev);GPASS=false;x.lkAt=x.revAt;syncTask(t);kSyncMk(tid,sid,x);lkClose();save();toast('Enviado a revisión.')}
 function lkClose(){const el=document.getElementById('lkov');if(el)el.remove();LKO=null}
-function lkCheck(){if(LKO||D)return;const now=Date.now();for(const t of S.tasks){const st=t.steps||[];const xs=st.length?st:[t];for(const x of xs){const s2=x.status||(x===t?t.status:stS(x));if(s2==='revision'&&x.revBy===meId()&&x.revAt&&now-x.revAt<120000&&x.lkAt!==x.revAt){x.lkAt=x.revAt;lkOpen(t.id,x===t?'':x.id);return}}}}
-function markRev(o,prev){if(o.status==='revision'&&prev!=='revision'){o.revBy=meId();o.revAt=Date.now();o.appBy=''}if(o.status==='aprobada'&&prev!=='aprobada'){if(!o.appBy)o.appBy=meId();if(!o.appAt)o.appAt=Date.now()}}
+function lkCheck(){if(LKO||D)return;for(const t of S.tasks)for(const x of [t,...(t.steps||[])])if(x._gate){const m=x._gate;delete x._gate;gateOpen(t.id,x===t?'':x.id,m);return}const now=Date.now();for(const t of S.tasks){const st=t.steps||[];const xs=st.length?st:[t];for(const x of xs){const s2=x.status||(x===t?t.status:stS(x));if(s2==='revision'&&x.revBy===meId()&&x.revAt&&now-x.revAt<120000&&x.lkAt!==x.revAt){x.lkAt=x.revAt;lkOpen(t.id,x===t?'':x.id);return}}}}
+let GPASS=false;
+function markRev(o,prev){if(o.status==='revision'&&prev!=='revision'&&!GPASS){const mk=isMk()||o.fromAv;if(mk||!(o.links||[]).some(l=>l.u)){o.status=prev&&prev!=='revision'?prev:'haciendo';o._gate=mk?'fin':'rev';return}}
+  if(o.status==='revision'&&prev!=='revision'){o.revBy=meId();o.revAt=Date.now();o.appBy=''}if(o.status==='aprobada'&&prev!=='aprobada'){if(!o.appBy)o.appBy=meId();if(!o.appAt)o.appAt=Date.now()}}
 const CS={visitar:'Por visitar',contactado:'Contactado',visitado:'Visitado',interesado:'Interesado',cliente:'Cliente',no:'No interesado'};
 const ET={visita:'Visita',grabacion:'Grabación',edicion:'Edición',publicacion:'Publicación',reunion:'Reunión',entrega:'Entrega',ocio:'Ocio',ocupado:'Ocupado'};
 /* Festivos: nacionales + Asturias + locales de Gijón */
@@ -883,8 +902,8 @@ function jobCard(t,mode){
   ${st.length?`<ul class="subs">${rows.map(x=>{const s2=stS(x);return `<li class="${s2==='hecho'?'on':''}">${s2==='pendiente'?`<button type="button" class="sgo" data-a="stStart" data-id="${esc(t.id)}" data-s="${esc(x.id)}" aria-label="Empezar ${esc(x.t)}">▶</button>`:s2==='haciendo'?`<span class="sdo" title="En ello">●</span>`:isRev(s2)?'<span class="sdo rv">◆</span>':'<span class="sdn">✓</span>'}<button type="button" class="stt" data-a="stOpen" data-id="${esc(t.id)}" data-s="${esc(x.id)}">${esc(x.t)}${x.due?`<small> · entrega ${esc(fmtD(x.due))}</small>`:''}${lastLog(x)}</button>${s2==='haciendo'?'<span class="enl">En ello</span>':isRev(s2)?`<span class="enl ${s2==='aprobada'?'okk':'rvk'}">${s2==='aprobada'?'Aprobada':'Revisión'}</span>`:''}${x.note&&s2==='haciendo'?`<small class="chg">Cambios: ${esc(x.note)}</small>`:''}${mode==='rev'?revUI(x,esc(x.id)):''}</li>`}).join('')}</ul>`:''}
   ${!st.length&&mode==='rev'?revUI(t,''):''}${!st.length&&t.note&&t.status==='haciendo'?`<p class="chg">Cambios pedidos: ${esc(t.note)}</p>`:''}
   ${mode==='pend'?`<form class="subadd" data-f2="sub" data-id="${esc(t.id)}"><input class="inp" placeholder="${tArea(t)==='mk'?'+ Subtarea (postear reel, stories…)':'+ Subtarea (editar fotos, reel…)'}" aria-label="Nueva subtarea"></form>`:''}
-  ${mode==='doing'&&st.length?'<p class="enello" style="margin:6px 0 0">Cuando acabes una parte, tócala y mándala a revisión.</p>':''}
-  ${!st.length&&mode!=='done'&&mode!=='rev'?`<div class="jf"><button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}" ${t.status==='haciendo'?'aria-pressed="true"':''}>${t.status==='pendiente'?'Empezar →':'En ello ✓'}</button>${t.status==='haciendo'?'<span class="enello">Para acabarla, entra y mándala a revisión</span>':''}</div>`:''}</article>`;
+  ${mode==='doing'&&st.length?'<p class="enello" style="margin:6px 0 0">'+(isMk()?'Cuando subas una parte, tócala y pon el enlace.':'Cuando acabes una parte, tócala y mándala a revisión con el enlace.')+'</p>':''}
+  ${!st.length&&mode!=='done'&&mode!=='rev'?`<div class="jf"><button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}" ${t.status==='haciendo'?'aria-pressed="true"':''}>${t.status==='pendiente'?'Empezar →':'En ello ✓'}</button>${t.status==='haciendo'?'<span class="enello">'+(isMk()?'Para acabarla, entra y pon el enlace de dónde se subió':'Para acabarla, entra y mándala a revisión con el enlace')+'</span>':''}</div>`:''}</article>`;
 }
 function revView(revs,rdone){
   const mineW=revs.filter(t=>t.shared&&((t.steps||[]).length?t.steps.some(x=>isRev(stS(x))&&x.revBy===meId()):t.revBy===meId()));
@@ -1025,9 +1044,9 @@ function kOpen(tid,sid){const t=byId('tasks',tid);if(!t)return;const x=sid?(t.st
     let prog='';
     if(mkI){prog=`<p class="kcap">Progreso de subida</p><div class="kgrp kprog">${kinds.length?kinds.map(([k,em,lab,lw])=>{const n=Math.min(u[k]||0,c[k]),pc=Math.round(100*n/c[k]),left=c[k]-n;return `<div class="kpr"><div class="kprh"><span>${em} ${lab}</span><b>${n} <small>/ ${c[k]}</small></b></div><div class="kbar ${pc>=100?'full':''}"><i style="width:${pc}%"></i></div><div class="kprf"><small>${left?`Faltan ${left} ${lw}`:'¡Todo subido!'}</small><span class="kstep"><button type="button" data-a="kCnt" data-k="${k}" data-v="-1" data-id="${esc(t.id)}" data-s="${esc(sid||'')}" aria-label="Quitar una">−</button><button type="button" data-a="kCnt" data-k="${k}" data-v="1" data-id="${esc(t.id)}" data-s="${esc(sid||'')}">+1</button><button type="button" data-a="kCnt" data-k="${k}" data-v="5" data-id="${esc(t.id)}" data-s="${esc(sid||'')}">+5</button><button type="button" data-a="kCnt" data-k="${k}" data-v="all" data-id="${esc(t.id)}" data-s="${esc(sid||'')}">Todas</button></span></div></div>`}).join(''):`<div class="kli"><span>ℹ️</span><b class="kfree">No se indicó cuántas fotos o vídeos hay. Ponlo en «Editar enlaces» para llevar la cuenta.</b></div>`}</div>`}
     else if(kinds.length)rows.push(`<div class="kli"><span>📦</span><em>Material</em><b>${kinds.map(([k,em,lab,lw])=>c[k]+' '+lw).join(' · ')}</b></div>`);
-    return `<div class="kgrp">${rows.join('')}</div>${prog}${mkI&&!done?`<button type="button" class="b pri kup" data-a="kUp" data-id="${esc(t.id)}" data-s="${esc(sid||'')}">✅ Marcar todo como subido</button>`:''}`})()}
+    return `<div class="kgrp">${rows.join('')}</div>${prog}${mkI&&!done?`<button type="button" class="b pri kup" data-a="kUp" data-id="${esc(t.id)}" data-s="${esc(sid||'')}">✅ Terminar (poner enlace)</button>`:''}`})()}
   ${x.notes||t.notes?`<div class="kgrp"><div class="kli"><span>📝</span><b class="kfree">${esc(x.notes||t.notes)}</b></div></div>`:''}
-  <p class="kcap">Enlaces</p><div class="kgrp">${l.map(y=>`<div class="kli tap" data-a="lkGo" data-u="${esc(y.u)}" role="link"><span>${LE[y.k]||'🔗'}</span><em>${LKT[y.k]||'Enlace'}</em><b class="kurl">${esc(y.u.replace(/^https?:\/\/(www\.)?/,''))}</b><i class="kch">›</i></div>`).join('')}<div class="kli tap kadd" data-a="lkEdit" data-id="${esc(t.id)}" data-s="${esc(sid||'')}" role="button"><span>${l.length?'✏️':'➕'}</span><em>${l.length?'Editar enlaces':'Subir enlace'}</em></div></div>
+  <p class="kcap">Enlaces</p><div class="kgrp">${x.pub?`<div class="kli tap" data-a="lkGo" data-u="${esc(x.pub)}" role="link"><span>📣</span><em>Publicación</em><b class="kurl">${esc(x.pub.replace(/^https?:\/\/(www\.)?/,''))}</b><i class="kch">›</i></div>`:''}${l.map(y=>`<div class="kli tap" data-a="lkGo" data-u="${esc(y.u)}" role="link"><span>${LE[y.k]||'🔗'}</span><em>${LKT[y.k]||'Enlace'}</em><b class="kurl">${esc(y.u.replace(/^https?:\/\/(www\.)?/,''))}</b><i class="kch">›</i></div>`).join('')}<div class="kli tap kadd" data-a="lkEdit" data-id="${esc(t.id)}" data-s="${esc(sid||'')}" role="button"><span>${l.length?'✏️':'➕'}</span><em>${l.length?'Editar enlaces':'Subir enlace'}</em></div></div>
   ${lg.length?`<p class="kcap">Historial</p><ul class="klog">${lg.map(g=>{const m=mem(g.w);return `<li>${esc(g.a)} · ${esc(m?m.name:'—')} · ${esc(ago(g.at))}</li>`}).join('')}</ul>`:''}</div>`}
 function kClose(){const el=document.getElementById('kov');if(el)el.remove();KO=null}
 /* ---------- PROPULSOR 🚀 (modo enfoque para TDAH) ---------- */
@@ -1073,7 +1092,7 @@ function vAyuda(){
   if(PB.after&&m){const left=PB.steps.filter(s=>!s.done).length;
     return `<section class="pbx reward"><p class="rwbig">🎉</p><h2>¡+${PB.after} min de vuelo!</h2>${PB.reward?`<p class="rwr">Te has ganado: <b>${esc(PB.reward)}</b></p>`:''}<p class="pbs c">🔥 ${streak()} ${streak()===1?'día seguido':'días seguidos'} · ⛽ ${PB.xp||0} · ${esc(level())}</p>
     <div class="pbcol"><button type="button" class="b pri big" data-a="pbBreak">☕ Descanso 5 min</button><button type="button" class="b big" data-a="pbGo" data-m="${PB.cfg&&PB.cfg.mins||PB.after}">🚀 Otra ronda</button>
-    ${left?'':m.tid?'<button type="button" class="b big" data-a="pbRev">✅ Mandar a revisión</button>':'<button type="button" class="b big" data-a="pbEnd" data-v="win">✅ Terminar misión</button>'}
+    ${left?'':m.tid?'<button type="button" class="b big" data-a="pbRev">'+(isMk()?'✅ Terminar':'✅ Mandar a revisión')+'</button>':'<button type="button" class="b big" data-a="pbEnd" data-v="win">✅ Terminar misión</button>'}
     <button type="button" class="lnk" data-a="pbEnd">Terminar por hoy</button></div>
     ${PB.parked.length?`<details class="pball"><summary>🛰️ Ideas aparcadas (${PB.parked.length})</summary><ul class="park">${PB.parked.map((p,i)=>`<li><span>${esc(p.t)}</span><button type="button" class="x" data-a="pbUnpark" data-v="${i}" aria-label="Quitar">×</button></li>`).join('')}</ul></details>`:''}</section>`}
   /* 3. PREPARACIÓN: una pregunta cada vez */
@@ -1169,7 +1188,7 @@ function fSub(){const t=byId('tasks',D._tid),c=t&&cli(t.clientId);
   ${fl('Nombre',inp('t',D.t,'text','Editar fotos'))}
   <div class="rad" style="margin-bottom:12px">${STO(t&&t.shared,stS(D)).map(([k,l])=>`<label><input type="radio" name="sst" data-f="status" value="${k}" ${stS(D)===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
   ${fl('Fecha de entrega',inp('due',D.due||'','date'))}
-  ${['pendiente','haciendo'].includes(stS(D))?'<button type="button" class="b pri" data-a="subRev" style="width:100%;margin-bottom:10px">Mandar a revisión</button>':''}
+  ${['pendiente','haciendo'].includes(stS(D))?'<button type="button" class="b pri" data-a="subRev" style="width:100%;margin-bottom:10px">'+(isMk()?'📤 Terminar y poner enlace':'👀 Mandar a revisión')+'</button>':''}
   <div class="btns"><button type="button" class="b pri" data-a="saveS">Guardar</button><button type="button" class="b" data-a="close">Cancelar</button>${dev()?'<button type="button" class="b warn" data-a="subDel">Borrar</button>':''}</div>`}
 function cView(){const tk=S.tasks.filter(t=>t.clientId===D.id&&t.status!=='hecho'),ni=navInfo(D),lk=MEGA.filter(([k])=>okU(D[k]));
   const row=(ic,l,v)=>v?`<div class="cvr"><span class="cvi">${ic}</span><span class="cvl">${l}</span><span class="cvv">${v}</span></div>`:'';
@@ -1517,12 +1536,14 @@ document.addEventListener('click',async e=>{
     const lw=k==='f'?'fotos':'vídeos',me=meId(),now=Date.now(),L=(x.log=x.log||[]),last=L[L.length-1];
     if(last&&last.w===me&&last.k===k&&now-last.at<180000){last.n=(last.n||0)+(nw-old);last.at=now}else L.push({w:me,k,n:nw-old,at:now});
     const lg=L[L.length-1];lg.a=(lg.n>=0?'Subidas ':'Corregidas ')+Math.abs(lg.n)+' '+lw+' ('+nw+'/'+c+')';if(!lg.n)L.pop();
-    const T2=kTot(x);if(T2.tot&&T2.up>=T2.tot&&stS(x)!=='hecho'){x.status='hecho';x.done=true;x.upAt=now;x.upBy=me;if(t.steps&&t.steps.length&&t.steps.every(y=>stS(y)==='hecho'))t.status='hecho';syncTask(t);toast('¡Todo subido!');cheer()}
-    save();kOpen(t.id,b.dataset.s||'')}break;
-  case 'kUp':{const t=byId('tasks',id),x=b.dataset.s?(t.steps||[]).find(y=>y.id===b.dataset.s):t;if(!x)break;x.status='hecho';x.done=true;x.upAt=Date.now();x.upBy=meId();if(t.steps&&t.steps.length&&t.steps.every(y=>stS(y)==='hecho'))t.status='hecho';syncTask(t);save();kClose();toast('Subido. ¡Bien!');cheer()}break;
+    const T2=kTot(x),fin=T2.tot&&T2.up>=T2.tot&&stS(x)!=='hecho';
+    save();kOpen(t.id,b.dataset.s||'');if(fin){toast('¡Todo subido! Pega el enlace y termina.');gateOpen(t.id,b.dataset.s||'','fin')}}break;
+  case 'kUp':gateOpen(id,b.dataset.s||'','fin');break;
   case 'lkGo':e.preventDefault();e.stopPropagation();{const u=b.dataset.u;if(/^https?:\/\//i.test(u))window.open(u,'_blank','noopener')}break;
   case 'lkEdit':e.preventDefault();e.stopPropagation();lkOpen(id,b.dataset.s||'');break;
   case 'lkSkip':lkClose();save();break;
+  case 'gateGo':gateDo(true);break;
+  case 'gateNoLink':gateDo(false);break;
   case 'lkSave':{if(!LKO)break;const {tid,sid}=LKO,x=lkFind(tid,sid);if(x){x.links=[...document.querySelectorAll('#lkov [data-lk]')].map(i=>({k:i.dataset.lk,u:lkU(i.value)})).filter(y=>y.u);const cn={};document.querySelectorAll('#lkov [data-cn]').forEach(i=>{const n=Math.max(0,parseInt(i.value,10)||0);if(n)cn[i.dataset.cn]=n});x.cnt=cn;kSyncMk(tid,sid,x);save();toast(x.links.length?'Enlaces guardados.':'Sin enlaces.')}lkClose();if(KO)kOpen(KO.tid,KO.sid)}break;
   case 'cliPhotoX':collect();D.photo='';drawS();break;
   case 'sbOut':if(b.dataset.sure){cloudSignOut()}else{b.dataset.sure=1;b.textContent='Pulsa otra vez para salir'}break;
