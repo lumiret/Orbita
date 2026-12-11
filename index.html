@@ -163,6 +163,7 @@ details.dn{margin-top:20px}details.dn summary{font-size:16px}
 .ctown{position:absolute;top:6px;right:6px;transform:scale(.72);transform-origin:top right}
 .ctic{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:8px}
 .ctic .ai{width:auto}.ctic .ai i{width:19px;height:19px;border-radius:5px;box-shadow:0 2px 5px -2px #0005}.ctic .ai svg{width:12px;height:12px}
+.ctic .navg{display:contents}.ctic .gmm{width:19px;height:19px;box-shadow:0 2px 5px -2px #0005}.ctic .gmm svg{width:12px;height:12px}
 .ctic .wzm{position:static;width:19px;height:19px;box-shadow:0 2px 5px -2px #0005}.ctic .wzm svg{width:12px;height:12px}
 .appi{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
 .ai{display:grid;justify-items:center;gap:4px;text-decoration:none;color:var(--ink);width:52px}
@@ -298,6 +299,8 @@ button.cljobs{background:none;border:0;border-top:1px solid var(--line);width:10
 .time{font-size:20px;font-weight:800;min-width:3.4em;color:var(--skyd);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:12px;white-space:nowrap;background:var(--sf2)}
 .cl{position:relative}.clown{position:absolute;top:12px;right:12px}.cl .clh{padding-right:40px}
+.navg{position:absolute;right:10px;bottom:10px;display:flex;gap:5px}.navg .wzm{position:static}.gmm{width:26px;height:26px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 6px #0003}
+.lgi{display:inline-block;width:15px;height:15px;border-radius:4px;background:var(--logo) center/contain no-repeat;vertical-align:-3px}
 .wzm{position:absolute;right:10px;bottom:10px;width:26px;height:26px;border-radius:50%;background:#33ccff;color:#06283d;display:grid;place-items:center;box-shadow:0 2px 6px #0003}.wzm svg{width:16px;height:16px}
 .cl:has(>.wzm){padding-bottom:40px}.appi .wzm{position:static;margin-left:auto;align-self:end;margin-bottom:18px}.crw{position:relative}.crw .wzm{bottom:16px;right:10px;width:22px;height:22px}.crw .wzm svg{width:13px;height:13px}.crw .row{align-items:flex-start;padding-bottom:22px}.evw .row{padding-bottom:30px}.evw .wzm{bottom:16px}
 .mgk{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:8px 10px;border-radius:12px;background:var(--sf2);color:var(--ink);font-weight:700;font-size:13px;text-decoration:none}.mgk svg{width:16px;height:16px}
@@ -408,6 +411,7 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .ktile:active{transform:scale(.97)}.ktop{display:flex;justify-content:space-between;align-items:flex-start;width:100%;margin-bottom:5px}
 .kpic{width:30px;height:30px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--navy);color:var(--sky);font-weight:800;font-size:11px}.kpic img{width:100%;height:100%;object-fit:cover;display:block}
 .kem{font-size:22px;line-height:1;margin-bottom:4px}.kft{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:5px}.kft em{font-style:normal;font-size:10px;color:var(--mut);opacity:.75}.kup{width:100%;margin:-4px 0 12px}.ktile .kpic{margin-bottom:5px}
+.ksec{font-size:15px;margin:12px 0 8px}
 .kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
 .ktile b{font-size:12px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktile small{font-size:10.5px;color:var(--mut);width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;min-height:2.5em}.ktile .kl{margin-top:5px}
 .ksh{position:relative;background:light-dark(#f2f2f7,#1c1c1e)!important;padding:14px 14px 18px!important}
@@ -638,7 +642,7 @@ const UI={trev:false,cscope:'todo',fscope:'todo',ftab:'facturas',fstat:'',fcli:'
 let ac=null,T=null;try{T=JSON.parse(localStorage.getItem('lumiret-timer')||'null')}catch(e){}
 
 /* ---------- Modo prueba: ver la app como un miembro del equipo, sin tocar la nube ---------- */
-let TM=null;
+let TM=null;try{const li=document.querySelector('.bin img');if(li)document.documentElement.style.setProperty('--logo','url("'+li.src+'")')}catch(e){}
 function testOn(){if(TM)return;TM={real:JSON.stringify(S)};const t=JSON.parse(TM.real),realMe=meId(),id='test_prueba';
   const mine=o=>(o.owner||o.assignee)===realMe;
   t.tasks=t.tasks.filter(x=>x.shared!==false||x.assignee!==realMe);t.events=t.events.filter(x=>x.shared!==false||!mine(x));
@@ -681,6 +685,9 @@ function navInfo(c){let z=(c.zone||'').trim();if(!z)return null;
 function wazeHref(c){const n=navInfo(c);if(!n)return'';return 'https://waze.com/ul?'+(n.ll?'ll='+n.ll:'q='+encodeURIComponent(n.q))+'&navigate=yes'}
 const zoneTxt=c=>{const n=navInfo(c);return n?n.label:''};
 const WAZE_I='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 3C7.4 3 4 6.2 4 10.3c0 1.3.4 2.6 1.1 3.6-.4.9-1.1 1.6-2 1.9 1.3.6 2.8.5 4-.2 1.4.9 3.1 1.4 4.9 1.4 4.6 0 8-3.2 8-7.3S16.6 3 12 3zm-3 6.2a1 1 0 110 2 1 1 0 010-2zm6 0a1 1 0 110 2 1 1 0 010-2zm-6.2 3.6h6.4c-.5 1.3-1.7 2.1-3.2 2.1s-2.7-.8-3.2-2.1z"/><circle cx="8" cy="19.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="19.5" r="1.6" fill="currentColor"/></svg>';
+const GM_I='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#ea4335" d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
+function gmapsHref(c){const n=navInfo(c);if(!n)return'';if(n.maps&&/^https?:\/\//i.test(n.maps))return n.maps;return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n.ll||[c.name,n.q].filter(Boolean).join(', '))}
+const cliNav=c=>{const g=gmapsHref(c),w=wazeHref(c);return g||w?`<span class="navg">${g?`<a class="gmm" href="${esc(g)}" target="_blank" rel="noopener" aria-label="Ver ${esc(c.name||'')} en Google Maps">${GM_I}</a>`:''}${w?`<a class="wzm" href="${esc(w)}" target="_blank" rel="noopener" aria-label="Ir con Waze a ${esc(c.name||'')}">${WAZE_I}</a>`:''}</span>`:''};
 const wazeMini=c=>{const h=wazeHref(c);return h?`<a class="wzm" href="${esc(h)}" target="_blank" rel="noopener" aria-label="Ir con Waze a ${esc(c.name||'')}">${WAZE_I}</a>`:''};
 const wazeBtn=c=>{const h=wazeHref(c);return h?`<a class="waze" href="${esc(h)}" target="_blank" rel="noopener">${WAZE_I}<span>Waze</span></a>`:''};
 const okC=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#99d3f0';
@@ -730,7 +737,7 @@ function cliAv(c,cls,big){if(c.photo)return cliPic(c,cls);const u=igUser(c),i=es
 function igKeep(img){try{const c=byId('clients',img.dataset.cid);if(!c||c.photo||img.naturalWidth<8)return;const k=128,cv=document.createElement('canvas');cv.width=cv.height=k;const x=cv.getContext('2d'),w=img.naturalWidth,h=img.naturalHeight,m=Math.min(w,h);x.drawImage(img,(w-m)/2,(h-m)/2,m,m,0,0,k,k);const d=cv.toDataURL('image/webp',.8);if(d.startsWith('data:image/webp')||d.startsWith('data:image/png')){c.photo=d;clearTimeout(igKeep.t);igKeep.t=setTimeout(save,800)}}catch(e){}}
 window.igKeep=igKeep;
 function capTile(c){return `<button type="button" class="kt st-${esc(c.status)} ${c.scope==='solo'?'solo':''}" data-a="editClient" data-id="${esc(c.id)}" aria-label="${esc(c.name)} · ${esc(CS[c.status]||'')}"><span class="ktav">${cliAv(c,'in')}</span><b>${esc(c.name)}</b><small>${esc(CS[c.status]||'')}</small></button>`}
-function cliRow(c){return `<div class="crw"><button type="button" class="row ${c.scope==='solo'?'solo':''}" data-a="editClient" data-id="${esc(c.id)}">${cliPic(c,'sm')}<span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,zoneTxt(c)].filter(Boolean).join(' · '))}${c.next?' · seguimiento '+esc(fmtD(c.next)):''}</small></span><span class="pill s-${esc(c.status)}">${esc(CS[c.status]||'')}</span></button>${wazeMini(c)}</div>`}
+function cliRow(c){return `<div class="crw"><button type="button" class="row ${c.scope==='solo'?'solo':''}" data-a="editClient" data-id="${esc(c.id)}">${cliPic(c,'sm')}<span class="rt"><b>${esc(c.name)}</b><small>${esc([c.type,zoneTxt(c)].filter(Boolean).join(' · '))}${c.next?' · seguimiento '+esc(fmtD(c.next)):''}</small></span><span class="pill s-${esc(c.status)}">${esc(CS[c.status]||'')}</span></button>${cliNav(c)}</div>`}
 const focusT=()=>S.tasks.find(t=>t.today&&t.status!=='hecho'&&has(t,meId()))||S.tasks.find(t=>has(t,meId())&&t.status!=='hecho'&&t.due&&t.due<=TODAY());
 function mmss(ms){ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return pad(Math.floor(s/60))+':'+pad(s%60)}
 function nowBlock(){
@@ -860,7 +867,7 @@ function jobCard(t,mode){
   const revUI=(x,sid)=>{const s2=x.status||stS(x),by=mem(x.revBy),ap=mem(x.appBy);if(s2==='revision')return `<div class="revb"><small>Enviado por ${esc(by?by.name:'—')}</small>${lkChips(x,t,sid,x.revBy===meId())}${t.shared&&x.revBy===meId()?'<small class="rw">Esperando a que lo revise otra persona</small>':`<span class="rbtns"><button type="button" class="b sm pri" data-a="approve" data-id="${esc(t.id)}" data-s="${sid}">${t.shared?'Aprobar':'Aprobar y terminar'}</button><button type="button" class="b sm" data-a="changes" data-id="${esc(t.id)}" data-s="${sid}">Pedir cambios</button></span>`}</div>`;if(s2==='aprobada')return `<div class="revb ok"><small>Aprobado por ${esc(ap?ap.name:'—')}</small>${lkChips(x,t)}<button type="button" class="b sm pri" data-a="finish" data-id="${esc(t.id)}" data-s="${sid}">Listo del todo ✓</button></div>`;return ''};
   return `<article class="job ${mode!=='done'?ageC(t):''} ${t.shared?'':'priv'} ${mode==='done'?'done':''}">
   <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${cliPic(c,'xs')}${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>${t.start&&mode!=='done'?`<span class="age ${ageC(t)}">${esc(ageL(t))}</span>`:''}
-  <span class="meta">${t.due?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(fmtD(t.due))}</span>`:''}${st.length?`<span>${dn}/${st.length} hechas</span>`:''}<span>${t.shared?'Equipo':'Individual'}</span></span>${st.length?'':lastLog(t)}</button>
+  <span class="meta">${t.due?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(fmtD(t.due))}</span>`:''}${st.length?`<span>${dn}/${st.length} hechas</span>`:''}${t.shared?'<span class="lgi" title="Equipo · Lumiret" aria-label="Equipo"></span>':'<span>Individual</span>'}</span>${st.length?'':lastLog(t)}</button>
   <div class="jav">${t.assignee?`<span class="avst">${ppl(t).map(i=>av(i)).join('')}</span>`:'<span class="pill">Sin asignar</span>'}</div>
   ${tArea(t)==='mk'&&c&&okU(c.megaHechos)?`<a class="mgk" href="${esc(c.megaHechos)}" target="_blank" rel="noopener">${FOLD}<span>Archivos para subir · Trabajos hechos</span></a>`:''}
   ${st.length?`<div class="prog"><i style="width:${pc}%"></i></div>`:''}
@@ -914,7 +921,7 @@ function ourCard(c){
   const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho').length,iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada').length,lk=MEGA.filter(([k])=>okU(c[k]));
   return `<article class="ct ${c.scope==='solo'?'solo':''}"><button type="button" class="ctb" data-a="editClient" data-id="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="ctav">${cliAv(c,"in")}</span><b>${esc(c.name)}</b><small>${esc(c.type||zoneTxt(c)||' ')}</small>${jobs||iv?`<span class="ctbd">${jobs?`<span title="Trabajos en marcha">⚡${jobs}</span>`:''}${iv?`<span title="Facturas pendientes">€${iv}</span>`:''}</span>`:''}</button>
   <span class="ctown">${av(c.owner)}</span>
-  ${lk.length||wazeHref(c)?`<div class="ctic">${lk.map(([k,l])=>`<a class="ai ${k}" href="${esc(c[k])}" target="_blank" rel="noopener" title="${l}" aria-label="Carpeta ${l} de ${esc(c.name)}"><i>${MGI[k]}</i></a>`).join('')}${wazeMini(c)}</div>`:''}</article>`;
+  ${lk.length||wazeHref(c)?`<div class="ctic">${lk.map(([k,l])=>`<a class="ai ${k}" href="${esc(c[k])}" target="_blank" rel="noopener" title="${l}" aria-label="Carpeta ${l} de ${esc(c.name)}"><i>${MGI[k]}</i></a>`).join('')}${cliNav(c)}</div>`:''}</article>`;
 }
 function vClientes(){
   const B=cSc(cVis()),n=s=>B.filter(c=>c.status===s).length,ours=UI.ctab!=='captacion';
@@ -980,8 +987,8 @@ function vCont(){const mk=isMk(),all=contItems(mk),now=mKey(Date.now()),mon=UI.k
   const grid=l=>`<div class="kgrid">${l.map(i=>kTile(i,!!f)).join('')}</div>`;
   return `<div class="vh"><h1>Contenido</h1></div>
   ${cids.length>1?`<div class="kchips"><button type="button" class="chip" data-a="kcli" data-v="" aria-pressed="${!f}">Todos</button>${cids.map(id=>`<button type="button" class="chip" data-a="kcli" data-v="${esc(id)}" aria-pressed="${f===id}">${esc((cli(id)||{}).name||'—')}</button>`).join('')}</div>`:''}
-  ${mk?`<h2 class="sh">📥 Para subir<span>${F(pend).length}</span></h2>${F(pend).length?grid(F(pend)):'<p class="kempty">Nada pendiente de subir. Cuando se apruebe algo de Audiovisual aparecerá aquí.</p>'}`:''}
   <div class="kmon"><button type="button" class="kar" data-a="kmon" data-v="-1" aria-label="Mes anterior">‹</button><span><b>${esc(MESL(mon))}</b><small>${inM.length} ${mk?'subido':'aprobado'}${inM.length===1?'':'s'}</small></span><button type="button" class="kar" data-a="kmon" data-v="1" aria-label="Mes siguiente" ${mon>=now?'disabled':''}>›</button></div>
+  ${mk?`<h2 class="sh ksec">📥 Para subir<span>${F(pend).length}</span></h2>${F(pend).length?grid(F(pend)):'<p class="kempty">Nada pendiente de subir. Cuando se apruebe algo de Audiovisual aparecerá aquí.</p>'}<h2 class="sh ksec">📤 Subido este mes<span>${F(inM).length}</span></h2>`:''}
   ${F(inM).length?grid(F(inM)):`<p class="kempty">Nada ${mk?'subido':'aprobado'} en ${esc(MESL(mon).toLowerCase())}.</p>`}`}
 const kPic=c=>c&&c.photo&&(okU(c.photo)||/^data:image\/(webp|jpeg|png);base64,/.test(c.photo))?`<span class="kpic"><img src="${esc(c.photo)}" alt="" referrerpolicy="no-referrer"></span>`:`<span class="kpic">${esc(ini((c&&c.name)||'?'))}</span>`;
 let KO=null;
