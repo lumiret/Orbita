@@ -63,7 +63,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 .sh span{font-size:14px;color:var(--mut);font-weight:600}
 .emp{color:var(--mut);margin:6px 0;font-size:15px}
 .greet{position:relative;overflow:hidden;border-radius:28px;padding:22px 20px 24px;min-height:200px;background:radial-gradient(120% 90% at 85% 10%,#24425a 0%,#152632 55%,#0d1a24 100%);color:#fff;box-shadow:0 22px 40px -18px #152632cc,0 8px 16px -10px #15263266,inset 0 1px 0 #ffffff22;border:1px solid light-dark(transparent,#2b4459)}
-.greet>*{position:relative;z-index:1}.greet .planets{position:absolute;z-index:0;right:-18px;top:-6px;width:min(64%,280px);height:auto}
+.greet>*{position:relative;z-index:1}.greet{overflow:visible!important;z-index:3}.greet>.gclip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;z-index:0;pointer-events:none}.greet .splash{z-index:6}.greet .planets{position:absolute;z-index:0;right:-18px;top:-6px;width:min(64%,280px);height:auto}
 .gd{margin:0;color:var(--sky);font-weight:700;font-size:14px}
 .greet h1{font-size:clamp(27px,7.4vw,36px);margin:6px 0 12px;max-width:78%;text-shadow:0 2px 12px #0d1a2488}
 .gs{margin:0;display:inline-block;background:#ffffff1a;border-radius:20px;padding:6px 12px;font-size:14px;font-weight:600;backdrop-filter:blur(4px)}
@@ -818,12 +818,12 @@ function doing(m){
 const STL={free:'Libre',occ:'Ocupado',grabacion:'Grabando',edicion:'Editando',reunion:'Reunión',visita:'Visita',entrega:'Entrega',publicacion:'Publicando',ocio:'Ocio'};
 const DC={free:'#2fcf8a',occ:'#e5484d',grabacion:'#e0a91f',edicion:'#e86bb5',reunion:'#3cc47c',visita:'#5ab8e6',entrega:'#f5a764',publicacion:'#8b6cf0',ocio:'#e8cf3a'};
 const stc=st=>st==='free'||st==='occ'?st:'t-'+st;
-const PLANETS=`<svg class="planets" viewBox="0 0 260 190" aria-hidden="true"><defs><radialGradient id="pg1" cx=".35" cy=".3"><stop offset="0" stop-color="#d4eefb"/><stop offset=".55" stop-color="#99d3f0"/><stop offset="1" stop-color="#4a8fb5"/></radialGradient><radialGradient id="pg2" cx=".35" cy=".3"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d98f12"/></radialGradient><radialGradient id="pg3" cx=".35" cy=".3"><stop offset="0" stop-color="#e3dbff"/><stop offset="1" stop-color="#7f69d6"/></radialGradient></defs>
+const PLANETS=`<div class="gclip" aria-hidden="true"><svg class="planets" viewBox="0 0 260 190" aria-hidden="true"><defs><radialGradient id="pg1" cx=".35" cy=".3"><stop offset="0" stop-color="#d4eefb"/><stop offset=".55" stop-color="#99d3f0"/><stop offset="1" stop-color="#4a8fb5"/></radialGradient><radialGradient id="pg2" cx=".35" cy=".3"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d98f12"/></radialGradient><radialGradient id="pg3" cx=".35" cy=".3"><stop offset="0" stop-color="#e3dbff"/><stop offset="1" stop-color="#7f69d6"/></radialGradient></defs>
 <g fill="#fff"><circle cx="30" cy="30" r="1.6" opacity=".8"/><circle cx="90" cy="16" r="1.2" opacity=".6"/><circle cx="236" cy="24" r="1.4" opacity=".7"/><circle cx="70" cy="150" r="1.3" opacity=".5"/><circle cx="210" cy="172" r="1.6" opacity=".7"/><circle cx="120" cy="96" r="1" opacity=".5"/><path d="M60 80l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".7"/></g>
 <g class="fl1"><ellipse cx="170" cy="78" rx="62" ry="15" fill="none" stroke="#99d3f0" stroke-width="5" opacity=".35" transform="rotate(-18 170 78)"/><circle cx="170" cy="78" r="38" fill="url(#pg1)"/><path d="M110 92a62 15-18 0 0 122-31" fill="none" stroke="#c9ecfc" stroke-width="5" transform="rotate(0)"/><circle cx="158" cy="66" r="6" fill="#ffffff" opacity=".25"/><circle cx="182" cy="92" r="4" fill="#2f6f93" opacity=".35"/></g>
 <g class="fl2"><circle cx="92" cy="128" r="15" fill="url(#pg2)"/><circle cx="87" cy="123" r="3" fill="#fff" opacity=".35"/></g>
 <g class="fl3"><circle cx="232" cy="146" r="10" fill="url(#pg3)"/></g>
-<g class="fl2"><circle cx="40" cy="96" r="5" fill="#5f7080"/></g></svg>`;
+<g class="fl2"><circle cx="40" cy="96" r="5" fill="#5f7080"/></g></svg></div>`;
 /* ---------- FRASES (base fija: no se generan, solo se eligen al azar) ---------- */
 const FR={
  libre:['¡Disfruta tu día libre!','¡Hoy el día es tuyo!','¡A descansar!','¡Modo planeta tranquilo!','¡Órbita libre!','¡Recarga motores!','¡Nada en el radar!','¡Cielo despejado!','¡Día de sofá permitido!','¡Hoy toca vivir!','¡Respira hondo!','¡Ni un asteroide!','¡Gravedad cero!','¡Paz espacial!','¡Mereces este día!'],
