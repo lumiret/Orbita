@@ -440,7 +440,9 @@ body:not(.light) .ncard[style*="var(--sf)"]{color:var(--fg)}.ncard b{display:blo
 .gft{font-size:12px;opacity:.75;padding:8px 14px calc(10px + env(safe-area-inset-bottom));text-align:center}.gft.hl{opacity:1;color:#ffe066}
 .gmn{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94%,420px);background:#121c27;border:2px solid #2f4256;border-radius:12px;padding:12px;box-shadow:0 10px 30px #000a}.gmn p{margin:0 0 8px;font-size:13px}.gmn small{opacity:.7}
 .gmn button{font-family:inherit;border:0;border-radius:8px;background:#2a3a4c;color:#fff;padding:8px 10px;font-size:12.5px;cursor:pointer;margin:3px 3px 0 0}.gmn button:disabled{opacity:.35;cursor:not-allowed}.gmn .gc{background:transparent;opacity:.7}
-.gbl{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.gbl button{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px 4px}.gbl span{font-size:18px}.gbl small{color:#ffe066;opacity:1}
+.gneeds{display:flex;flex-wrap:wrap;gap:5px 8px;justify-content:center;width:100%;max-width:460px;padding:0 12px 6px}.gnd{display:flex;align-items:center;gap:3px}.gnd em{font-style:normal;font-size:13px}.gnd i{width:34px;height:6px;border-radius:3px;background:#1d2a38;overflow:hidden;display:block}.gnd b{display:block;height:100%;background:#4cd964}.gnd.mid b{background:#ffcc33}.gnd.bad b{background:#ff5b4f}.gpop{width:100%;text-align:center;font-size:11px;opacity:.8}
+.gpr{color:#9fd6ff!important;font-size:9.5px!important}
+.gbl{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.gbl button{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px 4px}.gbl span{font-size:18px}.gbl small{color:#ffe066;opacity:1}
 .bin img[data-a=egg]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
 .ktile b{font-size:12px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktile small{font-size:10.5px;color:var(--mut);width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;min-height:2.5em}.ktile .kl{margin-top:5px}
@@ -1045,66 +1047,88 @@ function nClose(){const el=document.getElementById('nov');if(el)el.remove();NO=n
 /* ---------- MEJORAS (cartas al desarrollador) ---------- */
 const ideas=()=>S.projects.filter(p=>p.t==='idea'&&!p.del).sort((a,b)=>b.at-a.at);
 /* ---------- EASTER EGG: Base Lunar (toca el logo) ---------- */
-const GR={hab:{n:'Habitáculo',c:30,col:'#5b7fa6',i:'🛏️',d:'+2 plazas: llega gente nueva'},sol:{n:'Panel solar',c:20,col:'#c9a227',i:'☀️',d:'Energía para la base'},hue:{n:'Huerto lunar',c:25,col:'#4f9d5d',i:'🥬',d:'Comida fresquita'},est:{n:'Estudio',c:40,col:'#e2685e',i:'🎬',d:'Aquí se graba y se edita'},obs:{n:'Observatorio',c:60,col:'#7a5cc4',i:'🔭',d:'Para mirar la Tierra'},cin:{n:'Cine',c:80,col:'#b0446e',i:'🍿',d:'Ocio para todos'}};
-const GNAMES=['Nova','Astro','Lía','Rocco','Selene','Tito','Vega','Kira','Bruno','Luz','Orión','Mía','Pipo','Estela','Gus','Runa'];
-const GSUIT=['#ffffff','#f2c14e','#7fc8f8','#ff9b85','#9be29b','#c9a7ff','#ffd6e8','#a0e7e5'];
-function gGet(){let g=S.projects.find(p=>p.t==='game'&&p.owner===meId());if(!g){g={id:uid(),t:'game',scope:'solo',owner:meId(),coins:0,rooms:[],res:[{n:'Lumi',s:0}],at:Date.now()};S.projects.push(g)}return g}
+const GN={ene:['⚡','Electricidad'],agu:['💧','Agua'],com:['🍞','Comida'],oxi:['🫧','Oxígeno'],div:['🎉','Diversión'],cmf:['🛋️','Comodidad']};
+const GR={sol:{n:'Panel solar',c:150,col:'#c9a227',i:'☀️',p:{ene:5},d:'Da electricidad a toda la base'},agu:{n:'Extractor de hielo',c:180,col:'#3f8fc4',i:'💧',p:{agu:3},d:'Saca agua del hielo lunar'},hue:{n:'Huerto lunar',c:200,col:'#4f9d5d',i:'🥬',p:{com:3},d:'Comida para los habitantes'},oxi:{n:'Generador de O₂',c:220,col:'#5fb7b0',i:'🫧',p:{oxi:3},d:'Oxígeno para respirar'},hab:{n:'Habitáculo',c:250,col:'#5b7fa6',i:'🛏️',p:{cmf:3},beds:2,d:'Camas y comodidad'},cin:{n:'Cine',c:320,col:'#b0446e',i:'🍿',p:{div:4},d:'Diversión para todos'},est:{n:'Estudio Lumiret',c:450,col:'#e2685e',i:'🎬',p:{div:2,cmf:2},d:'Diversión y comodidad'},obs:{n:'Observatorio',c:500,col:'#7a5cc4',i:'🔭',p:{div:3,oxi:1},d:'Mirar la Tierra relaja'}};
+const GMAXL=5,GSUIT=['#ffffff','#f2c14e','#7fc8f8','#ff9b85','#9be29b','#c9a7ff','#ffd6e8','#a0e7e5','#f7a072','#b8e0d2'];
+const gUpC=r=>Math.round(GR[r.k].c*Math.pow(1.8,r.l)/10)*10;
+function gGet(){let g=S.projects.find(p=>p.t==='game'&&p.owner===meId());if(!g){g={id:uid(),t:'game',scope:'solo',owner:meId(),coins:0,rooms:[],at:Date.now()};S.projects.push(g)}g.rooms=(g.rooms||[]).filter(r=>GR[r.k]);return g}
 function coinAdd(n){if(!meId())return;const g=gGet();g.coins=(g.coins||0)+n;g.at=Date.now()}
+function gPeople(){const cl=S.clients.filter(c=>c.status==='cliente'&&c.name).sort((a,b)=>(a.since||a.id||'').localeCompare(b.since||b.id||''));return [{n:'Lumi',s:0,lumi:true},...cl.map((c,i)=>({n:c.name,s:1+(i%(GSUIT.length-1))}))]}
+function gStats(g){const pop=gPeople().length,sup={ene:0,agu:0,com:0,oxi:0,div:0,cmf:0};let use=0,beds=1;
+  g.rooms.forEach(r=>{const R=GR[r.k];if(r.k!=='sol')use+=r.l;if(R.beds)beds+=R.beds*r.l});
+  g.rooms.filter(r=>r.k==='sol').forEach(r=>sup.ene+=5*r.l);const pw=use?Math.min(1,sup.ene/use):1;
+  g.rooms.forEach(r=>{if(r.k==='sol')return;Object.entries(GR[r.k].p).forEach(([k,v])=>sup[k]+=v*r.l*pw)});
+  const need={ene:Math.max(use,1)};['agu','com','oxi','div','cmf'].forEach(k=>need[k]=pop);
+  const pc={};Object.keys(GN).forEach(k=>pc[k]=Math.min(100,Math.round(100*sup[k]/need[k])));
+  const hap=Math.round(Object.values(pc).reduce((a,b)=>a+b,0)/6*Math.min(1,beds/pop));
+  return{pop,beds,pc,hap,pw,use,sup}}
 let GM=null;
 function gOpen(){const g=gGet();let el=document.getElementById('gov');if(!el){el=document.createElement('div');el.id='gov';document.body.appendChild(el)}
-  el.innerHTML=`<div class="ghd"><b>🌙 Base Lunar</b><span class="gco">🪙 <i id="gcoin">${g.coins||0}</i></span><button type="button" class="gx" data-a="gClose" aria-label="Cerrar">✕</button></div><canvas id="gcv" width="180" height="300"></canvas><div class="gft" id="gft">Toca un hueco para construir. Cada tarea que terminas da 🪙 10.</div><div class="gmn" id="gmn" hidden></div>`;
-  GM={g,cv:el.querySelector('#gcv'),sy:0,t:0,raf:0,walk:[]};GM.ctx=GM.cv.getContext('2d');gSyncWalkers();
+  el.innerHTML=`<div class="ghd"><b>🌙 Base Lunar</b><span class="gco">🪙 <i id="gcoin">${g.coins||0}</i></span><button type="button" class="gx" data-a="gClose" aria-label="Cerrar">✕</button></div><div class="gneeds" id="gneeds"></div><canvas id="gcv" width="180" height="300"></canvas><div class="gft" id="gft"></div><div class="gmn" id="gmn" hidden></div>`;
+  GM={g,cv:el.querySelector('#gcv'),sy:0,t:0,raf:0,walk:[]};GM.ctx=GM.cv.getContext('2d');gRefresh();
+  const st=gStats(g),td=TODAY();if(g.bonusDay!==td&&st.hap>=90&&g.rooms.length){g.bonusDay=td;g.coins+=25;gToast('🌟 Base feliz: +25 🪙 de bono diario');gRefresh()}
   let y0=null,s0=0,mv=false;
   GM.cv.addEventListener('pointerdown',e=>{y0=e.clientY;s0=GM.sy;mv=false});
   GM.cv.addEventListener('pointermove',e=>{if(y0===null)return;const r=GM.cv.getBoundingClientRect(),d=(e.clientY-y0)*GM.cv.height/r.height;if(Math.abs(d)>3)mv=true;GM.sy=Math.max(0,Math.min(gMaxY(),s0-d))});
   GM.cv.addEventListener('pointerup',e=>{const was=mv;y0=null;if(was)return;const r=GM.cv.getBoundingClientRect();gTap((e.clientX-r.left)*180/r.width,(e.clientY-r.top)*300/r.height+GM.sy)});
   const loop=()=>{if(!GM)return;GM.t++;if(GM.t%2===0)gDraw();GM.raf=requestAnimationFrame(loop)};loop()}
 function gClose(){if(GM)cancelAnimationFrame(GM.raf);GM=null;const el=document.getElementById('gov');if(el)el.remove();save()}
+function gRefresh(){const g=GM.g,st=gStats(g);GM.st=st;
+  document.getElementById('gneeds').innerHTML=Object.entries(GN).map(([k,[i,n]])=>`<span class="gnd ${st.pc[k]<50?'bad':st.pc[k]<100?'mid':''}" title="${n}"><em>${i}</em><i><b style="width:${st.pc[k]}%"></b></i></span>`).join('')+`<span class="gpop">👩‍🚀 ${st.pop} · 🛏️ ${st.beds} · 😊 ${st.hap}%</span>`;
+  const ci=document.getElementById('gcoin');if(ci)ci.textContent=g.coins||0;gWalkers();gHint()}
+function gHint(){const st=GM.st,low=Object.entries(st.pc).filter(([k,v])=>v<100).sort((a,b)=>a[1]-b[1])[0];const f=document.getElementById('gft');if(!f||f.classList.contains('hl'))return;
+  f.textContent=st.beds<st.pop?`Faltan camas: ${st.pop-st.beds} viven a la intemperie. Construye habitáculos.`:low?`Falta ${GN[low[0]][1].toLowerCase()} (${low[1]}%). ${low[0]==='ene'?'Pon paneles solares: sin luz, todo rinde menos.':'Construye o mejora salas que la den.'}`:'¡Todo cubierto! Cada cliente nuevo de Lumiret se muda aquí.'}
 const GTOP=96,GFH=34,GCW=50,GEX=12;
 const gFloors=g=>Math.max(1,...g.rooms.map(r=>r.f+2));
 const gMaxY=()=>Math.max(0,GTOP+gFloors(GM.g)*GFH+20-300);
 const gCellXY=(f,c)=>[GEX+4+c*(GCW+4)+4,GTOP+f*GFH];
 const gRoom=(f,c)=>GM.g.rooms.find(r=>r.f===f&&r.c===c);
-function gCanBuild(f,c){if(gRoom(f,c))return false;if(f===0&&c===0)return true;return !!(gRoom(f,c-1)||gRoom(f,c+1)||gRoom(f-1,c)||(c===0&&gRoom(f-1,0))||(f>0&&GM.g.rooms.some(r=>r.f===f-1)&&c===0))}
-function gCap(){return 1+GM.g.rooms.filter(r=>r.k==='hab').reduce((a,r)=>a+2*r.l,0)}
-function gSyncWalkers(){const g=GM.g;while(g.res.length<gCap()&&g.res.length<GNAMES.length+1){const n=GNAMES[(g.res.length-1)%GNAMES.length];g.res.push({n,s:1+Math.floor(Math.random()*(GSUIT.length-1))});gToast(`👩‍🚀 ¡Ha llegado ${n} a la base!`)}
-  GM.walk=g.res.map((p,i)=>{const rs=g.rooms.length?g.rooms:[{f:-1,c:1}];const r=rs[i%rs.length];return{p,r,x:Math.random()*30,v:(Math.random()<.5?-1:1)*(.15+Math.random()*.15)}})}
-function gToast(t){const f=document.getElementById('gft');if(f){f.textContent=t;f.classList.add('hl');clearTimeout(gToast.h);gToast.h=setTimeout(()=>{f.classList.remove('hl');f.textContent='Toca un hueco para construir. Cada tarea que terminas da 🪙 10.'},3500)}}
-function gTap(x,y){const f=Math.floor((y-GTOP)/GFH);if(f<0||f>=gFloors(GM.g)){gMenu(null);return}const c=Math.floor((x-GEX-8)/(GCW+4));if(c<0||c>2){gMenu(null);return}
+function gCanBuild(f,c){if(gRoom(f,c))return false;if(f===0&&c===0)return true;return !!(gRoom(f,c-1)||gRoom(f,c+1)||gRoom(f-1,c)||(c===0&&GM.g.rooms.some(r=>r.f===f-1)))}
+function gWalkers(){const g=GM.g,pp=gPeople(),st=GM.st,homes=[];g.rooms.forEach(r=>{for(let i=0;i<(GR[r.k].beds||0)*r.l;i++)homes.push(r)});
+  const others=g.rooms.filter(r=>!GR[r.k].beds),old=GM.walk||[];
+  GM.walk=pp.map((p,i)=>{const prev=old.find(w=>w.p.n===p.n);let r;if(i===0)r=g.rooms[0]||{f:-1,c:0};else if(i-1<homes.length)r=(i%2&&others.length)?others[i%others.length]:homes[i-1];else r={f:-1,c:0};
+    return{p,r,x:prev?prev.x:Math.random()*30,v:prev?prev.v:(Math.random()<.5?-1:1)*(.12+Math.random()*.15),sad:st.hap<50||r.f<0&&i>0}})}
+let gTH;function gToast(t){const f=document.getElementById('gft');if(f){f.textContent=t;f.classList.add('hl');clearTimeout(gTH);gTH=setTimeout(()=>{f.classList.remove('hl');gHint()},3500)}}
+function gTap(x,y){const f=Math.floor((y-GTOP)/GFH);if(y<GTOP){const w=GM.walk.find(w=>w.r.f<0);gMenu(null);if(w)gToast(GM.st.beds<GM.st.pop?'Hay gente sin casa en la superficie 🥶':'Lumi vigila la superficie 👀');return}
+  if(f>=gFloors(GM.g)){gMenu(null);return}const c=Math.floor((x-GEX-8)/(GCW+4));if(c<0||c>2){gMenu(null);return}
   const r=gRoom(f,c);if(r){gMenu({r});return}if(gCanBuild(f,c))gMenu({f,c});else{gMenu(null);gToast('Construye pegado a otra sala.')}}
+const gProd=(k,l)=>Object.entries(GR[k].p).map(([n,v])=>`${GN[n][0]} +${v*l}`).join(' ')+(GR[k].beds?` 🛏️ +${GR[k].beds*l}`:'')+(k==='sol'?'':` · gasta ⚡${l}`);
 function gMenu(o){const m=document.getElementById('gmn');if(!m)return;if(!o){m.hidden=true;return}m.hidden=false;const co=GM.g.coins||0;
-  if(o.r){const R=GR[o.r.k],up=R.c*(o.r.l+1);m.innerHTML=`<p><b>${R.i} ${R.n}</b> · nivel ${o.r.l}<br><small>${R.d}</small></p>${o.r.l<3?`<button type="button" data-a="gUp" data-v="${o.r.f},${o.r.c}" ${co<up?'disabled':''}>⬆️ Mejorar · 🪙 ${up}</button>`:'<small>Nivel máximo ⭐</small>'}<button type="button" class="gc" data-a="gMn">Cerrar</button>`;return}
-  m.innerHTML=`<p><b>Construir aquí</b></p><div class="gbl">${Object.entries(GR).map(([k,R])=>`<button type="button" data-a="gBuild" data-v="${o.f},${o.c},${k}" ${co<R.c?'disabled':''}><span>${R.i}</span>${R.n}<small>🪙 ${R.c}</small></button>`).join('')}</div><button type="button" class="gc" data-a="gMn">Cerrar</button>`}
+  if(o.r){const R=GR[o.r.k],up=gUpC(o.r),who=GM.walk.filter(w=>w.r===o.r).map(w=>w.p.n);m.innerHTML=`<p><b>${R.i} ${R.n}</b> · nivel ${o.r.l}/${GMAXL}<br><small>${R.d}</small><br><small>Ahora: ${gProd(o.r.k,o.r.l)}</small>${who.length?`<br><small>Aquí: ${esc(who.join(', '))}</small>`:''}</p>${o.r.l<GMAXL?`<button type="button" data-a="gUp" data-v="${o.r.f},${o.r.c}" ${co<up?'disabled':''}>⬆️ Nivel ${o.r.l+1} (${gProd(o.r.k,o.r.l+1)}) · 🪙 ${up}</button>`:'<small>Nivel máximo ⭐</small>'}<button type="button" class="gc" data-a="gMn">Cerrar</button>`;return}
+  m.innerHTML=`<p><b>Construir aquí</b> <small>· tienes 🪙 ${co}</small></p><div class="gbl">${Object.entries(GR).map(([k,R])=>`<button type="button" data-a="gBuild" data-v="${o.f},${o.c},${k}" ${co<R.c?'disabled':''}><span>${R.i}</span>${R.n}<small class="gpr">${gProd(k,1)}</small><small>🪙 ${R.c}</small></button>`).join('')}</div><button type="button" class="gc" data-a="gMn">Cerrar</button>`}
 function gAct(a,v){const g=GM&&GM.g;if(!g)return;const [f,c,k]=(v||'').split(',');
-  if(a==='gBuild'){const R=GR[k];if((g.coins||0)<R.c)return;g.coins-=R.c;g.rooms.push({f:+f,c:+c,k,l:1});gMenu(null);gSyncWalkers();gToast(`${R.i} ¡${R.n} construido!`)}
-  if(a==='gUp'){const r=gRoom(+f,+c),R=GR[r.k],up=R.c*(r.l+1);if((g.coins||0)<up)return;g.coins-=up;r.l++;gMenu(null);gSyncWalkers();gToast(`⭐ ${R.n} a nivel ${r.l}`)}
-  if(a==='gMn')gMenu(null);g.at=Date.now();const ci=document.getElementById('gcoin');if(ci)ci.textContent=g.coins;save()}
+  if(a==='gBuild'){const R=GR[k];if((g.coins||0)<R.c)return;g.coins-=R.c;g.rooms.push({f:+f,c:+c,k,l:1});gMenu(null);gToast(`${R.i} ¡${R.n} construido!`)}
+  if(a==='gUp'){const r=gRoom(+f,+c),up=gUpC(r);if((g.coins||0)<up||r.l>=GMAXL)return;g.coins-=up;r.l++;gMenu(null);gToast(`⭐ ${GR[r.k].n} a nivel ${r.l}`)}
+  if(a==='gMn')gMenu(null);g.at=Date.now();gRefresh();save()}
 function gPx(ctx,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w,h)}
-function gAstro(ctx,x,y,suit,lumi,fr){const b=fr%20<10?0:1;
+function gAstro(ctx,x,y,suit,lumi,fr,sad){const b=sad?0:(fr%20<10?0:1);
   gPx(ctx,x-3,y-12,7,7,lumi?'#ffffff':suit);gPx(ctx,x-2,y-11,5,4,'#16303f');gPx(ctx,x-1,y-11,2,1,'#7fd3ff');
   gPx(ctx,x-3,y-5,7,6,lumi?'#e9eef2':suit);if(lumi)gPx(ctx,x-1,y-4,3,2,'#3cc4e8');gPx(ctx,x-5,y-5,2,4,lumi?'#cfd8de':suit);
-  gPx(ctx,x-3,y+1,3,3-b,'#8a96a0');gPx(ctx,x+1,y+1,3,2+b,'#8a96a0')}
+  gPx(ctx,x-3,y+1,3,3-b,'#8a96a0');gPx(ctx,x+1,y+1,3,2+b,'#8a96a0');if(sad&&(fr>>4)%2)gPx(ctx,x,y-17,1,3,'#ff6b5e')}
 function gDraw(){const {ctx,g,sy,t}=GM;ctx.imageSmoothingEnabled=false;gPx(ctx,0,0,180,300,'#07111c');
   ctx.save();ctx.translate(0,-sy);
   for(let i=0;i<40;i++){const sx=(i*53)%180,syy=(i*97)%(GTOP-20);gPx(ctx,sx,syy,1,1,(t>>4)%40===i%40?'#fff':'#9fb3c8')}
   ctx.fillStyle='#3b82c4';ctx.beginPath();ctx.arc(150,22,11,0,7);ctx.fill();gPx(ctx,144,18,6,4,'#4f9d5d');gPx(ctx,151,25,5,3,'#4f9d5d');
   gPx(ctx,0,GTOP-16,180,16,'#a7adb4');for(let i=0;i<180;i+=4)gPx(ctx,i,GTOP-17-((i*7)%3),4,2,'#b9bfc6');gPx(ctx,30,GTOP-12,10,3,'#8e949b');gPx(ctx,120,GTOP-10,14,3,'#8e949b');
   gPx(ctx,GEX+4,GTOP-26,6,10,'#d0d6dc');gPx(ctx,GEX+2,GTOP-28,10,3,'#e2685e');
-  const nf=gFloors(g);gPx(ctx,0,GTOP,180,nf*GFH+40,'#5d6168');for(let i=0;i<nf*GFH+40;i+=9)gPx(ctx,(i*31)%170,GTOP+i,3,2,'#52565c');
+  const nf=gFloors(g),dim=GM.st&&GM.st.pw<1;gPx(ctx,0,GTOP,180,nf*GFH+40,'#5d6168');for(let i=0;i<nf*GFH+40;i+=9)gPx(ctx,(i*31)%170,GTOP+i,3,2,'#52565c');
   gPx(ctx,GEX,GTOP,6,nf*GFH,'#2b3440');for(let f=0;f<nf;f++)gPx(ctx,GEX,GTOP+f*GFH+GFH-3,6,2,'#4a5664');
   for(let f=0;f<nf;f++)for(let c=0;c<3;c++){const [x,y]=gCellXY(f,c),r=gRoom(f,c);
     if(r){const R=GR[r.k];gPx(ctx,x,y+2,GCW,GFH-4,'#1d2733');gPx(ctx,x+1,y+3,GCW-2,GFH-6,R.col);gPx(ctx,x+1,y+GFH-6,GCW-2,3,'#2a2f36');gPx(ctx,x+1,y+3,GCW-2,2,'#ffffff40');
       for(let s=0;s<r.l;s++)gPx(ctx,x+GCW-6-s*4,y+5,3,3,'#ffe066');
       if(r.k==='sol')for(let s=0;s<3;s++)gPx(ctx,x+5+s*12,y+10,9,6,'#253b6e');
       if(r.k==='hue')for(let s=0;s<5;s++)gPx(ctx,x+4+s*9,y+GFH-11-(s%2)*2,5,5,'#2e7d32');
+      if(r.k==='agu'){gPx(ctx,x+6,y+8,10,14,'#cfe8f7');gPx(ctx,x+6,y+8+((t>>3)%8),10,14-((t>>3)%8),'#2b78b8')}
+      if(r.k==='oxi')for(let s=0;s<3;s++)gPx(ctx,x+8+s*12,y+20-((t+s*13)%16),3,3,'#e6fffb');
       if(r.k==='hab'){gPx(ctx,x+4,y+GFH-12,14,5,'#e9e0d0');gPx(ctx,x+GCW-18,y+GFH-12,14,5,'#e9e0d0')}
       if(r.k==='est'){gPx(ctx,x+GCW/2-6,y+9,12,8,'#222');gPx(ctx,x+GCW/2-5,y+10,10,6,(t>>3)%2?'#7fd3ff':'#5ab0dd')}
       if(r.k==='obs'){gPx(ctx,x+8,y+8,4,10,'#ddd');gPx(ctx,x+6,y+7,10,3,'#bbb')}
-      if(r.k==='cin'){gPx(ctx,x+4,y+7,GCW-8,10,'#f8f3e3');gPx(ctx,x+6,y+9,(t%60)/2,6,'#e2685e88')}}
+      if(r.k==='cin'){gPx(ctx,x+4,y+7,GCW-8,10,'#f8f3e3');gPx(ctx,x+6,y+9,(t%60)/2,6,'#e2685e88')}
+      if(dim&&r.k!=='sol'&&(t>>5)%2){ctx.globalAlpha=.35;gPx(ctx,x+1,y+3,GCW-2,GFH-6,'#000');ctx.globalAlpha=1}}
     else if(gCanBuild(f,c)){ctx.globalAlpha=.35+.25*Math.sin(t/10);gPx(ctx,x,y+2,GCW,GFH-4,'#9fb3c8');ctx.globalAlpha=1;gPx(ctx,x+GCW/2-1,y+GFH/2-4,2,8,'#07111c');gPx(ctx,x+GCW/2-4,y+GFH/2-1,8,2,'#07111c')}}
-  GM.walk.forEach((w,i)=>{let bx,by;if(w.r.f<0){bx=60;by=GTOP-17}else{const [x,y]=gCellXY(w.r.f,w.r.c);bx=x+6;by=y+GFH-7}
-    w.x+=w.v;if(w.x<0||w.x>(w.r.f<0?90:GCW-14)){w.v=-w.v;w.x=Math.max(0,Math.min(w.r.f<0?90:GCW-14,w.x))}
-    gAstro(ctx,bx+w.x,by,GSUIT[w.p.s]||'#fff',w.p.n==='Lumi',t+i*7)});
+  const cnt={};GM.walk.forEach((w,i)=>{let bx,by,mx;if(w.r.f<0){bx=40;by=GTOP-17;mx=120}else{const [x,y]=gCellXY(w.r.f,w.r.c);bx=x+6;by=y+GFH-7;mx=GCW-14}
+    if(!w.sad||t%3===0)w.x+=w.v;if(w.x<0||w.x>mx){w.v=-w.v;w.x=Math.max(0,Math.min(mx,w.x))}
+    gAstro(ctx,bx+w.x,by,GSUIT[w.p.s]||'#fff',w.p.lumi,t+i*7,w.sad)});
   ctx.restore()}
 /* ---------- CONTENIDO: lo aprobado, por mes ---------- */
 function kSrc(t,x){if(x.src){const st=byId('tasks',x.src.tid);if(st){const sx=x.src.sid?(st.steps||[]).find(y=>y.id===x.src.sid):st;if(sx)return{t:st,x:sx}}}
