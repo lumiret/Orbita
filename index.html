@@ -436,8 +436,8 @@ body:not(.light) .ncard[style*="var(--sf)"]{color:var(--fg)}.ncard b{display:blo
 #gov{position:fixed;inset:0;z-index:120;background:#171a45;display:flex;flex-direction:column;align-items:center;color:#e8eef5;font-family:ui-monospace,Menlo,monospace}
 .ghd{display:flex;align-items:center;gap:10px;width:100%;max-width:460px;padding:12px 14px calc(8px);padding-top:max(12px,env(safe-area-inset-top))}.ghd b{flex:1;font-size:15px}.gco{background:#1d2a38;border-radius:999px;padding:4px 10px;font-weight:800}.gco i{font-style:normal;color:#ffe066}
 .gx{width:32px;height:32px;border-radius:50%;border:0;background:#1d2a38;color:#fff;cursor:pointer}
-#gcv{flex:1;min-height:0;width:auto;max-width:100%;aspect-ratio:180/300;touch-action:none;border-radius:14px}
-.gft{font-size:12px;opacity:.75;padding:8px 14px calc(10px + env(safe-area-inset-bottom));text-align:center}.gft.hl{opacity:1;color:#ffe066}
+.gwrap{flex:1 1 0;min-height:0;width:100%;max-width:520px;position:relative;padding:0 8px}#gcv{position:absolute;inset:0 8px;width:calc(100% - 16px);height:100%;touch-action:none;border-radius:14px;display:block}
+.gft{font-size:12px;opacity:.75;padding:6px 14px calc(8px + env(safe-area-inset-bottom));text-align:center;height:calc(46px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;line-height:1.3}.gft.hl{opacity:1;color:#ffe066}
 .gmn{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94%,420px);background:#121c27;border:2px solid #2f4256;border-radius:12px;padding:12px;box-shadow:0 10px 30px #000a}.gmn p{margin:0 0 8px;font-size:13px}.gmn small{opacity:.7}
 .gmn button{font-family:inherit;border:0;border-radius:8px;background:#2a3a4c;color:#fff;padding:8px 10px;font-size:12.5px;cursor:pointer;margin:3px 3px 0 0}.gmn button:disabled{opacity:.35;cursor:not-allowed}.gmn .gc{background:transparent;opacity:.7}
 .gneeds{display:flex;flex-wrap:wrap;gap:5px 8px;justify-content:center;width:100%;max-width:460px;padding:0 12px 6px}.gnd{display:flex;align-items:center;gap:3px}.gnd em{font-style:normal;font-size:13px}.gnd i{width:34px;height:6px;border-radius:3px;background:#1d2a38;overflow:hidden;display:block}.gnd b{display:block;height:100%;background:#4cd964}.gnd.mid b{background:#ffcc33}.gnd.bad b{background:#ff5b4f}.gpop{width:100%;text-align:center;font-size:11px;opacity:.8}
@@ -1077,7 +1077,9 @@ function gPeople(own){own=own||(GM&&GM.g&&GM.g.owner)||meId();const cl=S.clients
 const GPANTS=['#3a4a78','#5a4636','#2f5d50','#6b3f5c','#444a55','#7a5c2e'];
 const GEYE=['#3b6fd8','#4a8f3c','#6b4226','#2b2b2b','#7a9fb5','#9a6a2f'],GDRESS=['#f4a6c6','#c9a7ff','#ffd166','#7fc8f8','#ef8a8a','#9be29b'];
 function gTasks(cid){const td=TODAY();let pend=0,late=0;S.tasks.forEach(t=>{if(t.clientId!==cid||t.fromAv)return;if(['hecho','aprobada'].includes(t.status))return;pend++;if(t.due&&t.due<td)late++});const calm=Math.max(0,100-pend*15-late*25);return{pend,late,calm,mood:!pend?'feliz':(late||pend>=4)?'enfadado':'normal'}}
-function gLook(c){const h=gHash(c.id+c.name),fem=gFem(c.name,h);return{skin:GSKIN[h%GSKIN.length],hair:GHAIR[(h>>3)%GHAIR.length],shirt:fem&&(h>>12)%2?GDRESS[(h>>6)%GDRESS.length]:GSHIRT[(h>>6)%GSHIRT.length],dress:fem&&(h>>12)%2,eye:GEYE[(h>>15)%GEYE.length],pants:GPANTS[(h>>18)%GPANTS.length],long:fem}}
+const GEXC=[[/fustariega/i,{long:0,dress:0,hair:'#1a1a1a',beard:1,shirt:'#f28c38'}]];
+function gLook(c){const ex=(GEXC.find(([re])=>re.test(c.name||''))||[])[1]||{};return{...gLook0(c),...ex}}
+function gLook0(c){const h=gHash(c.id+c.name),fem=gFem(c.name,h);return{skin:GSKIN[h%GSKIN.length],hair:GHAIR[(h>>3)%GHAIR.length],shirt:fem&&(h>>12)%2?GDRESS[(h>>6)%GDRESS.length]:GSHIRT[(h>>6)%GSHIRT.length],dress:fem&&(h>>12)%2,eye:GEYE[(h>>15)%GEYE.length],pants:GPANTS[(h>>18)%GPANTS.length],long:fem}}
 const gFem=(n,h)=>{const l=(n||'').toLowerCase().normalize('NFD').replace(/[^a-z]/g,'').slice(-1);return 'ae'.includes(l)&&l?1:'iou'.includes(l)&&l?0:(h>>9)%2};
 function gVisitors(){return S.clients.filter(c=>c.status==='interesado'&&c.name&&c.scope!=='solo').map(c=>{return{n:c.name,cid:c.id,vis:true,c,...gLook(c)}})}
 const trades=()=>S.projects.filter(p=>p.t==='trade'&&!p.del);
@@ -1095,15 +1097,16 @@ function gStats(g){const pop=gPeople(g.owner).length,sup={ene:0,agu:0,com:0,oxi:
   return{pop,beds,pc,hap,pw,use,sup,nsick,need,tr}}
 let GM=null;
 function gOpen(){const g=gGet();let el=document.getElementById('gov');if(!el){el=document.createElement('div');el.id='gov';document.body.appendChild(el)}
-  el.innerHTML=`<div class="ghd"><b>🌙 Base Lunar</b><button type="button" class="gbt" data-a="gBases" aria-label="Bases del equipo">🛰️</button><button type="button" class="gbt" data-a="gTrade" aria-label="Comercio">🤝<i id="gtn"></i></button><span class="gco">🪙 <i id="gcoin">${g.coins||0}</i></span><button type="button" class="gx" data-a="gClose" aria-label="Cerrar">✕</button></div><div class="gview" id="gview" hidden></div><div class="gneeds" id="gneeds"></div><canvas id="gcv" width="540" height="900"></canvas><div class="gft" id="gft"></div><div class="gmn" id="gmn" hidden></div>`;
-  GM={g,me:g,ro:false,edit:false,cv:el.querySelector('#gcv'),sy:0,t:0,raf:0,walk:[]};GM.ctx=GM.cv.getContext('2d');gRefresh();
+  el.innerHTML=`<div class="ghd"><b>🌙 Base Lunar</b><button type="button" class="gbt" data-a="gBases" aria-label="Bases del equipo">🛰️</button><button type="button" class="gbt" data-a="gTrade" aria-label="Comercio">🤝<i id="gtn"></i></button><span class="gco">🪙 <i id="gcoin">${g.coins||0}</i></span><button type="button" class="gx" data-a="gClose" aria-label="Cerrar">✕</button></div><div class="gview" id="gview" hidden></div><div class="gneeds" id="gneeds"></div><div class="gwrap" id="gwrap"><canvas id="gcv" width="540" height="960"></canvas></div><div class="gft" id="gft"></div><div class="gmn" id="gmn" hidden></div>`;
+  GM={g,me:g,ro:false,edit:false,H:320,cv:el.querySelector('#gcv'),sy:0,t:0,raf:0,walk:[]};GM.ctx=GM.cv.getContext('2d');gRefresh();
   const st=gStats(g),td=TODAY();if(g.bonusDay!==td&&st.hap>=90&&g.rooms.length){g.bonusDay=td;g.coins+=25;gToast('🌟 Base feliz: +25 🪙 de bono diario');gRefresh()}
   let y0=null,s0=0,mv=false;
+  gFit();addEventListener('resize',gFit);
   GM.cv.addEventListener('pointerdown',e=>{y0=e.clientY;s0=GM.sy;mv=false});
-  GM.cv.addEventListener('pointermove',e=>{if(y0===null)return;const r=GM.cv.getBoundingClientRect(),d=(e.clientY-y0)*300/r.height;if(Math.abs(d)>3)mv=true;GM.sy=Math.max(0,Math.min(gMaxY(),s0-d))});
-  GM.cv.addEventListener('pointerup',e=>{const was=mv;y0=null;if(was)return;const r=GM.cv.getBoundingClientRect();gTap((e.clientX-r.left)*180/r.width,(e.clientY-r.top)*300/r.height+GM.sy)});
+  GM.cv.addEventListener('pointermove',e=>{if(y0===null)return;const r=GM.cv.getBoundingClientRect(),d=(e.clientY-y0)*GM.H/r.height;if(Math.abs(d)>3)mv=true;GM.sy=Math.max(0,Math.min(gMaxY(),s0-d))});
+  GM.cv.addEventListener('pointerup',e=>{const was=mv;y0=null;if(was)return;const r=GM.cv.getBoundingClientRect();gTap((e.clientX-r.left)*180/r.width,(e.clientY-r.top)*GM.H/r.height+GM.sy)});
   const loop=()=>{if(!GM)return;GM.t++;if(GM.t%2===0)gDraw();GM.raf=requestAnimationFrame(loop)};loop()}
-function gClose(){if(GM)cancelAnimationFrame(GM.raf);GM=null;const el=document.getElementById('gov');if(el)el.remove();save()}
+function gClose(){removeEventListener('resize',gFit);if(GM)cancelAnimationFrame(GM.raf);GM=null;const el=document.getElementById('gov');if(el)el.remove();save()}
 function gRefresh(){const g=GM.g,st=gStats(g);GM.st=st;
   document.getElementById('gneeds').innerHTML=Object.entries(GN).map(([k,[i,n]])=>`<span class="gnd ${st.pc[k]<50?'bad':st.pc[k]<100?'mid':''}" title="${n}"><em>${i}</em><i><b style="width:${st.pc[k]}%"></b></i></span>`).join('')+`<span class="gpop">👩‍🚀 ${st.pop} · 🛏️ ${st.beds} · 😊 ${st.hap}%</span>`;
   const me=GM.me;trades().filter(x=>x.from===meId()&&x.st==='on'&&x.paid&&!x.claimed).forEach(x=>{x.claimed=true;me.coins=(me.coins||0)+x.price;gToast(`🤝 ${(mem(x.to)||{}).name||'Alguien'} aceptó tu oferta: +${x.price} 🪙`)});
@@ -1117,7 +1120,8 @@ function gHint(){const st=GM.st,low=Object.entries(st.pc).filter(([k,v])=>v<100)
   f.textContent=GM.edit?'🚩 Modo construcción: toca un hueco. Toca la bandera para salir.':st.beds<st.pop?`Faltan camas: ${st.pop-st.beds} viven a la intemperie. Construye habitáculos.`:low?`Falta ${GN[low[0]][1].toLowerCase()} (${low[1]}%). ${low[0]==='ene'?'Pon paneles solares: sin luz, todo rinde menos.':'Construye o mejora salas que la den.'}`:'¡Todo cubierto! Cada cliente nuevo de Lumiret se muda aquí.'}
 const GTOP=96,GFH=34,GCW=50,GEX=0;
 const gFloors=g=>Math.max(1,...g.rooms.map(r=>r.f+2));
-const gMaxY=()=>Math.max(0,GTOP+gFloors(GM.g)*GFH+20-300);
+const gMaxY=()=>Math.max(0,GTOP+gFloors(GM.g)*GFH+20-GM.H);
+function gFit(){if(!GM)return;const r=GM.cv.getBoundingClientRect();if(!r.width||!r.height)return;GM.H=Math.max(260,Math.round(180*r.height/r.width));GM.cv.width=540;GM.cv.height=GM.H*3;GM.sy=Math.min(GM.sy,gMaxY())}
 const gCellXY=(f,c)=>[GEX+4+c*(GCW+4)+4,GTOP+f*GFH];
 const gRoom=(f,c)=>GM.g.rooms.find(r=>r.f===f&&r.c===c);
 function gCanBuild(f,c){if(gRoom(f,c))return false;if(f===0&&c===0)return true;return !!(gRoom(f,c-1)||gRoom(f,c+1)||gRoom(f-1,c)||(c===0&&GM.g.rooms.some(r=>r.f===f-1)))}
@@ -1214,7 +1218,8 @@ function gHuman(c,x,y,p,fr,sad,sick,lie,mood){const sk=sick?'#b9d9a6':p.skin;
   gC(c,x,hy,4.6,sk,.6);
   c.beginPath();c.arc(x,hy-.4,4.7,Math.PI*1.03,Math.PI*1.97);c.lineTo(x+4.6,hy-1);c.quadraticCurveTo(x+1,hy-3.2,x-1,hy-1.8);c.quadraticCurveTo(x-3,hy-2.8,x-4.6,hy-1);c.closePath();c.fillStyle=p.hair;c.fill();c.lineWidth=.5;c.strokeStyle=GOL;c.stroke();
   if(p.long){gC(c,x+4.2,hy-3.2,1.3,p.shirt)}
-  gFace(c,x,hy+.6,mood,sick,p.eye,p.long,fr);
+  if(p.beard){c.beginPath();c.arc(x,hy+.8,4.5,.15,Math.PI-.15);c.quadraticCurveTo(x-2,hy+3.2,x,hy+2.6);c.quadraticCurveTo(x+2,hy+3.2,x+4.4,hy+1.4);c.fillStyle=p.hair;c.fill()}
+  gFace(c,x,hy+.6,mood,sick,p.eye,p.long,fr);if(p.beard){c.fillStyle=p.hair;c.beginPath();c.ellipse(x-1,hy+2.5,1.2,.45,-.2,0,7);c.ellipse(x+1,hy+2.5,1.2,.45,.2,0,7);c.fill()}
   if(mood==='enfadado'){for(let k=0;k<3;k++){const s2=(fr+k*11)%33;c.globalAlpha=1-s2/33;gC(c,x-2+k*2+Math.sin(s2/4),hy-6-s2/2.2,1+s2/18,'#a9adb8');c.globalAlpha=1}}
   else if(mood==='feliz'&&(fr>>5)%4===0)gHeart(c,x+5,hy-5,1.4,'#ff7aa2');
   if(sick&&(fr>>4)%2){gR(c,x+3.4,hy-7,1.2,4,.6,'#fff',.3);gC(c,x+4,hy-3,.8,'#e2685e')}}
@@ -1247,7 +1252,7 @@ function gDecoArt(c,k,x,y,t){
 function gShipArt(c,x,y,t){gE(c,x+13,y+21,14,2,'#00000030');c.strokeStyle=GOL;c.lineWidth=.7;c.beginPath();c.moveTo(x+4,y+14);c.lineTo(x+1,y+21);c.moveTo(x+22,y+14);c.lineTo(x+25,y+21);c.stroke();
   gE(c,x+13,y+13,13,4.6,'#c9b8ff',.8);gE(c,x+13,y+8,7,6.5,'#bfeeff',.8);gE(c,x+11,y+5.4,2.4,1.4,'#ffffffaa');for(let s=0;s<5;s++)gC(c,x+3.5+s*4.75,y+13.6,.9,((t>>3)+s)%5===0?'#ffd166':'#ff9bb5')}
 function gDraw(){const {ctx:c,g,sy,t}=GM;c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=true;
-  const sk=c.createLinearGradient(0,0,0,GTOP);sk.addColorStop(0,'#171a45');sk.addColorStop(1,'#43407e');c.fillStyle=sk;c.fillRect(0,0,180,300);
+  const sk=c.createLinearGradient(0,0,0,GTOP);sk.addColorStop(0,'#171a45');sk.addColorStop(1,'#43407e');c.fillStyle=sk;c.fillRect(0,0,180,GM.H+GM.sy+40);
   c.save();c.translate(0,-sy);
   for(let i=0;i<46;i++){const sx=(i*53+7)%180,syy=(i*97)%(GTOP-26),a=.4+.6*Math.abs(Math.sin(t/40+i));c.globalAlpha=a;gC(c,sx,syy,i%7?.45:.8,'#fff');c.globalAlpha=1}
   gC(c,150,24,11,'#5aa9e6',.8);c.save();c.beginPath();c.arc(150,24,11,0,7);c.clip();gE(c,145,20,5,3.4,'#7fd38a');gE(c,154,29,4.6,2.6,'#7fd38a');gE(c,157,18,2.4,1.6,'#7fd38a');c.restore();gE(c,146.5,25,.8,1,GOL);gE(c,153.5,25,.8,1,GOL);c.lineWidth=.5;c.strokeStyle=GOL;c.beginPath();c.arc(150,26.5,1.6,.3,2.84);c.stroke();gE(c,144,27.5,1.2,.7,'#ff9bb588');gE(c,156,27.5,1.2,.7,'#ff9bb588');
@@ -1258,7 +1263,7 @@ function gDraw(){const {ctx:c,g,sy,t}=GM;c.setTransform(3,0,0,3,0,0);c.imageSmoo
   (g.deco||[]).forEach(d=>gDecoArt(c,d.k,GSLOT[d.s],GTOP-14,t));
   if(GM.edit&&!GM.ro)GSLOT.forEach((x,i)=>{if(!(g.deco||[]).some(d=>d.s===i)){c.setLineDash([1.5,1.5]);gC(c,x,GTOP-20,5,'#ffffff18');c.lineWidth=.6;c.strokeStyle='#ffffffaa';c.stroke();c.setLineDash([]);c.font='600 6px system-ui';c.fillStyle='#fff';c.textAlign='center';c.fillText('+',x,GTOP-17.8)}});
   gShipArt(c,128,GTOP-34,t);
-  const nf=gFloors(g)-(GM.edit?0:1)||1,dim=GM.st&&GM.st.pw<1,sl=c.createLinearGradient(0,GTOP,0,GTOP+nf*GFH+40);sl.addColorStop(0,'#5a4d7a');sl.addColorStop(1,'#2e2645');c.fillStyle=sl;c.fillRect(0,GTOP,180,nf*GFH+40);
+  const nf=gFloors(g)-(GM.edit?0:1)||1,dim=GM.st&&GM.st.pw<1,sl=c.createLinearGradient(0,GTOP,0,GTOP+nf*GFH+40);sl.addColorStop(0,'#5a4d7a');sl.addColorStop(1,'#2e2645');c.fillStyle=sl;c.fillRect(0,GTOP,180,Math.max(nf*GFH+40,GM.H+GM.sy-GTOP+10));
   for(let i=0;i<nf*GFH+40;i+=7){const px=(i*37)%176,py=GTOP+i;gE(c,px,py,1.6+(i%3),1+(i%2),'#4a3f68')}
   for(let i=0;i<nf*2;i++){const px=(i*67+20)%170,py=GTOP+12+i*GFH/2;c.globalAlpha=.6+.4*Math.sin(t/20+i);c.beginPath();c.moveTo(px,py-2);c.lineTo(px+1.3,py);c.lineTo(px,py+2);c.lineTo(px-1.3,py);c.fillStyle='#9be7ff';c.fill();c.globalAlpha=1}
   for(let f=0;f<nf;f++)for(let col=0;col<3;col++){const [x,y]=gCellXY(f,col),r=gRoom(f,col);
