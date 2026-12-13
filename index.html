@@ -1010,7 +1010,6 @@ function calItems(k){
     if(!ok(team))return;if(pm&&e.assignee!==pm)return;
     out.push({o:e,ev:true,cls:'t-'+e.type+(team?'':' priv'),lab:e.type==='ocupado'?(RS[e.reason]||'Ocupado'):e.title,all:allD(e)})});
   if(f!=='equipo')(S.gcal||[]).filter(g=>inDay(g,k)).forEach(g=>out.push({o:g,ev:true,g:true,cls:'t-google',col:g.col,lab:g.title,all:allD(g)}));
-  vis().filter(t=>t.due===k&&t.status!=='hecho').forEach(t=>{if(!ok(t.shared))return;if(pm&&!has(t,pm))return;out.push({o:t,ev:false,cls:t.shared?'team':'solo priv',lab:t.title})});
   const tk=x=>{const e=x.o&&x.ev?x.o:x.e;if(!e)return '98';if(x.all||allD(e))return '00';return e.time||'99'};
   return out.map((x,i)=>[x,i]).sort((a,b)=>tk(a[0])<tk(b[0])?-1:tk(a[0])>tk(b[0])?1:a[1]-b[1]).map(a=>a[0]);
 }
@@ -1690,7 +1689,7 @@ document.addEventListener('click',async e=>{
   switch(a){
   case 'close':closeS();break;
   case 'kcli':UI.kcli=v||'';render();break;
-  case 'egg':gOpen();break;
+  case 'egg':{const n=Date.now();gOpen.tp=(gOpen.tp||[]).filter(x=>n-x<700);gOpen.tp.push(n);if(gOpen.tp.length>=3){gOpen.tp=[];gOpen()}}break;
   case 'gClose':gClose();break;
   case 'gBuild':case 'gUp':case 'gMn':case 'gCure':gAct(a,v);break;
   case 'notes':{const m=$('#tmenu');if(m)m.hidden=true}nOpen();break;
