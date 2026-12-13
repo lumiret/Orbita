@@ -445,6 +445,7 @@ body:not(.light) .ncard[style*="var(--sf)"]{color:var(--fg)}.ncard b{display:blo
 .gview{width:100%;max-width:460px;text-align:center;font-size:12px;background:#1d2a38;padding:6px;border-radius:8px;margin-bottom:6px}.gview button{font-family:inherit;border:0;border-radius:6px;background:#3a4c60;color:#fff;padding:3px 8px;margin-left:6px;cursor:pointer}
 .grow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #22303f;font-size:12.5px}.grow>span{flex:1;min-width:0}.grow small{display:block}.grow .av{width:26px;height:26px;font-size:10px}
 .gform{display:grid;grid-template-columns:1fr 1fr;gap:5px}.gform select,.gform input{font-family:inherit;background:#0c1520;color:#fff;border:1px solid #2f4256;border-radius:6px;padding:6px;font-size:12px;min-width:0}.gform button{grid-column:1/-1}
+.gsad{color:#ff7a70;opacity:1!important;animation:gblink 1s steps(2) infinite}@keyframes gblink{50%{opacity:.4}}
 .gcn{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}.gcn span{font-size:11.5px;background:#1d2a38;border-radius:6px;padding:3px 6px;color:#9be29b}.gcn .mid{color:#ffcc33}.gcn .bad{color:#ff7a70}
 .gpr{color:#9fd6ff!important;font-size:9.5px!important}
 .gbl{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.gbl button{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px 4px}.gbl span{font-size:18px}.gbl small{color:#ffe066;opacity:1}
@@ -1083,12 +1084,12 @@ function gStats(g){const pop=gPeople(g.owner).length,sup={ene:0,agu:0,com:0,oxi:
   return{pop,beds,pc,hap,pw,use,sup,nsick,need,tr}}
 let GM=null;
 function gOpen(){const g=gGet();let el=document.getElementById('gov');if(!el){el=document.createElement('div');el.id='gov';document.body.appendChild(el)}
-  el.innerHTML=`<div class="ghd"><b>🌙 Base Lunar</b><button type="button" class="gbt" data-a="gBases" aria-label="Bases del equipo">🛰️</button><button type="button" class="gbt" data-a="gTrade" aria-label="Comercio">🤝<i id="gtn"></i></button><span class="gco">🪙 <i id="gcoin">${g.coins||0}</i></span><button type="button" class="gx" data-a="gClose" aria-label="Cerrar">✕</button></div><div class="gview" id="gview" hidden></div><div class="gneeds" id="gneeds"></div><canvas id="gcv" width="180" height="300"></canvas><div class="gft" id="gft"></div><div class="gmn" id="gmn" hidden></div>`;
+  el.innerHTML=`<div class="ghd"><b>🌙 Base Lunar</b><button type="button" class="gbt" data-a="gBases" aria-label="Bases del equipo">🛰️</button><button type="button" class="gbt" data-a="gTrade" aria-label="Comercio">🤝<i id="gtn"></i></button><span class="gco">🪙 <i id="gcoin">${g.coins||0}</i></span><button type="button" class="gx" data-a="gClose" aria-label="Cerrar">✕</button></div><div class="gview" id="gview" hidden></div><div class="gneeds" id="gneeds"></div><canvas id="gcv" width="540" height="900"></canvas><div class="gft" id="gft"></div><div class="gmn" id="gmn" hidden></div>`;
   GM={g,me:g,ro:false,cv:el.querySelector('#gcv'),sy:0,t:0,raf:0,walk:[]};GM.ctx=GM.cv.getContext('2d');gRefresh();
   const st=gStats(g),td=TODAY();if(g.bonusDay!==td&&st.hap>=90&&g.rooms.length){g.bonusDay=td;g.coins+=25;gToast('🌟 Base feliz: +25 🪙 de bono diario');gRefresh()}
   let y0=null,s0=0,mv=false;
   GM.cv.addEventListener('pointerdown',e=>{y0=e.clientY;s0=GM.sy;mv=false});
-  GM.cv.addEventListener('pointermove',e=>{if(y0===null)return;const r=GM.cv.getBoundingClientRect(),d=(e.clientY-y0)*GM.cv.height/r.height;if(Math.abs(d)>3)mv=true;GM.sy=Math.max(0,Math.min(gMaxY(),s0-d))});
+  GM.cv.addEventListener('pointermove',e=>{if(y0===null)return;const r=GM.cv.getBoundingClientRect(),d=(e.clientY-y0)*300/r.height;if(Math.abs(d)>3)mv=true;GM.sy=Math.max(0,Math.min(gMaxY(),s0-d))});
   GM.cv.addEventListener('pointerup',e=>{const was=mv;y0=null;if(was)return;const r=GM.cv.getBoundingClientRect();gTap((e.clientX-r.left)*180/r.width,(e.clientY-r.top)*300/r.height+GM.sy)});
   const loop=()=>{if(!GM)return;GM.t++;if(GM.t%2===0)gDraw();GM.raf=requestAnimationFrame(loop)};loop()}
 function gClose(){if(GM)cancelAnimationFrame(GM.raf);GM=null;const el=document.getElementById('gov');if(el)el.remove();save()}
@@ -1110,18 +1111,20 @@ function gCanBuild(f,c){if(gRoom(f,c))return false;if(f===0&&c===0)return true;r
 function gWalkers(){const g=GM.g,pp=gPeople(g.owner),st=GM.st,homes=[];g.rooms.forEach(r=>{for(let i=0;i<(GR[r.k].beds||0)*r.l;i++)homes.push(r)});
   const others=g.rooms.filter(r=>!GR[r.k].beds),old=GM.walk||[];
   GM.walk=pp.map((p,i)=>{const prev=old.find(w=>w.p.n===p.n);let r;if(i===0)r=g.rooms[0]||{f:-1,c:0};else if(i-1<homes.length)r=(i%2&&others.length)?others[i%others.length]:homes[i-1];else r={f:-1,c:0};
-    return{p,r,x:prev?prev.x:Math.random()*30,v:prev?prev.v:(Math.random()<.5?-1:1)*(.12+Math.random()*.15),sad:st.hap<50||r.f<0&&i>0,sick:!!(p.cid&&g.sick&&g.sick[p.cid])}});
-  gVisitors().forEach(p=>{const prev=old.find(w=>w.p.n===p.n&&w.p.vis);GM.walk.push({p,r:{f:-2},x:prev?prev.x:Math.random()*40,v:prev?prev.v:(Math.random()<.5?-1:1)*.1,sad:false,sick:false})})}
+    return{p,r,x:prev?prev.x:Math.random()*30,v:prev?prev.v:(Math.random()<.5?-1:1)*(.12+Math.random()*.15),sad:st.hap<50||r.f<0&&i>0,sick:!!(p.cid&&g.sick&&g.sick[p.cid])}});}
 let gTH;function gToast(t){const f=document.getElementById('gft');if(f){f.textContent=t;f.classList.add('hl');clearTimeout(gTH);gTH=setTimeout(()=>{f.classList.remove('hl');gHint()},3500)}}
-function gTap(x,y){const hit=GM.walk.find(w=>w.px!==undefined&&Math.abs(x-w.px)<=6&&y>=w.py-15&&y<=w.py+5);if(hit){gCard(hit);return}
+function gTap(x,y){if(x>=124&&x<=160&&y>=GTOP-36&&y<=GTOP-12){gShip();return}
+  const hit=GM.walk.find(w=>w.px!==undefined&&Math.abs(x-w.px)<=6&&y>=w.py-15&&y<=w.py+5);if(hit){gCard(hit);return}
   const f=Math.floor((y-GTOP)/GFH);if(y<GTOP){const w=GM.walk.find(w=>w.r.f<0);gMenu(null);if(w)gToast(GM.st.beds<GM.st.pop?'Hay gente sin casa en la superficie 🥶':'Lumi vigila la superficie 👀');return}
   if(f>=gFloors(GM.g)){gMenu(null);return}const c=Math.floor((x-GEX-8)/(GCW+4));if(c<0||c>2){gMenu(null);return}
   const r=gRoom(f,c);if(r){gMenu({r});return}if(GM.ro){gMenu(null);return}if(gCanBuild(f,c))gMenu({f,c});else{gMenu(null);gToast('Construye pegado a otra sala.')}}
+function gShip(){const m=document.getElementById('gmn');m.hidden=false;const vs=gVisitors();
+  m.innerHTML=`<p><b>🛸 Nave de interesados</b> <small>· ${vs.length} a bordo</small></p>${vs.length?vs.map(p=>{const c=p.c;return `<div class="grow"><span><b>${esc(p.n)}</b><small>${c.startWhen?'🚀 Quiere empezar: '+esc(monL(c.startWhen)):'Sin fecha de inicio'}${c.next?' · 🔔 '+esc(fmtD(c.next)):''}</small></span></div>`}).join(''):'<p><small>La nave está vacía. Marca negocios como «Interesado» en Clientes y subirán a bordo.</small></p>'}<button type="button" class="gc" data-a="gMn">Cerrar</button>`}
 function gCard(w){const m=document.getElementById('gmn');if(!m)return;m.hidden=false;const p=w.p,g=GM.g;
   if(p.vis){const c=p.c;m.innerHTML=`<p><b>🛸 ${esc(p.n)}</b> <small>· interesado</small><br><small>Espera en la nave a decidirse.</small>${c.startWhen?`<br><small>🚀 Quiere empezar: ${esc(monL(c.startWhen))}</small>`:''}${c.next?`<br><small>🔔 Volver a escribirle: ${esc(fmtD(c.next))}</small>`:''}</p><button type="button" class="gc" data-a="gMn">Cerrar</button>`;return}
   if(p.lumi){m.innerHTML=`<p><b>👩‍🚀 Lumi</b><br><small>La mascota de Lumiret. El único astronauta de la base: vigila que todo vaya bien.</small></p><button type="button" class="gc" data-a="gMn">Cerrar</button>`;return}
   const e=gEff(GM.st.pc,p),miss=Object.entries(e).filter(([k,v])=>v<100),sick=g.sick[p.cid],home=w.r.f<0?'Sin casa: vive a la intemperie 🥶':(GR[w.r.k].i+' '+GR[w.r.k].n);
-  m.innerHTML=`<p><b>${sick?'🤒 ':''}${esc(p.n)}</b> <small>· nivel ${p.lvl}${p.tier?` · ${'⭐'.repeat(Math.min(p.tier,5))}`:''}</small><br><small>${p.since?'Con Lumiret desde hace '+esc(gAge(p.lvl)):'Pon «Cliente desde» en su ficha para contar su tiempo'}${p.tier?` · ${p.tier*10}% más fuerte`:''}</small><br><small>${esc(home)}</small></p>
+  m.innerHTML=`<p><b>${sick?'🤒 ':''}${esc(p.n)}</b> <small>· nivel ${p.lvl}${p.tier?` · ${'⭐'.repeat(Math.min(p.tier,5))}`:''}</small><br><small>${p.since?'Con Lumiret desde hace '+esc(gAge(p.lvl)):'Pon «Cliente desde» en su ficha para contar su tiempo'}${p.tier?` · ${p.tier*10}% más fuerte`:''}</small><br><small>${esc(home)}</small>${w.sad&&!sick?'<br><small class="gsad">😟 Está triste: le faltan cosas o no tiene casa.</small>':''}</p>
   <div class="gcn">${Object.entries(GN).map(([k,[i,n]])=>`<span class="${e[k]<25?'bad':e[k]<100?'mid':''}">${i} ${e[k]}%</span>`).join('')}</div>
   <p><small>${miss.length?'Le falta: '+miss.map(([k])=>GN[k][1].toLowerCase()).join(', ')+'.':'Lo tiene todo cubierto 😊'}</small></p>
   ${sick&&!GM.ro?`<button type="button" data-a="gCure" data-v="${esc(p.cid)}" ${(g.coins||0)<GCURE?'disabled':''}>🏥 Llevar al hospital · 🪙 ${GCURE}</button>`:''}<button type="button" class="gc" data-a="gMn">Cerrar</button>`}
@@ -1161,13 +1164,13 @@ function gPx(ctx,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w,h)}
 function gAstro(ctx,x,y,suit,lumi,fr,sad){const b=sad?0:(fr%20<10?0:1);
   gPx(ctx,x-3,y-12,7,7,lumi?'#ffffff':suit);gPx(ctx,x-2,y-11,5,4,'#16303f');gPx(ctx,x-1,y-11,2,1,'#7fd3ff');
   gPx(ctx,x-3,y-5,7,6,lumi?'#e9eef2':suit);if(lumi)gPx(ctx,x-1,y-4,3,2,'#3cc4e8');gPx(ctx,x-5,y-5,2,4,lumi?'#cfd8de':suit);
-  gPx(ctx,x-3,y+1,3,3-b,'#8a96a0');gPx(ctx,x+1,y+1,3,2+b,'#8a96a0');if(sad&&(fr>>4)%2)gPx(ctx,x,y-17,1,3,'#ff6b5e')}
+  gPx(ctx,x-3,y+1,3,3-b,'#8a96a0');gPx(ctx,x+1,y+1,3,2+b,'#8a96a0')}
 function gHuman(ctx,x,y,p,fr,sad,sick){const b=sad||sick?0:(fr%20<10?0:1),sk=sick?'#a9c99a':p.skin;
   gPx(ctx,x-2,y-12,5,2,p.hair);gPx(ctx,x-2,y-10,5,4,sk);if(p.long){gPx(ctx,x-3,y-11,1,5,p.hair);gPx(ctx,x+3,y-11,1,5,p.hair)}gPx(ctx,x-1,y-9,1,1,'#222');gPx(ctx,x+1,y-9,1,1,'#222');
   gPx(ctx,x-3,y-6,7,6,p.shirt);gPx(ctx,x-4,y-6,1,4,sk);gPx(ctx,x+4,y-6,1,4,sk);
   gPx(ctx,x-2,y,2,3-b,'#2e3a59');gPx(ctx,x+1,y,2,2+b,'#2e3a59');
-  if(sick&&(fr>>4)%2){gPx(ctx,x+4,y-15,3,3,'#fff');gPx(ctx,x+5,y-14,1,1,'#e2685e')}else if(sad&&(fr>>4)%2)gPx(ctx,x,y-16,1,3,'#ff6b5e')}
-function gDraw(){const {ctx,g,sy,t}=GM;ctx.imageSmoothingEnabled=false;gPx(ctx,0,0,180,300,'#07111c');
+  if(sick&&(fr>>4)%2){gPx(ctx,x+4,y-15,3,3,'#fff');gPx(ctx,x+5,y-14,1,1,'#e2685e')}}
+function gDraw(){const {ctx,g,sy,t}=GM;ctx.setTransform(3,0,0,3,0,0);ctx.imageSmoothingEnabled=false;gPx(ctx,0,0,180,300,'#07111c');
   ctx.save();ctx.translate(0,-sy);
   for(let i=0;i<40;i++){const sx=(i*53)%180,syy=(i*97)%(GTOP-20);gPx(ctx,sx,syy,1,1,(t>>4)%40===i%40?'#fff':'#9fb3c8')}
   ctx.fillStyle='#3b82c4';ctx.beginPath();ctx.arc(150,22,11,0,7);ctx.fill();gPx(ctx,144,18,6,4,'#4f9d5d');gPx(ctx,151,25,5,3,'#4f9d5d');
@@ -1189,9 +1192,10 @@ function gDraw(){const {ctx,g,sy,t}=GM;ctx.imageSmoothingEnabled=false;gPx(ctx,0
       if(r.k==='cin'){gPx(ctx,x+4,y+7,GCW-8,10,'#f8f3e3');gPx(ctx,x+6,y+9,(t%60)/2,6,'#e2685e88')}
       if(dim&&r.k!=='sol'&&(t>>5)%2){ctx.globalAlpha=.35;gPx(ctx,x+1,y+3,GCW-2,GFH-6,'#000');ctx.globalAlpha=1}}
     else if(!GM.ro&&gCanBuild(f,c)){ctx.globalAlpha=.35+.25*Math.sin(t/10);gPx(ctx,x,y+2,GCW,GFH-4,'#9fb3c8');ctx.globalAlpha=1;gPx(ctx,x+GCW/2-1,y+GFH/2-4,2,8,'#07111c');gPx(ctx,x+GCW/2-4,y+GFH/2-1,8,2,'#07111c')}}
-  const cnt={};GM.walk.forEach((w,i)=>{let bx,by,mx;if(w.r.f===-2){bx=110;by=GTOP-17;mx=60}else if(w.r.f<0){bx=40;by=GTOP-17;mx=60}else{const [x,y]=gCellXY(w.r.f,w.r.c);bx=x+6;by=y+GFH-7;mx=GCW-14}
+  const cnt={},lab=[];GM.walk.forEach((w,i)=>{let bx,by,mx;if(w.r.f===-2){bx=110;by=GTOP-17;mx=60}else if(w.r.f<0){bx=40;by=GTOP-17;mx=60}else{const [x,y]=gCellXY(w.r.f,w.r.c);bx=x+6;by=y+GFH-7;mx=GCW-14}
     if(w.sick?t%6===0:(!w.sad||t%3===0))w.x+=w.v;if(w.x<0||w.x>mx){w.v=-w.v;w.x=Math.max(0,Math.min(mx,w.x))}
-    w.px=bx+w.x;w.py=by;if(w.p.lumi)gAstro(ctx,w.px,by,'#fff',true,t+i*7,false);else gHuman(ctx,w.px,by,w.p,t+i*7,w.sad,w.sick)});
+    w.px=bx+w.x;w.py=by;if(w.p.lumi)gAstro(ctx,w.px,by,'#fff',true,t+i*7,false);else gHuman(ctx,w.px,by,w.p,t+i*7,w.sad,w.sick);
+    const nm=w.p.n.length>14?w.p.n.slice(0,13)+'…':w.p.n;ctx.font='600 4px system-ui,sans-serif';ctx.textAlign='center';let ly=by-15;while(lab.some(l=>Math.abs(l[0]-w.px)<ctx.measureText(nm).width/2+l[2]/2+1&&Math.abs(l[1]-ly)<4.5))ly-=4.5;lab.push([w.px,ly,ctx.measureText(nm).width]);ctx.lineWidth=1.2;ctx.strokeStyle='#07111c';ctx.strokeText(nm,w.px,ly);ctx.fillStyle=w.sick?'#b8f5a0':'#ffffff';ctx.fillText(nm,w.px,ly)});
   ctx.restore()}
 /* ---------- CONTENIDO: lo aprobado, por mes ---------- */
 function kSrc(t,x){if(x.src){const st=byId('tasks',x.src.tid);if(st){const sx=x.src.sid?(st.steps||[]).find(y=>y.id===x.src.sid):st;if(sx)return{t:st,x:sx}}}
