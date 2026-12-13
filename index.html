@@ -1076,8 +1076,8 @@ function gPeople(own){own=own||(GM&&GM.g&&GM.g.owner)||meId();const cl=S.clients
   return [{n:'Lumi',lumi:true},...cl.map(c=>{const h=gHash(c.id+c.name),lvl=gMonths(c.since);return{n:c.name,cid:c.id,since:c.since||'',lvl,tier:Math.floor(lvl/12),...gLook(c),tk:gTasks(c.id)}})]}
 const GPANTS=['#3a4a78','#5a4636','#2f5d50','#6b3f5c','#444a55','#7a5c2e'];
 const GEYE=['#3b6fd8','#4a8f3c','#6b4226','#2b2b2b','#7a9fb5','#9a6a2f'],GDRESS=['#f4a6c6','#c9a7ff','#ffd166','#7fc8f8','#ef8a8a','#9be29b'];
-function gTasks(cid){const td=TODAY();let pend=0,late=0;S.tasks.forEach(t=>{if(t.clientId!==cid||t.fromAv)return;if(['hecho','aprobada'].includes(t.status))return;pend++;if(t.due&&t.due<td)late++});const calm=Math.max(0,100-pend*15-late*25);return{pend,late,calm,mood:!pend?'feliz':(late||pend>=4)?'enfadado':'normal'}}
-const GEXC=[[/fustariega/i,{long:0,dress:0,hair:'#1a1a1a',beard:1,shirt:'#f28c38'}]];
+function gTasks(cid){const td=TODAY(),op=v=>['pendiente','haciendo'].includes(v);let pend=0,late=0;S.tasks.forEach(t=>{if(t.clientId!==cid||t.fromAv)return;const st=t.steps||[];if(st.length)st.forEach(y=>{if(!op(stS(y)))return;pend++;const d=y.due||t.due;if(d&&d<td)late++});else if(op(t.status)){pend++;if(t.due&&t.due<td)late++}});const calm=Math.max(0,100-pend*15-late*25);return{pend,late,calm,mood:!pend?'feliz':(late||pend>=4)?'enfadado':'normal'}}
+const GEXC=[[/fustariega/i,{long:0,dress:0,hair:'#1a1a1a',beard:1,shirt:'#f28c38',eye:'#6b4226'}]];
 function gLook(c){const ex=(GEXC.find(([re])=>re.test(c.name||''))||[])[1]||{};return{...gLook0(c),...ex}}
 function gLook0(c){const h=gHash(c.id+c.name),fem=gFem(c.name,h);return{skin:GSKIN[h%GSKIN.length],hair:GHAIR[(h>>3)%GHAIR.length],shirt:fem&&(h>>12)%2?GDRESS[(h>>6)%GDRESS.length]:GSHIRT[(h>>6)%GSHIRT.length],dress:fem&&(h>>12)%2,eye:GEYE[(h>>15)%GEYE.length],pants:GPANTS[(h>>18)%GPANTS.length],long:fem}}
 const gFem=(n,h)=>{const l=(n||'').toLowerCase().normalize('NFD').replace(/[^a-z]/g,'').slice(-1);return 'ae'.includes(l)&&l?1:'iou'.includes(l)&&l?0:(h>>9)%2};
@@ -1218,8 +1218,8 @@ function gHuman(c,x,y,p,fr,sad,sick,lie,mood){const sk=sick?'#b9d9a6':p.skin;
   gC(c,x,hy,4.6,sk,.6);
   c.beginPath();c.arc(x,hy-.4,4.7,Math.PI*1.03,Math.PI*1.97);c.lineTo(x+4.6,hy-1);c.quadraticCurveTo(x+1,hy-3.2,x-1,hy-1.8);c.quadraticCurveTo(x-3,hy-2.8,x-4.6,hy-1);c.closePath();c.fillStyle=p.hair;c.fill();c.lineWidth=.5;c.strokeStyle=GOL;c.stroke();
   if(p.long){gC(c,x+4.2,hy-3.2,1.3,p.shirt)}
-  if(p.beard){c.beginPath();c.arc(x,hy+.8,4.5,.15,Math.PI-.15);c.quadraticCurveTo(x-2,hy+3.2,x,hy+2.6);c.quadraticCurveTo(x+2,hy+3.2,x+4.4,hy+1.4);c.fillStyle=p.hair;c.fill()}
-  gFace(c,x,hy+.6,mood,sick,p.eye,p.long,fr);if(p.beard){c.fillStyle=p.hair;c.beginPath();c.ellipse(x-1,hy+2.5,1.2,.45,-.2,0,7);c.ellipse(x+1,hy+2.5,1.2,.45,.2,0,7);c.fill()}
+  if(p.beard){c.beginPath();c.arc(x,hy+.8,4.4,.25,Math.PI-.25);c.quadraticCurveTo(x,hy+2.2,x+4.2,hy+1.9);c.fillStyle='#1a1a1a1f';c.fill()}
+  gFace(c,x,hy+.6,mood,sick,p.eye,p.long,fr);
   if(mood==='enfadado'){for(let k=0;k<3;k++){const s2=(fr+k*11)%33;c.globalAlpha=1-s2/33;gC(c,x-2+k*2+Math.sin(s2/4),hy-6-s2/2.2,1+s2/18,'#a9adb8');c.globalAlpha=1}}
   else if(mood==='feliz'&&(fr>>5)%4===0)gHeart(c,x+5,hy-5,1.4,'#ff7aa2');
   if(sick&&(fr>>4)%2){gR(c,x+3.4,hy-7,1.2,4,.6,'#fff',.3);gC(c,x+4,hy-3,.8,'#e2685e')}}
@@ -1259,7 +1259,7 @@ function gDraw(){const {ctx:c,g,sy,t}=GM;c.setTransform(3,0,0,3,0,0);c.imageSmoo
   c.fillStyle='#5b5894';c.beginPath();c.moveTo(0,GTOP-12);for(let i=0;i<=180;i+=12)c.quadraticCurveTo(i+6,GTOP-26-(i*13%9),i+12,GTOP-16);c.lineTo(180,GTOP);c.lineTo(0,GTOP);c.fill();
   const gs=c.createLinearGradient(0,GTOP-18,0,GTOP);gs.addColorStop(0,'#e4e0f7');gs.addColorStop(1,'#bdb7e0');c.fillStyle=gs;c.beginPath();c.moveTo(0,GTOP-14);for(let i=0;i<=180;i+=20)c.quadraticCurveTo(i+10,GTOP-19,i+20,GTOP-14);c.lineTo(180,GTOP);c.lineTo(0,GTOP);c.fill();c.lineWidth=.8;c.strokeStyle=GOL;c.stroke();
   [[32,GTOP-8,5],[118,GTOP-6,7],[70,GTOP-4,3]].forEach(([a,b,r])=>gE(c,a,b,r,r*.35,'#a9a2d4'));
-  c.strokeStyle=GOL;c.lineWidth=.6;c.beginPath();c.moveTo(10,GTOP-14);c.lineTo(10,GTOP-30);c.stroke();c.beginPath();c.moveTo(10,GTOP-30);c.quadraticCurveTo(15,GTOP-28+Math.sin(t/8),19,GTOP-29);c.lineTo(19,GTOP-24);c.quadraticCurveTo(15,GTOP-23+Math.sin(t/8),10,GTOP-25);c.fillStyle=GM.edit?'#ffd166':'#e2685e';c.fill();c.stroke();if(GM.edit){c.globalAlpha=.3+.2*Math.sin(t/6);gC(c,14,GTOP-27,8,'#ffd166');c.globalAlpha=1}else if(!GM.ro&&(t>>5)%6===0){c.font='5px system-ui';c.fillText('👆',20,GTOP-31)}
+  c.strokeStyle=GOL;c.lineWidth=.6;c.beginPath();c.moveTo(10,GTOP-14);c.lineTo(10,GTOP-30);c.stroke();c.beginPath();c.moveTo(10,GTOP-30);c.quadraticCurveTo(15,GTOP-28+Math.sin(t/8),19,GTOP-29);c.lineTo(19,GTOP-24);c.quadraticCurveTo(15,GTOP-23+Math.sin(t/8),10,GTOP-25);c.fillStyle=GM.edit?'#ffd166':'#e2685e';c.fill();c.stroke();if(GM.edit){c.globalAlpha=.3+.2*Math.sin(t/6);gC(c,14,GTOP-27,8,'#ffd166');c.globalAlpha=1}
   (g.deco||[]).forEach(d=>gDecoArt(c,d.k,GSLOT[d.s],GTOP-14,t));
   if(GM.edit&&!GM.ro)GSLOT.forEach((x,i)=>{if(!(g.deco||[]).some(d=>d.s===i)){c.setLineDash([1.5,1.5]);gC(c,x,GTOP-20,5,'#ffffff18');c.lineWidth=.6;c.strokeStyle='#ffffffaa';c.stroke();c.setLineDash([]);c.font='600 6px system-ui';c.fillStyle='#fff';c.textAlign='center';c.fillText('+',x,GTOP-17.8)}});
   gShipArt(c,128,GTOP-34,t);
