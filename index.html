@@ -531,7 +531,8 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .greet .gd{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:#a9d8f0cc}
 .greet h1{font-size:clamp(22px,6vw,28px);font-weight:700;margin:2px 0 8px;max-width:none;line-height:1.12;letter-spacing:-.02em}
 .greet .gs{font-size:12.5px;padding:4px 10px;justify-self:start;background:#ffffff14;border:.5px solid #ffffff26}
-.greet .planets{width:min(46%,200px);right:-24px;top:-14px;opacity:.85}
+.greet .planets{width:min(40%,170px);right:6px;top:-4px;opacity:.85}
+.hmore{display:block;margin:8px auto 0;border:0;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:8px}.hmore:active{background:var(--line)}
 .greet .splash{position:relative;grid-column:2;grid-row:1/span 3;right:auto;bottom:auto;justify-self:end;align-self:end;margin:0 -8px -6px 0;max-width:100%;white-space:normal;font-size:14px;line-height:1.15;text-wrap:balance;animation:splash .55s ease-in-out infinite alternate,spin .5s cubic-bezier(.2,1.6,.4,1) both}
 .greet .splash.long{font-size:10.5px;line-height:1.2;transform:rotate(-6deg)}
 @keyframes spin{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
@@ -904,8 +905,10 @@ function vInicio(){
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${(()=>{const rows=[];top.forEach(x=>{const cn=cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente',st=(x.steps||[]).filter(y=>['pendiente','haciendo'].includes(stS(y)));
     if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo',due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo',due:x.due})});
-    rows.sort((a,b)=>(b.on?1:0)-(a.on?1:0));
-    return rows.map(r=>{const late=r.due&&r.due<t,doing=isMk()?'Publicando':'Editando';return `<div class="mt ${r.on?'on':''}"><button type="button" class="mtk" data-a="homeGo" data-id="${esc(r.x.id)}" data-s="${r.y?esc(r.y.id):''}" aria-pressed="${r.on}" aria-label="${r.on?'Dejar de hacer':'Empezar'}: ${esc(r.txt)}">${r.on?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':''}</button><a class="mtt" href="#tareas"><span class="mdot ${ageC(r.x)||(late?'lt':'')}"></span><span><b class="mcl">${esc(r.cn)}</b> – ${esc(r.txt)}</span></a><span class="md ${late?'late':''}">${r.on?'<b class="enl">'+doing+'</b>':esc(r.due?fmtD(r.due):'')}</span></div>`}).join('')})()||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
+    rows.sort((a,b)=>(b.on?1:0)-(a.on?1:0)||(a.due||'9999').localeCompare(b.due||'9999'));
+    const dl=d=>d?Math.round((parseD(d)-parseD(t))/864e5):99,urg=r=>r.on||dl(r.due)<2,vis1=rows.filter(urg),hid=rows.filter(r=>!urg(r)),shown=UI.hmore?rows:vis1;
+    if(!rows.length)return '';
+    return (shown.length?'':'<p class="emp">Nada urgente hoy 🎉</p>')+shown.map(r=>{const late=r.due&&r.due<t,doing=isMk()?'Publicando':'Editando';return `<div class="mt ${r.on?'on':''}"><button type="button" class="mtk" data-a="homeGo" data-id="${esc(r.x.id)}" data-s="${r.y?esc(r.y.id):''}" aria-pressed="${r.on}" aria-label="${r.on?'Dejar de hacer':'Empezar'}: ${esc(r.txt)}">${r.on?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':''}</button><a class="mtt" href="#tareas"><span class="mdot ${ageC(r.x)||(late?'lt':'')}"></span><span><b class="mcl">${esc(r.cn)}</b> – ${esc(r.txt)}</span></a><span class="md ${late?'late':''}">${r.on?'<b class="enl">'+doing+'</b>':esc(r.due?fmtD(r.due):'')}</span></div>`}).join('')+(hid.length?`<button type="button" class="hmore" data-a="hmore">${UI.hmore?'Mostrar menos':'Cargar más ('+hid.length+')'}</button>`:'')})()||'<p class="emp">Nada pendiente. ¡Bien!</p>'}</section>
   ${(()=>{const rv=[];vis().forEach(t=>{const ok=x=>!t.shared||x.revBy!==meId(),st=t.steps||[];if(st.length)st.forEach(x=>{if(stS(x)==='revision'&&ok(x))rv.push({t,x})});else if(t.status==='revision'&&ok(t))rv.push({t,x:t})});return rv.length?`<section class="box revbox"><div class="bh"><h2>Para revisar</h2><a href="#tareas" data-a="trev">${rv.length} · Revisar</a></div>${rv.map(({t,x})=>`<a class="rvr" href="#tareas" data-a="trev"><span class="rvav" title="Lo manda ${esc((mem(x.revBy)||{}).name||'')}">${x.revBy&&mem(x.revBy)?avH(mem(x.revBy),'sm'):'<span class="mdot rv"></span>'}</span><span class="rvt"><b>${esc(cli(t.clientId)?cli(t.clientId).name:proj(t.projectId)?proj(t.projectId).name:'Sin cliente')}</b><small>${esc(x===t?t.title:x.t)}</small>${lkChips(x,t)}</span><span class="chev">›</span></a>`).join('')}</section>`:''})()}
   <section class="box"><div class="bh"><h2>El equipo ahora</h2></div>${S.members.length<2?'<p class="emp" style="font-size:14px">Añade a tu equipo en <a href="#ajustes">Ajustes</a>.</p>':''}
   ${team.map(({m:x,d})=>`<button type="button" class="tm" ${d.id?`data-a="${d.k==='ev'?'editEvent':'editTask'}" data-id="${esc(d.id)}"`:''}><span class="avw" style="--dc:${DC[d.st]}">${avH(x,"lg")}</span><span class="rt"><b class="tn">${esc(x.name)}</b><span class="tx">${esc(d.txt)}${d.sub?' · '+esc(d.sub):''}</span></span><span class="stp2 ${stc(d.st)}">${STL[d.st]}</span></button>`).join('')}</section>
@@ -1727,6 +1730,7 @@ document.addEventListener('click',async e=>{
   switch(a){
   case 'close':closeS();break;
   case 'kcli':UI.kcli=v||'';render();break;
+  case 'hmore':UI.hmore=!UI.hmore;render();break;
   case 'egg':{const n=Date.now();gOpen.tp=(gOpen.tp||[]).filter(x=>n-x<700);gOpen.tp.push(n);if(gOpen.tp.length>=3){gOpen.tp=[];gOpen()}}break;
   case 'gClose':gClose();break;
   case 'gBuild':case 'gUp':case 'gMn':case 'gCure':gAct(a,v);break;
