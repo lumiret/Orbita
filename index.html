@@ -1081,7 +1081,7 @@ function gPeople(own){own=own||(GM&&GM.g&&GM.g.owner)||meId();const cl=S.clients
 const GPANTS=['#3a4a78','#5a4636','#2f5d50','#6b3f5c','#444a55','#7a5c2e'];
 const GEYE=['#3b6fd8','#4a8f3c','#6b4226','#2b2b2b','#7a9fb5','#9a6a2f'],GDRESS=['#f4a6c6','#c9a7ff','#ffd166','#7fc8f8','#ef8a8a','#9be29b'];
 function gTasks(cid){const td=TODAY(),op=v=>['pendiente','haciendo'].includes(v);let pend=0,late=0;S.tasks.forEach(t=>{if(t.clientId!==cid||t.fromAv)return;const st=t.steps||[];if(st.length)st.forEach(y=>{if(!op(stS(y)))return;pend++;const d=y.due||t.due;if(d&&d<td)late++});else if(op(t.status)){pend++;if(t.due&&t.due<td)late++}});const calm=Math.max(0,100-pend*15-late*25);return{pend,late,calm,mood:!pend?'feliz':(late||pend>=4)?'enfadado':'normal'}}
-const GEXC=[[/fustariega/i,{long:0,dress:0,hair:'#1a1a1a',beard:1,shirt:'#f28c38',eye:'#6b4226'}]];
+const GEXC=[[/fustariega/i,{long:0,dress:0,hair:'#1a1a1a',beard:1,shirt:'#f28c38',eye:'#6b4226'}],[/a\s*capricho/i,{long:0,dress:0,hair:'#f4f4f6',skin:'#ffe8d6',eye:'#8fc9ea',beard:0}]];
 function gLook(c){const ex=(GEXC.find(([re])=>re.test(c.name||''))||[])[1]||{};return{...gLook0(c),...ex}}
 function gLook0(c){const h=gHash(c.id+c.name),fem=gFem(c.name,h);return{skin:GSKIN[h%GSKIN.length],hair:GHAIR[(h>>3)%GHAIR.length],shirt:fem&&(h>>12)%2?GDRESS[(h>>6)%GDRESS.length]:GSHIRT[(h>>6)%GSHIRT.length],dress:fem&&(h>>12)%2,eye:GEYE[(h>>15)%GEYE.length],pants:GPANTS[(h>>18)%GPANTS.length],long:fem}}
 const gFem=(n,h)=>{const l=(n||'').toLowerCase().normalize('NFD').replace(/[^a-z]/g,'').slice(-1);return 'ae'.includes(l)&&l?1:'iou'.includes(l)&&l?0:(h>>9)%2};
