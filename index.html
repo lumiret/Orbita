@@ -721,7 +721,7 @@ const LOGA=(n,p)=>n==='revision'?'Enviado a revisión':n==='aprobada'||n==='hech
 function trackLog(){const me=meId(),now=Date.now();if(!me)return;S.tasks.forEach(t=>{[t,...(t.steps||[])].forEach(x=>{const st=x===t?t.status:stS(x),ll=JSON.stringify((x.links||[]).filter(y=>y.u));
   if(x._ls===undefined){x._ls=st;x._ll=ll;return}
   const add=a=>{(x.log=x.log||[]).push({w:me,a,at:now});if(x.log.length>30)x.log=x.log.slice(-30)};
-  if(x._ls!==st){add(LOGA(st,x._ls));{const dn=v=>['revision','hecho','aprobada'].includes(v);if(x!==t){if(dn(st)&&!dn(x._ls)&&!x.coin){x.coin=me;coinAdd(5)}}else{const fin=(t.steps||[]).length?['hecho','aprobada'].includes(st):dn(st);if(fin&&!t.coinT){t.coinT=me;coinAdd(10+(PB&&PB.mission&&PB.mission.tid===t.id?2:0))}}}x._ls=st}
+  if(x._ls!==st){add(LOGA(st,x._ls));if(st==='haciendo')x.doBy=me;{const dn=v=>['revision','hecho','aprobada'].includes(v);if(x!==t){if(dn(st)&&!dn(x._ls)&&!x.coin){x.coin=me;coinAdd(5)}}else{const fin=(t.steps||[]).length?['hecho','aprobada'].includes(st):dn(st);if(fin&&!t.coinT){t.coinT=me;coinAdd(10+(PB&&PB.mission&&PB.mission.tid===t.id?2:0))}}}x._ls=st}
   if(x._ll!==ll){add(x._ll&&x._ll!=='[]'?'Enlaces cambiados':'Enlaces añadidos');x._ll=ll}})})}
 function recCoins(){const me=meId(),td=TODAY(),now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes());if(!me)return;S.events.forEach(e=>{if(e.type!=='grabacion'||!(e.assignee===me||(e.with||[]).includes(me)))return;const d=e.dateEnd||e.date;if(!d||d>td||(d===td&&(e.end||e.time||'23:59')>hm))return;e.cg=e.cg||{};if(e.cg[me])return;e.cg[me]=1;coinAdd(3)})}
 const lastLog=x=>{const l=(x.log||[]).slice(-1)[0];if(!l)return'';const m=mem(l.w);return `<small class="lg">${esc(l.a)} · ${esc(m?m.name:'—')} · ${esc(ago(l.at))}</small>`};
@@ -836,9 +836,10 @@ function doing(m){
   if(cur){const c=cli(cur.clientId),cn=c?c.name:(cur.place||'');
     const tx={publicacion:'Publicando'+(cn?' para '+cn:''),edicion:'Editando '+(cn?'para '+cn:'«'+cur.title+'»'),grabacion:'Grabando '+(cn?'en '+cn:'«'+cur.title+'»'),visita:'Visitando '+(cn||'«'+cur.title+'»'),reunion:'En una reunión'+(cn?' con '+cn:''),entrega:'Preparando una entrega'+(cn?' para '+cn:''),ocio:'De '+cur.title.toLowerCase()}[cur.type]||'En «'+cur.title+'»';
     return {st:cur.type,id:cur.id,k:'ev',txt:tx,sub:'Hasta las '+endS(cur)}}
-  const tk=S.tasks.find(x=>has(x,m.id)&&x.status==='haciendo');
+  const mine2=(x,y)=>y.doBy?y.doBy===m.id:has(x,m.id)&&tArea(x)===ROLE(m.id);let sxD=null;
+  const tk=S.tasks.find(x=>{const st=x.steps||[];if(st.length){sxD=st.find(y=>stS(y)==='haciendo'&&mine2(x,y));return !!sxD}return x.status==='haciendo'&&mine2(x,x)});
   if(!tk&&m.id!==meId()&&m.now&&m.now.priv&&Date.now()-m.now.at<12*3600e3)return {st:'edicion',id:'',k:'task',txt:'Editando · Personal',sub:''};
-  if(tk){if(tArea(tk)==='mk'){const sx=(tk.steps||[]).find(y=>stS(y)==='haciendo'),c=cli(tk.clientId);return {st:'publicacion',id:tk.shared?tk.id:'',k:'task',txt:tk.shared?(sx?sx.t:'«'+tk.title+'»'):'Marketing · Personal',sub:tk.shared&&c?c.name:''}}if(!tk.shared)return {st:'edicion',id:m.id===meId()?tk.id:'',k:'task',txt:'Editando · Personal',sub:''};const c=cli(tk.clientId),sx=(tk.steps||[]).find(y=>stS(y)==='haciendo');return {st:'edicion',id:tk.id,k:'task',txt:sx?sx.t:'Editando «'+tk.title+'»',sub:c?c.name:tk.title}}
+  if(tk){if(tArea(tk)==='mk'){const sx=sxD,c=cli(tk.clientId);return {st:'publicacion',id:tk.shared?tk.id:'',k:'task',txt:tk.shared?(sx?sx.t:'«'+tk.title+'»'):'Marketing · Personal',sub:tk.shared&&c?c.name:''}}if(!tk.shared)return {st:'edicion',id:m.id===meId()?tk.id:'',k:'task',txt:'Editando · Personal',sub:''};const c=cli(tk.clientId),sx=sxD;return {st:'edicion',id:tk.id,k:'task',txt:sx?sx.t:'Editando «'+tk.title+'»',sub:c?c.name:tk.title}}
   const nx=evs.find(e=>toM(e.time)>mins&&evVis(e));
   return {st:'free',id:nx?nx.id:'',k:'ev',txt:'Sin nada en marcha',sub:nx?'Luego: '+nx.title+' a las '+nx.time:''};
 }
