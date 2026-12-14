@@ -456,6 +456,7 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .gbl{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.gbl button{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px 4px}.gbl span{font-size:18px}.gbl small{color:#ffe066;opacity:1}
 .bin img[data-a=egg]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .b.warn.sure{background:#e5484d;color:#fff}
+.tpers{display:flex;align-items:center;gap:6px;justify-content:flex-start!important}.tpers>span:last-child{margin-left:auto}.tpers .av{width:22px;height:22px;font-size:9px}.rolep{font-style:normal;font-size:11px;font-weight:600;color:var(--mut);margin-left:2px}
 .kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
 .ktile b{font-size:12px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktile small{font-size:10.5px;color:var(--mut);width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;min-height:2.5em}.ktile .kl{margin-top:5px}
 .ksh{position:relative;background:light-dark(#f2f2f7,#1c1c1e)!important;padding:14px 14px 18px!important}
@@ -838,7 +839,7 @@ function doing(m){
   if(cur){const c=cli(cur.clientId),cn=c?c.name:(cur.place||'');
     const tx={publicacion:'Publicando'+(cn?' para '+cn:''),edicion:'Editando '+(cn?'para '+cn:'«'+cur.title+'»'),grabacion:'Grabando '+(cn?'en '+cn:'«'+cur.title+'»'),visita:'Visitando '+(cn||'«'+cur.title+'»'),reunion:'En una reunión'+(cn?' con '+cn:''),entrega:'Preparando una entrega'+(cn?' para '+cn:''),ocio:'De '+cur.title.toLowerCase()}[cur.type]||'En «'+cur.title+'»';
     return {st:cur.type,id:cur.id,k:'ev',txt:tx,sub:'Hasta las '+endS(cur)}}
-  const mine2=(x,y)=>y.doBy?y.doBy===m.id:has(x,m.id)&&tArea(x)===ROLE(m.id);let sxD=null;
+  const mine2=(x,y)=>y.doBy?y.doBy===m.id:(x.assignee===m.id||(!x.assignee&&has(x,m.id)))&&tArea(x)===ROLE(m.id);let sxD=null;
   const tk=S.tasks.find(x=>{const st=x.steps||[];if(st.length){sxD=st.find(y=>stS(y)==='haciendo'&&mine2(x,y));return !!sxD}return x.status==='haciendo'&&mine2(x,x)});
   if(!tk&&m.id!==meId()&&m.now&&m.now.priv&&Date.now()-m.now.at<12*3600e3)return {st:'edicion',id:'',k:'task',txt:'Editando · Personal',sub:''};
   if(tk){if(tArea(tk)==='mk'){const sx=sxD,c=cli(tk.clientId);return {st:'publicacion',id:tk.shared?tk.id:'',k:'task',txt:tk.shared?(sx?sx.t:'«'+tk.title+'»'):'Marketing · Personal',sub:tk.shared&&c?c.name:''}}if(!tk.shared)return {st:'edicion',id:m.id===meId()?tk.id:'',k:'task',txt:'Editando · Personal',sub:''};const c=cli(tk.clientId),sx=sxD;return {st:'edicion',id:tk.id,k:'task',txt:sx?sx.t:'Editando «'+tk.title+'»',sub:c?c.name:tk.title}}
@@ -917,7 +918,7 @@ function vInicio(){
   return `<section class="greet" data-cat="${moti(m,mine).c}">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p>${msgHTML(curMsg(mo.c))}`})()}</section>
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${(()=>{const rows=[];top.forEach(x=>{const cn=cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente',st=(x.steps||[]).filter(y=>['pendiente','haciendo'].includes(stS(y)));
-    if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo',due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo',due:x.due})});
+    const meOn=o=>o.doBy?o.doBy===meId():x.assignee===meId()||!x.assignee;if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo'&&meOn(y),due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo'&&meOn(x),due:x.due})});
     rows.sort((a,b)=>(b.on?1:0)-(a.on?1:0)||(a.due||'9999').localeCompare(b.due||'9999'));
     const dl=d=>d?Math.round((parseD(d)-parseD(t))/864e5):99,urg=r=>r.on||dl(r.due)<2,vis1=rows.filter(urg),hid=rows.filter(r=>!urg(r)),shown=UI.hmore?rows:vis1;
     if(!rows.length)return '';
@@ -938,7 +939,7 @@ function syncTask(t){const st=t.steps||[];st.forEach(x=>{x.status=stS(x);x.done=
 function jobCard(t,mode){
   const c=cli(t.clientId),p=proj(t.projectId),late=t.due&&t.due<TODAY()&&t.status!=='hecho',st=t.steps||[],dn=st.filter(x=>stS(x)==='hecho').length,pc=st.length?Math.round(100*dn/st.length):0;
   mode=mode||(t.status==='hecho'?'done':t.status==='haciendo'?'doing':'pend');
-  const rows=st.filter(x=>mode==='done'||(mode==='rev'?isRev(stS(x)):stS(x)===(mode==='doing'?'haciendo':'pendiente')));
+  const rows=st.filter(x=>mode==='done'||(mode==='all'?['pendiente','haciendo'].includes(stS(x)):mode==='rev'?isRev(stS(x)):stS(x)===(mode==='doing'?'haciendo':'pendiente')));
   const revUI=(x,sid)=>{const s2=x.status||stS(x),by=mem(x.revBy),ap=mem(x.appBy);if(s2==='revision')return `<div class="revb"><small>Enviado por ${esc(by?by.name:'—')}</small>${lkChips(x,t,sid,x.revBy===meId())}${t.shared&&x.revBy===meId()?'<small class="rw">Esperando a que lo revise otra persona</small>':`<span class="rbtns"><button type="button" class="b sm pri" data-a="approve" data-id="${esc(t.id)}" data-s="${sid}">${t.shared?'Aprobar':'Aprobar y terminar'}</button><button type="button" class="b sm" data-a="changes" data-id="${esc(t.id)}" data-s="${sid}">Pedir cambios</button></span>`}</div>`;if(s2==='aprobada')return `<div class="revb ok"><small>Aprobado por ${esc(ap?ap.name:'—')}</small>${lkChips(x,t)}<button type="button" class="b sm pri" data-a="finish" data-id="${esc(t.id)}" data-s="${sid}">Listo del todo ✓</button></div>`;return ''};
   return `<article class="job ${mode!=='done'?ageC(t):''} ${t.shared?'':'priv'} ${mode==='done'?'done':''}">
   <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${cliPic(c,'xs')}${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>${t.start&&mode!=='done'?`<span class="age ${ageC(t)}">${esc(ageL(t))}</span>`:''}
@@ -948,8 +949,8 @@ function jobCard(t,mode){
   ${st.length?`<div class="prog"><i style="width:${pc}%"></i></div>`:''}
   ${st.length?`<ul class="subs">${rows.map(x=>{const s2=stS(x);return `<li class="${s2==='hecho'?'on':''}">${s2==='pendiente'?`<button type="button" class="sgo" data-a="stStart" data-id="${esc(t.id)}" data-s="${esc(x.id)}" aria-label="Empezar ${esc(x.t)}">▶</button>`:s2==='haciendo'?`<span class="sdo" title="En ello">●</span>`:isRev(s2)?'<span class="sdo rv">◆</span>':'<span class="sdn">✓</span>'}<button type="button" class="stt" data-a="stOpen" data-id="${esc(t.id)}" data-s="${esc(x.id)}">${esc(x.t)}${x.due?`<small> · entrega ${esc(fmtD(x.due))}</small>`:''}${lastLog(x)}</button>${s2==='haciendo'?'<span class="enl">En ello</span>':isRev(s2)?`<span class="enl ${s2==='aprobada'?'okk':'rvk'}">${s2==='aprobada'?'Aprobada':'Revisión'}</span>`:''}${x.note&&s2==='haciendo'?`<small class="chg">Cambios: ${esc(x.note)}</small>`:''}${mode==='rev'?revUI(x,esc(x.id)):''}</li>`}).join('')}</ul>`:''}
   ${!st.length&&mode==='rev'?revUI(t,''):''}${!st.length&&t.note&&t.status==='haciendo'?`<p class="chg">Cambios pedidos: ${esc(t.note)}</p>`:''}
-  ${mode==='pend'?`<form class="subadd" data-f2="sub" data-id="${esc(t.id)}"><input class="inp" placeholder="${tArea(t)==='mk'?'+ Subtarea (postear reel, stories…)':'+ Subtarea (editar fotos, reel…)'}" aria-label="Nueva subtarea"></form>`:''}
-  ${mode==='doing'&&st.length?'<p class="enello" style="margin:6px 0 0">'+(isMk()?'Cuando subas una parte, tócala y pon el enlace.':'Cuando acabes una parte, tócala y mándala a revisión con el enlace.')+'</p>':''}
+  ${mode==='pend'||mode==='all'?`<form class="subadd" data-f2="sub" data-id="${esc(t.id)}"><input class="inp" placeholder="${tArea(t)==='mk'?'+ Subtarea (postear reel, stories…)':'+ Subtarea (editar fotos, reel…)'}" aria-label="Nueva subtarea"></form>`:''}
+  ${(mode==='doing'||mode==='all'&&st.some(x=>stS(x)==='haciendo'))&&st.length?'<p class="enello" style="margin:6px 0 0">'+(isMk()?'Cuando subas una parte, tócala y pon el enlace.':'Cuando acabes una parte, tócala y mándala a revisión con el enlace.')+'</p>':''}
   ${!st.length&&mode!=='done'&&mode!=='rev'?`<div class="jf"><button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}" ${t.status==='haciendo'?'aria-pressed="true"':''}>${t.status==='pendiente'?'Empezar →':'En ello ✓'}</button>${t.status==='haciendo'?'<span class="enello">'+(isMk()?'Para acabarla, entra y pon el enlace de dónde se subió':'Para acabarla, entra y mándala a revisión con el enlace')+'</span>':''}</div>`:''}</article>`;
 }
 function revView(revs,rdone){
@@ -960,23 +961,25 @@ function revView(revs,rdone){
   <h2 class="sh">Tus envíos<span>${mineW.length}</span></h2>${mineW.map(t=>jobCard(t,'rev')).join('')||empty('No tienes nada esperando revisión.')}
   <h2 class="sh">Terminado esta semana<span>${rdone.length}</span></h2>${rdone.map(t=>{const c=cli(t.clientId),parts=(t.steps||[]).filter(x=>stS(x)==='hecho');return `<a class="row" href="#tareas" style="pointer-events:none"><span class="sdn">✓</span><span class="rt"><b>${esc(c?c.name:'Sin cliente')} – ${esc(t.title)}</b><small>${parts.length?esc(parts.map(x=>x.t).join(', ')):'Terminada'}${t.status==='hecho'?' · completa':''}</small></span></a>`}).join('')||empty('Aún no se ha terminado nada esta semana.')}`;
 }
+const allT=()=>S.tasks.filter(t=>t.shared||has(t,meId()));
 function vTareas(){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'';
-  let ts=vis();
+  let ts=allT();
   if(f==='equipo')ts=ts.filter(t=>t.shared);
   if(f==='individual')ts=ts.filter(t=>!t.shared);
   if(pm)ts=ts.filter(t=>has(t,pm));
   const mine=t=>!t.shared?0:has(t,meId())?1:2;
   ts.sort((a,b)=>mine(a)-mine(b)||prio(a,b));
   const hasS=(t,s2)=>{const m2=x=>s2==='revision'?isRev(x):x===s2;return (t.steps||[]).length?t.steps.some(x=>m2(stS(x))):m2(t.status)};
-  const allV=vis(),revs=allV.filter(t=>t.status!=='hecho'&&hasS(t,'revision')),nRev=revs.reduce((a,t)=>a+((t.steps||[]).length?t.steps.filter(x=>stS(x)==='revision'&&(!t.shared||x.revBy!==meId())).length:(t.status==='revision'&&(!t.shared||t.revBy!==meId())?1:0)),0),wk=Date.now()-7*864e5,rdone=allV.filter(t=>(t.doneAt&&t.doneAt>wk)||(t.steps||[]).some(x=>x.doneAt&&x.doneAt>wk)),revs0=ts.filter(t=>t.status!=='hecho'&&hasS(t,'revision')),pend=ts.filter(t=>t.status!=='hecho'&&hasS(t,'pendiente')),doing=ts.filter(t=>t.status!=='hecho'&&hasS(t,'haciendo')),dn=ts.filter(t=>t.status==='hecho');
+  const allV=allT(),revs=allV.filter(t=>t.status!=='hecho'&&hasS(t,'revision')),nRev=revs.reduce((a,t)=>a+((t.steps||[]).length?t.steps.filter(x=>stS(x)==='revision'&&(!t.shared||x.revBy!==meId())).length:(t.status==='revision'&&(!t.shared||t.revBy!==meId())?1:0)),0),wk=Date.now()-7*864e5,rdone=allV.filter(t=>(t.doneAt&&t.doneAt>wk)||(t.steps||[]).some(x=>x.doneAt&&x.doneAt>wk)),revs0=ts.filter(t=>t.status!=='hecho'&&hasS(t,'revision')),pend=ts.filter(t=>t.status!=='hecho'&&hasS(t,'pendiente')),doing=ts.filter(t=>t.status!=='hecho'&&hasS(t,'haciendo')),dn=ts.filter(t=>t.status==='hecho');
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']];
   return `<div class="vh"><h1>Tareas</h1></div>
   <div class="seg cseg tseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${!UI.trev&&f===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}<button type="button" data-a="trev" aria-pressed="${UI.trev}"><i class="cdot rv"></i>Revisión${nRev?`<i class="cnum">${nRev}</i>`:''}</button></div>
   ${UI.trev?revView(revs,rdone):`
   ${!UI.trev&&f==='equipo'?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
-  <h2 class="sh">Haciendo<span>${doing.length}</span></h2>${doing.map(t=>jobCard(t,'doing')).join('')||empty('Nada en marcha ahora. Pulsa ▶ en una tarea para empezarla.')}
-  <h2 class="sh">Pendientes<span>${pend.length}</span></h2>${pend.map(t=>jobCard(t,'pend')).join('')||empty('Nada pendiente.')}
+  ${(()=>{const open=ts.filter(t=>t.status!=='hecho'&&(hasS(t,'pendiente')||hasS(t,'haciendo'))),of=id=>open.filter(t=>has(t,id)||(t.shared&&!t.assignee&&tArea(t)===ROLE(id))).sort((a,b)=>(hasS(b,'haciendo')?1:0)-(hasS(a,'haciendo')?1:0)||prio(a,b)),card=t=>jobCard(t,(t.steps||[]).length?'all':hasS(t,'haciendo')?'doing':'pend');
+    const ppl=[S.members.find(m=>m.id===meId())||{id:meId(),name:'Tú'},...S.members.filter(m=>m.id!==meId())].filter(m=>!pm||m.id===pm);
+    return ppl.map((m,i)=>{const l=of(m.id);if(i>0&&!l.length)return '';return `<h2 class="sh tpers">${m.id===meId()?'Tus tareas':`${avH(m,'sm')} Tareas de ${esc(m.name)} <em class="rolep">${ROLE(m.id)==='mk'?'📣 Marketing':'🎬 Audiovisual'}</em>`}<span>${l.length}</span></h2>${l.map(card).join('')||empty(i?'Nada pendiente.':'Nada pendiente. ¡Bien!')}`}).join('')})()}
   `}${!UI.trev&&dn.length&&dev()?`<details class="dn"><summary>Hechas (${dn.length}) · modo desarrollador</summary>${dn.map(t=>jobCard(t,'done').replace('</article>',`<div class="jf"><button type="button" class="adv" data-a="reopen" data-id="${esc(t.id)}">Reabrir</button></div></article>`)).join('')}</details>`:''}`;
 }
 function cliList(){
