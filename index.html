@@ -759,6 +759,10 @@ const okC=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#99d3f0';
 const avH=(m,cls='')=>m?`<span class="av ${cls}" style="--c:${okC(m.color)}" title="${esc(m.name)}">${okU(m.photo)?`<img src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer" data-i="${esc(ini(m.name))}" onerror="this.replaceWith(this.dataset.i)">`:esc(ini(m.name))}</span>`:'';
 const av=id=>avH(mem(id));
 const AREA=()=>S.settings.area==='mk'?'mk':'av',isMk=()=>AREA()==='mk';
+const roleIt=id=>S.projects.filter(p=>p.t==='role'&&p.uid===id&&!p.del).sort((a,b)=>b.at-a.at)[0];
+const ROLE=id=>{const r=roleIt(id);if(r)return r.area==='mk'?'mk':'av';const m=S.members.find(x=>x.id===id);return m&&/raquel/i.test(m.name||'')?'mk':'av'};
+function setRole(id,area){let r=roleIt(id);if(!r){r={id:uid(),t:'role',scope:'equipo',uid:id};S.projects.push(r)}r.area=area;r.at=Date.now();if(id===meId())S.settings.area=area}
+const myTasks=()=>S.tasks.filter(t=>(t.shared||has(t,meId()))&&(!t.shared||tArea(t)===ROLE(meId())));
 const tArea=t=>t.area==='mk'?'mk':'av';
 const has=(t,id)=>!!id&&(t.assignee===id||(t.with||[]).includes(id));const ppl=t=>[t.assignee,...(t.with||[])].filter((v,i,a)=>v&&a.indexOf(v)===i);
 const vis=()=>S.tasks.filter(t=>(t.shared||has(t,meId()))&&(tArea(t)===AREA()||((t.with||[]).length&&has(t,meId()))));
@@ -904,7 +908,7 @@ function moti(m,mine){
 }
 function vInicio(){
   const m=me(),t=TODAY();
-  const mine=vis().filter(x=>(has(x,m.id)||(x.shared&&!x.assignee))&&workLeft(x)>0).sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
+  const mine=myTasks().filter(x=>(has(x,m.id)||(x.shared&&!x.assignee))&&workLeft(x)>0).sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
   const top=mine;
   const team=S.members.map(x=>({m:x,d:doing(x)}));
   return `<section class="greet" data-cat="${moti(m,mine).c}">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p>${msgHTML(curMsg(mo.c))}`})()}</section>
@@ -1351,7 +1355,7 @@ const level=()=>{const x=PB.xp,L=[[0,'Cadete'],[100,'Piloto'],[300,'Comandante']
 function addXP(n){PB.xp=(PB.xp||0)+n;pbSave()}
 function blast(txt){const d=document.createElement('div');d.className='blast';d.innerHTML=`<span class="rk">🚀</span><b>${esc(txt)}</b>`;for(let i=0;i<14;i++){const s=document.createElement('i');s.style.setProperty('--x',(Math.random()*240-120)+'px');s.style.setProperty('--y',(-Math.random()*220-40)+'px');s.style.background=rnd(['#99d3f0','#ff8fc6','#f4b740','#7fe0b4','#b9a7ff']);d.appendChild(s)}document.body.appendChild(d);setTimeout(()=>d.remove(),1900);beep();try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}}
 /* tareas mías para elegir misión */
-function pbOptions(){const out=[];vis().filter(t=>t.status!=='hecho'&&(has(t,meId())||(t.shared&&!t.assignee))).sort(prio).forEach(t=>{const c=cli(t.clientId),cn=c?c.name:'';const st=(t.steps||[]).filter(x=>['pendiente','haciendo'].includes(stS(x)));if(st.length)st.forEach(x=>out.push({tid:t.id,sid:x.id,label:(cn?cn+' – ':'')+x.t,doing:stS(x)==='haciendo'}));else if(!isRev(t.status))out.push({tid:t.id,sid:'',label:(cn?cn+' – ':'')+t.title,doing:t.status==='haciendo'})});return out.sort((a,b)=>(b.doing?1:0)-(a.doing?1:0)).slice(0,6)}
+function pbOptions(){const out=[];myTasks().filter(t=>t.status!=='hecho'&&(has(t,meId())||(t.shared&&!t.assignee))).sort(prio).forEach(t=>{const c=cli(t.clientId),cn=c?c.name:'';const st=(t.steps||[]).filter(x=>['pendiente','haciendo'].includes(stS(x)));if(st.length)st.forEach(x=>out.push({tid:t.id,sid:x.id,label:(cn?cn+' – ':'')+x.t,doing:stS(x)==='haciendo'}));else if(!isRev(t.status))out.push({tid:t.id,sid:'',label:(cn?cn+' – ':'')+t.title,doing:t.status==='haciendo'})});return out.sort((a,b)=>(b.doing?1:0)-(a.doing?1:0)).slice(0,6)}
 function ring(left,dur){const p=dur?Math.max(0,Math.min(1,left/dur)):1,R=88,C=2*Math.PI*R;return `<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="${R}" class="rg0"/><circle id="rg" cx="100" cy="100" r="${R}" class="rg1 ${T&&T.kind==='break'?'brk':''}" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 100 100)"/></svg>`}
 const MUSIC=[['🎧 Lofi','https://open.spotify.com/search/lofi%20beats/playlists'],['🧠 Deep Focus','https://open.spotify.com/search/deep%20focus/playlists'],['🟤 Ruido marrón','https://open.spotify.com/search/brown%20noise/playlists'],['🎬 Bandas sonoras épicas','https://open.spotify.com/search/epic%20soundtracks%20focus/playlists']];
 const SUGG={empezar:5,agobio:5,aburrido:15,cansado:15,perfecto:25,nada:25};
@@ -1412,6 +1416,7 @@ function vAjustes(){
   ${CL.on?'':`<section class="grp">${row('👤','Usar la app como',`<select class="sel2 sm" data-set="me">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===meId()?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`)}</section>`}
   <p class="grt">General</p>
   <section class="grp">
+   ${row('🎭','Mi rol',`<div class="seg sm">${[['av','🎬 Audiovisual'],['mk','📣 Marketing']].map(([k,l])=>`<button type="button" data-a="role" data-v="${k}" aria-pressed="${ROLE(meId())===k}">${l}</button>`).join('')}</div>`,'Solo verás como tuyas las tareas de tu rol')}
    ${row('🌗','Apariencia',`<div class="seg sm">${[['system','Auto'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button type="button" data-a="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div>`)}
    ${row('🚀','Propulsor',sw('ayuda'),'Modo enfoque')}
    ${row('🔔','Notificaciones','<button type="button" class="b sm" id="perm" data-a="perm">Activar</button>')}
@@ -1426,7 +1431,7 @@ function vAjustes(){
   ${isAdmin()?`<section class="grp" style="margin-top:18px">${row('🛠️','Modo desarrollador',sw('dev'),'Borrar, equipo, copias, papelera')}${dev()?row('🧪','Entrar como invitado','<button type="button" class="b sm pri" data-a="testOn">Entrar</button>','Ves la app como un miembro. No toca la nube'):''}</section>`:''}
   ${dev()?`<p class="grt">Desarrollador</p>
   <section class="grp">
-   <div class="gblk"><b class="gbt">Equipo</b>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre">${m.id===meId()?'<span></span>':`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`}</div>`).join('')}
+   <div class="gblk"><b class="gbt">Equipo</b>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre"><button type="button" class="b sm" data-a="roleOf" data-id="${esc(m.id)}" title="Cambiar rol">${ROLE(m.id)==='mk'?'📣 Mkt':'🎬 AV'}</button>${m.id===meId()?'<span></span>':`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`}</div>`).join('')}
    ${CL.on?(isAdmin()?`${(CL.allowed||[]).filter(a=>!S.members.some(m=>(m.email||'').toLowerCase()===a.email)).map(a=>`<div class="ln"><span class="pill">Invitado</span><span>${esc(a.email)}</span><button type="button" class="x" data-a="uninvite" data-v="${esc(a.email)}" aria-label="Quitar invitación">×</button></div>`).join('')}<div class="ln"><span></span><input class="inp" id="newMail" type="email" placeholder="Gmail de la persona" autocomplete="off"><button type="button" class="b sm" data-a="invite">Invitar</button></div>`:''):`<div class="ln"><span></span><input class="inp" id="newMem" placeholder="Nombre"><button type="button" class="b sm" data-a="addMem">Añadir</button></div>`}</div>
    ${row('💶','Bote por defecto',`<input class="inp sm num" type="number" min="0" max="100" data-set="bote" value="${esc(S.settings.bote)}" aria-label="Bote (%)">`,'% de cada factura')}
    ${row('💾','Copia de seguridad','<button type="button" class="b sm" data-a="exp">Descargar</button>')}
@@ -1543,7 +1548,7 @@ function drawMenu(){const m=$('#tmenu');if(!m||m.hidden)return;
   m.innerHTML=`<div class="tmh">${avH(me(),'lg')}<span><b>${esc(me().name)}</b><small>${esc(CL.email||S.settings.gEmail||'')}</small></span></div>
   <button type="button" class="asw ${isMk()?'mk':'avs'}" data-a="area" data-v="${isMk()?'av':'mk'}" role="switch" aria-checked="${isMk()}" aria-label="Área: ${isMk()?'Marketing':'Audiovisual'}"><span class="${isMk()?'':'on'}">🎬 Audiovisual</span><i></i><span class="${isMk()?'on':''}">📣 Marketing</span></button>
   ${S.settings.ayuda?`<button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:''}</button>`:''}${dev()?'<button type="button" class="tml" data-a="testOn">🧪 Entrar como invitado</button>':''}<a class="tml" href="#facturas" data-a="tmenu">🧾 Facturación</a><a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
-function render(){
+function render(){if(!UI.ai&&meId()){UI.ai=1;S.settings.area=ROLE(meId())}
   applyTheme();
   $('#tabs').innerHTML=TABS.filter(t=>t[0]!=='ayuda').map(([k,l,p])=>`<a class="tab" href="#${k}" ${UI.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</a>`).join('');
   document.body.classList.toggle('isdev',dev());document.body.classList.toggle('area-mk',isMk());document.body.classList.toggle('area-av',!isMk());
@@ -1566,7 +1571,8 @@ addEventListener('hashchange',()=>{route();render();scrollTo(0,0);if(UI.tab==='c
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3200)}
 function unlock(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
 function beep(){try{unlock();const t0=ac.currentTime;[0,.3,.6].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[659,784,1046][i];o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.35,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.28);o.start(t0+d);o.stop(t0+d+.3)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}
-function notify(msg){beep();toast(msg);try{if('Notification' in window&&Notification.permission==='granted'){const o={body:msg,icon:'icons/icon-192.png',badge:'icons/icon-192.png',vibrate:[250,120,250],tag:'lumiret'};if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification('ÓRBITA',o)).catch(()=>{});else new Notification('ÓRBITA',o)}}catch(e){}}
+const quiet=()=>{const h=new Date().getHours();return h>=23||h<9};
+function notify(msg){if(quiet()){toast(msg);return}beep();toast(msg);try{if('Notification' in window&&Notification.permission==='granted'){const o={body:msg,icon:'icons/icon-192.png',badge:'icons/icon-192.png',vibrate:[250,120,250],tag:'lumiret'};if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification('ÓRBITA',o)).catch(()=>{});else new Notification('ÓRBITA',o)}}catch(e){}}
 const CHEERS=['¡Misión cumplida!','¡Hecho! Una menos.','Bien. La siguiente es más fácil.','¡Eso es avanzar!','Paso a paso, así se hace.','Despegue perfecto.'];
 function cheer(){toast(CHEERS[Math.floor(Math.random()*CHEERS.length)]);beep()}
 function setT(v){T=v;try{localStorage.setItem('lumiret-timer',JSON.stringify(v))}catch(e){}try{publishMe()}catch(e){}render()}
@@ -1812,6 +1818,8 @@ document.addEventListener('click',async e=>{
   switch(a){
   case 'close':closeS();break;
   case 'kcli':UI.kcli=v||'';render();break;
+  case 'role':setRole(meId(),v);save();toast(v==='mk'?'Rol: Marketing 📣':'Rol: Audiovisual 🎬');break;
+  case 'roleOf':setRole(id,ROLE(id)==='mk'?'av':'mk');save();break;
   case 'hmore':UI.hmore=!UI.hmore;render();break;
   case 'egg':{const n=Date.now();gOpen.tp=(gOpen.tp||[]).filter(x=>n-x<700);gOpen.tp.push(n);if(gOpen.tp.length>=3){gOpen.tp=[];gOpen()}}break;
   case 'gClose':gClose();break;
