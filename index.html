@@ -457,6 +457,7 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .bin img[data-a=egg]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .b.warn.sure{background:#e5484d;color:#fff}
 .tpers{display:flex;align-items:center;gap:6px;justify-content:flex-start!important}.tpers>span:last-child{margin-left:auto}.tpers .av{width:22px;height:22px;font-size:9px}.rolep{font-style:normal;font-size:11px;font-weight:600;color:var(--mut);margin-left:2px}
+.evh{margin:2px 0 12px}.evh h2{margin:6px 0 2px;font-size:20px}.evh p{margin:0;color:var(--mut);font-size:13px}.evp{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-end}.evp>span{display:inline-flex;align-items:center;gap:4px}.evp .av{width:20px;height:20px;font-size:9px}
 .kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
 .ktile b{font-size:12px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktile small{font-size:10.5px;color:var(--mut);width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;min-height:2.5em}.ktile .kl{margin-top:5px}
 .ksh{position:relative;background:light-dark(#f2f2f7,#1c1c1e)!important;padding:14px 14px 18px!important}
@@ -1510,7 +1511,14 @@ function fClient(){
   ${tk.length?`<p class="emp">${tk.length} tarea${tk.length>1?'s':''}: ${tk.map(t=>esc(t.title)).join(', ')}</p>`:''}
   ${foot(!D._new)}`;
 }
-function fEvent(){
+function eView(){const e=D,c=cli(e.clientId),z=(e.place||'').trim()||(c&&c.zone)||'',pc=z?{name:(c&&c.name)||e.title||'',zone:z}:null,wz=pc&&wazeHref(pc),gm=pc&&gmapsHref(pc),ps=ppl(e);
+  const dl=cap(parseD(e.date).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))+(e.dateEnd&&e.dateEnd>e.date?' → '+parseD(e.dateEnd).toLocaleDateString('es-ES',{day:'numeric',month:'long'}):''),hr=allD(e)?'Todo el día':(e.time||'—')+(e.end?' – '+e.end:'');
+  const row=(ic,l,v)=>v?`<div class="cvr"><span class="cvi">${ic}</span><span class="cvl">${l}</span><span class="cvv">${v}</span></div>`:'';
+  return `<div class="evh"><span class="pill t-${esc(e.type)}" style="background:${(typeof DC!=='undefined'&&DC[e.type])||''}33">${esc(ET[e.type]||'')}</span><h2>${esc(e.title||'Sin título')}</h2><p>${esc(dl)}</p></div>
+  <div class="cvg">${row('🕐','Hora',esc(hr))}${row('👥','Quiénes van',ps.length?`<span class="evp">${ps.map(id=>{const m=mem(id);return m?`<span>${avH(m,'sm')}${esc(m.name)}</span>`:''}).join('')}</span>`:'')}${row('📍','Ubicación',z?esc(z.replace(/^https?:\/\/\S+$/,'Ver en el mapa')):'')}${row('🏷️','Cliente',c?esc(c.name):'')}${row('📝','Notas',e.notes?esc(e.notes):'')}</div>
+  ${wz||gm?`<div class="cvq">${gm?`<a class="ai mp" href="${esc(gm)}" target="_blank" rel="noopener"><i>${GM_I}</i><span>Maps</span></a>`:''}${wz?`<a class="ai wz" href="${esc(wz)}" target="_blank" rel="noopener"><i>${WAZE_I}</i><span>Waze</span></a>`:''}</div>`:''}
+  <div class="btns cvb"><button type="button" class="b pri" data-a="evEdit">Editar</button><button type="button" class="b" data-a="close">Cerrar</button></div>`}
+function fEvent(){if(D._view)return eView();
   return `<h2>${D._new?'Nueva cita':'Cita'}</h2>${fl('Título',inp('title',D.title,'text','Ej. Grabación en el bar'))}
   <div class="rad typ" style="margin-bottom:12px">${Object.keys(ET).map(s=>`<label><input type="radio" name="et" data-rd="1" data-f="type" value="${s}" ${D.type===s?'checked':''}><span>${ET[s]}</span></label>`).join('')}</div>
   <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="ev" data-rd="1" data-f="vis" value="equipo" ${D.vis!=='solo'?'checked':''}><span>Equipo · lo ven todos</span></label><label><input type="radio" name="ev" data-rd="1" data-f="vis" value="solo" ${D.vis==='solo'?'checked':''}><span>Individual · privado</span></label></div>
@@ -1910,7 +1918,8 @@ document.addEventListener('click',async e=>{
   case 'attAdd':collect();UI.att=v;drawS();setTimeout(()=>{const f=$('#sb .attin input');f&&f.focus()},40);break;
   case 'attOk':collect();if(UI.att&&!okU(D[UI.att])){toast('El enlace tiene que empezar por https://');break}UI.att='';drawS();break;
   case 'attX':collect();D[v]='';drawS();break;
-  case 'editEvent':openS('event',byId('events',id));break;
+  case 'editEvent':openS('event',byId('events',id));D._view=1;drawS();break;
+  case 'evEdit':delete D._view;drawS();break;
   case 'advance':{const t=byId('tasks',id);if(t.status==='pendiente'){t.status='haciendo';if(!t.assignee)t.assignee=meId();toast('Ahora estás en ello: sale en el inicio.')}else if(t.status==='haciendo'){t.status='pendiente';toast('Vuelve a pendientes.')}save()}break;
   case 'stepDone':{const t=byId('tasks',id),s=t.steps.find(x=>x.id===b.dataset.s);s.done=true;if(T)T=null,localStorage.removeItem('lumiret-timer');if(t.steps.every(x=>x.done)){t.status='hecho';t.today=false;toast('¡Misión cumplida! «'+t.title+'»');beep()}else{if(t.status==='pendiente')t.status='haciendo';cheer()}save()}break;
   case 'taskDone':{const t=byId('tasks',id);t.status='hecho';t.today=false;T=null;try{localStorage.removeItem('lumiret-timer')}catch(e){}cheer();save()}break;
