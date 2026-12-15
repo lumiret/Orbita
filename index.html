@@ -1082,7 +1082,7 @@ const gHash=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))|0;return Mat
 const GSKIN=['#f1c9a5','#e0ac69','#c68642','#8d5524','#ffdbac','#d4a07a'],GHAIR=['#2b1d14','#5a3a22','#a0522d','#e6c35c','#1a1a1a','#b55239','#7a7a7a'],GSHIRT=['#e2685e','#3f8fc4','#4f9d5d','#c9a227','#7a5cc4','#5fb7b0','#b0446e','#f7a072'];
 const gAdm=()=>(S.members.find(m=>m.role==='admin')||{}).id||meId();
 const gOwn=c=>S.members.some(m=>m.id===c.owner)?c.owner:gAdm();
-function gPeople(own){own=own||(GM&&GM.g&&GM.g.owner)||meId();const cl=S.clients.filter(c=>c.status==='cliente'&&c.name&&c.scope!=='solo'&&gOwn(c)===own).sort((a,b)=>(a.since||'9999').localeCompare(b.since||'9999')||a.name.localeCompare(b.name));
+function gPeople(own){own=own||(GM&&GM.g&&GM.g.owner)||meId();const cl=S.clients.filter(c=>c.status==='cliente'&&c.name&&c.scope!=='solo').sort((a,b)=>(a.since||'9999').localeCompare(b.since||'9999')||a.name.localeCompare(b.name));
   return [{n:'Lumi',lumi:true},...cl.map(c=>{const h=gHash(c.id+c.name),lvl=gMonths(c.since);return{n:c.name,cid:c.id,since:c.since||'',lvl,tier:Math.floor(lvl/12),...gLook(c),tk:gTasks(c.id)}})]}
 const GPANTS=['#3a4a78','#5a4636','#2f5d50','#6b3f5c','#444a55','#7a5c2e'];
 const GEYE=['#3b6fd8','#4a8f3c','#6b4226','#2b2b2b','#7a9fb5','#9a6a2f'],GDRESS=['#f4a6c6','#c9a7ff','#ffd166','#7fc8f8','#ef8a8a','#9be29b'];
