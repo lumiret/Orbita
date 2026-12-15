@@ -460,6 +460,7 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .evnav{display:flex;justify-content:center;gap:10px;margin:12px 0 14px}.evn{flex:1;max-width:170px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--sf);box-shadow:0 1px 2px #0000000d,0 0 0 1px var(--line) inset;color:var(--fg);font-weight:600;font-size:14px;text-decoration:none}.evn:active{transform:scale(.97)}.evn i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none}.evn i.gm{background:light-dark(#fdecea,#3a2422)}.evn i.wz{background:#33ccff}.evn i svg{width:16px;height:16px}
 .evh{margin:2px 0 12px}.evh h2{margin:6px 0 2px;font-size:20px}.evh p{margin:0;color:var(--mut);font-size:13px}.evp{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-end}.evp>span{display:inline-flex;align-items:center;gap:4px}.evp .av{width:20px;height:20px;font-size:9px}
 .sumb{display:flex;gap:12px;align-items:flex-start;background:var(--sf);border-radius:14px;padding:9px 12px;margin:12px 0;box-shadow:0 1px 2px #0000000d;font-size:12px;line-height:1.45;color:var(--mut)}.sumb>b{font-size:15px;color:var(--fg);flex:none;line-height:1.2}.sumb ul{margin:0;padding:0;list-style:none;flex:1;min-width:0}.sumb li{display:flex;gap:6px;align-items:baseline}.sumb li::before{content:'–'}.sumb li small{font-size:10.5px;opacity:.7;margin-left:auto;white-space:nowrap}
+.dbb{padding:8px 12px 10px;border-top:1px solid var(--line);margin-top:4px}.dbh{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}.dbh b{font-weight:700}.dbb>i{display:block;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.dbb>i>b{display:block;height:100%;border-radius:4px}.dbb small{display:block;margin-top:4px;font-size:11px;color:var(--mut)}
 .kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
 .ktile b{font-size:12px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktile small{font-size:10.5px;color:var(--mut);width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;min-height:2.5em}.ktile .kl{margin-top:5px}
 .ksh{position:relative;background:light-dark(#f2f2f7,#1c1c1e)!important;padding:14px 14px 18px!important}
@@ -1580,7 +1581,7 @@ function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==
 function drawMenu(){const m=$('#tmenu');if(!m||m.hidden)return;
   m.innerHTML=`<div class="tmh">${avH(me(),'lg')}<span><b>${esc(me().name)}</b><small>${esc(CL.email||S.settings.gEmail||'')}</small></span></div>
   <button type="button" class="asw ${isMk()?'mk':'avs'}" data-a="area" data-v="${isMk()?'av':'mk'}" role="switch" aria-checked="${isMk()}" aria-label="Área: ${isMk()?'Marketing':'Audiovisual'}"><span class="${isMk()?'':'on'}">🎬 Audiovisual</span><i></i><span class="${isMk()?'on':''}">📣 Marketing</span></button>
-  ${S.settings.ayuda?`<button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:''}</button>`:''}${dev()?'<button type="button" class="tml" data-a="testOn">🧪 Entrar como invitado</button>':''}<a class="tml" href="#facturas" data-a="tmenu">🧾 Facturación</a><a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
+  ${S.settings.ayuda?`<button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:''}</button>`:''}${dev()?'<button type="button" class="tml" data-a="testOn">🧪 Entrar como invitado</button>'+dbBar():''}<a class="tml" href="#facturas" data-a="tmenu">🧾 Facturación</a><a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
 function render(){if(!UI.ai&&meId()){UI.ai=1;S.settings.area=ROLE(meId())}
   applyTheme();
   $('#tabs').innerHTML=TABS.filter(t=>t[0]!=='ayuda').map(([k,l,p])=>`<a class="tab" href="#${k}" ${UI.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</a>`).join('');
@@ -1655,9 +1656,11 @@ async function afterLogin(u){
 }
 let pullT=null;function schedPull(){clearTimeout(pullT);pullT=setTimeout(()=>{if(CL.pushing||CL.timer){schedPull();return}pull()},700)}
 async function pullAllowed(){if(!isAdmin())return;const {data}=await CL.sb.from('allowed').select('*');CL.allowed=data||[]}
+function dbBar(){const b=CL.bytes||0,cap=500*1024*1024,pc=Math.min(100,100*b/cap),f=n=>n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';return `<div class="dbb"><div class="dbh"><span>🗄️ Base de datos</span><b>${f(b)} / 500 MB</b></div><i><b style="width:${Math.max(.8,pc)}%;background:${pc>80?'#e5484d':pc>50?'#f5a524':'#2fcf8a'}"></b></i><small>${pc<0.1?'<0,1':pc.toFixed(1)}% usado · ${CL.rows||0} registros${CL.bytes?'':' · conéctate para medir'}</small></div>`}
 async function pull(){if(TM)return;
   const [a,b]=await Promise.all([CL.sb.from('members').select('*'),CL.sb.from('items').select('*')]);
   if(a.error||b.error){toast('No se pudieron cargar los datos de la nube.');return}
+  try{CL.rows=b.data.length;CL.bytes=b.data.reduce((a,r)=>a+JSON.stringify(r).length+120,0)+JSON.stringify(a.data).length}catch(e){}
   const cols=COLORS;
   S.members=a.data.map((r,i)=>({id:r.user_id,name:fname(r.name||r.email.split('@')[0]),email:r.email,role:r.role,color:r.color&&r.color!=='#99d3f0'?r.color:cols[i%cols.length],photo:r.photo||'',now:r.now,busy:r.busy}));
   const me0=a.data.find(r=>r.user_id===meId());if(me0)CL.me=me0;
