@@ -1622,7 +1622,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkT();
 /* ---------- Nube (Supabase) ---------- */
 const SB_URL='https://apcjefdgaadgpdjkastu.supabase.co',SB_KEY='sb_publishable_etmzB0p7ucaUDJYDquB1Zg_avHEuXpE';
 const KL={task:'tasks',client:'clients',event:'events',invoice:'invoices',project:'projects'};
-var CL={on:false,sb:null,me:null,email:'',snap:{},timer:null,pushing:false,again:false,allowed:[]};
+var CL={on:false,sb:null,me:null,email:'',snap:(()=>{try{return JSON.parse(localStorage.getItem('orbita-snap')||'{}')}catch(e){return {}}})(),timer:null,pushing:false,again:false,allowed:[]};
 function loadJS(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function gate(html){let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';document.body.appendChild(g)}g.innerHTML=html;g.hidden=!html;document.body.classList.toggle('lock',!!html)}
@@ -1661,14 +1661,16 @@ async function pull(){if(TM)return;
   const cols=COLORS;
   S.members=a.data.map((r,i)=>({id:r.user_id,name:fname(r.name||r.email.split('@')[0]),email:r.email,role:r.role,color:r.color&&r.color!=='#99d3f0'?r.color:cols[i%cols.length],photo:r.photo||'',now:r.now,busy:r.busy}));
   const me0=a.data.find(r=>r.user_id===meId());if(me0)CL.me=me0;
+  const old=CL.snap||{},dirty=[];if(localStorage.getItem('orbita-snap')||Object.keys(old).length)Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;if(old[o.id]!==JSON.stringify(o))dirty.push([k,o])}));
   const by={task:[],client:[],event:[],invoice:[],project:[]};S.trash=[];CL.snap={};
   b.data.forEach(r=>{if(r.data&&r.data.del&&KL[r.kind]==='events'){CL.snap[r.id]=JSON.stringify(r.data);return}if(r.deleted){if(isAdmin())S.trash.push({kind:KL[r.kind],item:r.data,at:Date.parse(r.updated_at),cloud:true});return}if(by[r.kind]){by[r.kind].push(r.data);CL.snap[r.id]=JSON.stringify(r.data)}});
+  dirty.forEach(([k,o])=>{const l=by[k];if(!l)return;const i=l.findIndex(x=>x&&x.id===o.id);if(i>=0)l[i]=o;else l.push(o)});
   S.tasks=by.task;S.clients=by.client;S.invoices=by.invoice;S.projects=by.project;
   S.events=by.event.concat(...S.members.filter(m=>m.id!==meId()&&Array.isArray(m.busy)).map(m=>m.busy.map((x,k)=>({...x,id:'busy_'+m.id+'_'+k,_pseudo:true,title:'',type:x.type||'reunion',shared:false,owner:m.id,assignee:m.id,busyTeam:true}))));
   S.trash.sort((x,y)=>y.at-x.at);
   await pullAllowed();
-  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  if(!D)render();publishMe();
+  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem('orbita-snap',JSON.stringify(CL.snap))}catch(e){}
+  if(!D)render();publishMe();if(dirty.length)queuePush();
 }
 const scopeOf=(k,o)=>k==='task'||k==='event'?(o.shared===false?'solo':'equipo'):k==='project'?(o.scope==='solo'?'solo':'equipo'):(o.scope==='solo'?'solo':'equipo');
 function queuePush(){clearTimeout(CL.timer);CL.timer=setTimeout(()=>{CL.timer=null;push()},500)}
@@ -1679,6 +1681,7 @@ async function push(){
     if(rows.length){const {error}=await CL.sb.from('items').upsert(rows);if(error){toast('No se pudo guardar en la nube: '+error.message);return}rows.forEach(r=>CL.snap[r.id]=JSON.stringify(r.data));if(S.events.some(e=>e.del)){S.events=S.events.filter(e=>!e.del);rows.forEach(r=>{if(r.data&&r.data.del)seen.delete(r.id)});render()}}
     const gone=Object.keys(CL.snap).filter(id=>!seen.has(id));
     for(const id of gone){if(isAdmin()){await CL.sb.from('items').update({deleted:true}).eq('id',id)}delete CL.snap[id]}
+    try{localStorage.setItem('orbita-snap',JSON.stringify(CL.snap))}catch(e){}
     publishMe();
   }finally{CL.pushing=false;if(CL.again){CL.again=false;push()}}
 }
@@ -1690,7 +1693,7 @@ function publishMe(){if(!CL.on||TM)return;const me_=meId();
   const k=JSON.stringify([now&&now.priv,now&&now.focus,busy]);if(k===lastPub)return;lastPub=k;
   CL.sb.from('members').update({now,busy}).eq('user_id',me_).then(()=>{});
 }
-async function cloudSignOut(){try{await CL.sb.auth.signOut()}catch(e){}try{google.accounts.id.disableAutoSelect()}catch(e){}CL.on=false;CL.me=null;localStorage.removeItem(KEY);location.reload()}
+async function cloudSignOut(){try{await CL.sb.auth.signOut()}catch(e){}try{google.accounts.id.disableAutoSelect()}catch(e){}CL.on=false;CL.me=null;localStorage.removeItem(KEY);localStorage.removeItem('orbita-snap');location.reload()}
 function importBackup(d){
   if(!d||!Array.isArray(d.tasks))throw 0;const me_=meId(),map={};(d.members||[]).forEach(m=>map[m.id]=me_);
   const fx=v=>map[v]||v;let n=0;
