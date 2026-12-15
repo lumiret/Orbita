@@ -790,7 +790,7 @@ function taskCard(t){
   return `<article class="card ${t.status==='hecho'?'done':''}"><button type="button" class="cbody" data-a="editTask" data-id="${esc(t.id)}"><span class="ct">${esc(t.title)}</span><span class="meta">${p?`<span class="tag">${esc(p.name)}</span>`:''}${t.due?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(fmtD(t.due))}</span>`:''}${st.length?`<span>${dn}/${st.length} pasos</span>`:''}${t.shared?'':'<span>Solo yo</span>'}</span></button>
   <div class="cside">${av(t.assignee)}${t.status!=='hecho'?`<button type="button" class="adv" data-a="advance" data-id="${esc(t.id)}">${t.status==='pendiente'?'Empezar':'Hecho ✓'}</button>`:''}</div></article>`;
 }
-function evRow(e){const c=cli(e.clientId);return `<div class="crw evw"><button type="button" class="row" data-a="editEvent" data-id="${esc(e.id)}"><span class="time">${allD(e)?'<small style="font-size:12px">Todo el día</small>':esc(e.time)}${e.end?`<small style="display:block;font-size:12px;color:var(--mut)">${esc(e.end)}</small>`:''}</span><span class="rt"><b>${esc(e.title)}</b><small>${esc(ET[e.type]||'')}${e.type==='ocupado'&&RS[e.reason]?' · '+RS[e.reason]:''} · ${esc(fmtD(e.date))}${e.dateEnd&&e.dateEnd>e.date?' → '+esc(fmtD(e.dateEnd)):''}${c?' · '+esc(c.name):''}${e.place?' · '+esc(e.place):''}</small></span>${av(e.assignee)}</button>${evWazeMini(e)}</div>`}
+function evRow(e){const c=cli(e.clientId);return `<div class="crw evw"><button type="button" class="row" data-a="editEvent" data-id="${esc(e.id)}"><span class="time">${allD(e)?'<small style="font-size:12px">Todo el día</small>':esc(e.time)}${e.end?`<small style="display:block;font-size:12px;color:var(--mut)">${esc(e.end)}</small>`:''}</span><span class="rt"><b>${esc(e.title)}</b><small>${esc(ET[e.type]||'')}${e.type==='ocupado'&&RS[e.reason]?' · '+RS[e.reason]:''} · ${esc(fmtD(e.date))}${e.dateEnd&&e.dateEnd>e.date?' → '+esc(fmtD(e.dateEnd)):''}${c?' · '+esc(c.name):''}${e.place?' · '+esc(e.place):''}</small></span>${`<span class="avst">${ppl(e).map(x=>av(x)).join('')}</span>`}</button>${evWazeMini(e)}</div>`}
 function evWazeMini(e){if(!e||e.type==='ocupado')return'';const c=cli(e.clientId);const z=(e.place||'').trim()||(c&&c.zone)||'';return z?wazeMini({name:(c&&c.name)||e.title||'',zone:z}):''}
 /* Destino de una actividad: su lugar o, si no tiene, la dirección del cliente */
 function evWaze(e){if(!e||e.type==='ocupado')return'';const c=cli(e.clientId);const z=(e.place||'').trim()||(c&&c.zone)||'';return z?wazeBtn({name:(c&&c.name)||e.title||'',zone:z}):''}
@@ -831,9 +831,9 @@ const seenEv=e=>!e.del&&(evVis(e)||e._pseudo);
 function doing(m){
   const now=new Date(),mins=now.getHours()*60+now.getMinutes(),t=TODAY();
   const live=e=>inDay(e,t)&&(allD(e)||mins>=toM(e.time)&&mins<endM(e));
-  const blk=S.events.find(e=>e.type==='ocupado'&&e.assignee===m.id&&seenEv(e)&&live(e));
+  const blk=S.events.find(e=>e.type==='ocupado'&&has(e,m.id)&&seenEv(e)&&live(e));
   if(blk){const r=evVis(blk)?RS[blk.reason]:'Personal';return {st:'occ',id:evVis(blk)?blk.id:'',k:'ev',txt:'Ocupado'+(r?' · '+r:''),sub:allD(blk)?'Todo el día':'Hasta las '+endS(blk)}}
-  const evs=S.events.filter(e=>e.assignee===m.id&&e.type!=='ocupado'&&seenEv(e)&&inDay(e,t)&&!allD(e)).sort(byDT);
+  const evs=S.events.filter(e=>has(e,m.id)&&e.type!=='ocupado'&&seenEv(e)&&inDay(e,t)&&!allD(e)).sort(byDT);
   const cur=evs.find(e=>mins>=toM(e.time)&&mins<endM(e));
   if(cur&&!evVis(cur))return {st:'occ',id:'',k:'ev',txt:'Ocupado · Personal',sub:'Hasta las '+endS(cur)};
   if(cur){const c=cli(cur.clientId),cn=c?c.name:(cur.place||'');
@@ -897,10 +897,10 @@ setInterval(()=>{const el=$('#moti');if(!el||UI.tab!=='inicio'||D)return;const g
 
 function moti(m,mine){
   const t=TODAY(),seed=[...t].reduce((a,c)=>a+c.charCodeAt(0),0),pick=a=>a[seed%a.length];
-  const off=S.events.find(e=>e.type==='ocupado'&&e.assignee===m.id&&inDay(e,t)&&allD(e));
+  const off=S.events.find(e=>e.type==='ocupado'&&has(e,m.id)&&inDay(e,t)&&allD(e));
   const red=mine.filter(x=>ageC(x)==='a3').length,doing=mine.filter(x=>x.status==='haciendo'),n=mine.length;
   const parts=mine.reduce((a,x)=>a+workLeft(x),0);
-  const evs=S.events.filter(e=>e.assignee===m.id&&inDay(e,t)&&e.type!=='ocupado').length;
+  const evs=S.events.filter(e=>has(e,m.id)&&inDay(e,t)&&e.type!=='ocupado').length;
   const cs=parts+' cosa'+(parts===1?'':'s');
   if(off&&off.reason==='vacaciones')return {h:'De vacaciones',c:'vacaciones'};
   if(off)return {h:'Hoy tienes el día ocupado',c:'ocupado'};
@@ -1030,7 +1030,7 @@ function calItems(k){
       if(pm){if(who===pm)out.push({o:e,ev:true,cls:'t-ocupado',lab:team?(RS[e.reason]||'Ocupado'):'Ocupado',all:allD(e)});return}
       if(own&&(f==='todo'||(f==='individual'&&!team)))out.push({o:e,ev:true,cls:'t-ocupado'+(team?'':' priv'),lab:e.title&&e.title!==RS[e.reason]?e.title:(RS[e.reason]||'Ocupado'),all:allD(e)});
       return}
-    if(!ok(team))return;if(pm&&e.assignee!==pm)return;
+    if(!ok(team))return;if(pm&&!has(e,pm))return;
     out.push({o:e,ev:true,cls:'t-'+e.type+(team?'':' priv'),lab:e.type==='ocupado'?(RS[e.reason]||'Ocupado'):e.title,all:allD(e)})});
   if(f!=='equipo')(S.gcal||[]).filter(g=>inDay(g,k)).forEach(g=>out.push({o:g,ev:true,g:true,cls:'t-google',col:g.col,lab:g.title,all:allD(g)}));
   const tk=x=>{const e=x.o&&x.ev?x.o:x.e;if(!e)return '98';if(x.all||allD(e))return '00';return e.time||'99'};
@@ -1521,7 +1521,7 @@ function fEvent(){
   <label class="sw" style="margin-bottom:10px"><span>Todo el día</span><input type="checkbox" data-f="allDay" data-rd="1" ${D.allDay?'checked':''}></label>
   ${D.allDay?'':`<div class="g2">${fl('Hora de inicio',inp('time',D.time,'time'))}${fl('Hora de final',inp('end',D.end||'','time'))}</div>`}
   ${fl('Lugar · ubicación',inp('place',D.place||'','text','Dirección o pega lo que copias de Maps'))}${evWaze(D)?`<div class="navr" style="padding:0;margin:-6px 0 12px">${evWaze(D)}</div>`:''}
-  ${D.vis==='solo'?fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`):`<div class="g2">${fl('Quién lo hace',`<select class="sel2" data-f="assignee">${opts(MEM(),D.assignee)}</select>`)}${fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`)}</div>`}
+  ${D.vis==='solo'?fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`):`${fl('Quién va · puedes marcar varios',`<div class="wpick">${S.members.map(m=>`<button type="button" class="wp ${has(D,m.id)?'on':''}" data-a="wPick" data-v="${esc(m.id)}" aria-pressed="${has(D,m.id)}">${avH(m)}<span>${esc(m.name)}</span></button>`).join('')}</div>`)}<div class="g2">${fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`)}</div>`}
   ${D.vis==='solo'&&D.type!=='ocupado'?`<label class="sw" style="margin-bottom:10px"><span>No mostrarme como ocupado al equipo<br><small style="color:var(--mut)">Por defecto los demás ven «Ocupado» ese rato, sin detalles</small></span><input type="checkbox" data-f="hideTeam" ${D.hideTeam?'checked':''}></label>`:''}
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}${foot(!D._new)}`;
 }
