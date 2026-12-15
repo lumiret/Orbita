@@ -459,7 +459,7 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .tpers{display:flex;align-items:center;gap:6px;justify-content:flex-start!important}.tpers>span:last-child{margin-left:auto}.tpers .av{width:22px;height:22px;font-size:9px}.rolep{font-style:normal;font-size:11px;font-weight:600;color:var(--mut);margin-left:2px}
 .evnav{display:flex;justify-content:center;gap:10px;margin:12px 0 14px}.evn{flex:1;max-width:170px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--sf);box-shadow:0 1px 2px #0000000d,0 0 0 1px var(--line) inset;color:var(--fg);font-weight:600;font-size:14px;text-decoration:none}.evn:active{transform:scale(.97)}.evn i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none}.evn i.gm{background:light-dark(#fdecea,#3a2422)}.evn i.wz{background:#33ccff}.evn i svg{width:16px;height:16px}
 .evh{margin:2px 0 12px}.evh h2{margin:6px 0 2px;font-size:20px}.evh p{margin:0;color:var(--mut);font-size:13px}.evp{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-end}.evp>span{display:inline-flex;align-items:center;gap:4px}.evp .av{width:20px;height:20px;font-size:9px}
-.sumb{display:flex;gap:8px;align-items:flex-start;background:var(--sf);border-radius:14px;padding:9px 12px;margin:12px 0;box-shadow:0 1px 2px #0000000d;font-size:12px;line-height:1.4;color:var(--mut)}.sumb p{margin:0}.sumb span{font-size:13px}
+.sumb{display:flex;gap:12px;align-items:flex-start;background:var(--sf);border-radius:14px;padding:9px 12px;margin:12px 0;box-shadow:0 1px 2px #0000000d;font-size:12px;line-height:1.45;color:var(--mut)}.sumb>b{font-size:15px;color:var(--fg);flex:none;line-height:1.2}.sumb ul{margin:0;padding:0;list-style:none;flex:1;min-width:0}.sumb li{display:flex;gap:6px;align-items:baseline}.sumb li::before{content:'–'}.sumb li small{font-size:10.5px;opacity:.7;margin-left:auto;white-space:nowrap}
 .kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
 .ktile b{font-size:12px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktile small{font-size:10.5px;color:var(--mut);width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;min-height:2.5em}.ktile .kl{margin-top:5px}
 .ksh{position:relative;background:light-dark(#f2f2f7,#1c1c1e)!important;padding:14px 14px 18px!important}
@@ -965,16 +965,17 @@ function revView(revs,rdone){
   <h2 class="sh">Terminado esta semana<span>${rdone.length}</span></h2>${rdone.map(t=>{const c=cli(t.clientId),parts=(t.steps||[]).filter(x=>stS(x)==='hecho');return `<a class="row" href="#tareas" style="pointer-events:none"><span class="sdn">✓</span><span class="rt"><b>${esc(c?c.name:'Sin cliente')} – ${esc(t.title)}</b><small>${parts.length?esc(parts.map(x=>x.t).join(', ')):'Terminada'}${t.status==='hecho'?' · completa':''}</small></span></a>`}).join('')||empty('Aún no se ha terminado nada esta semana.')}`;
 }
 function sumBox(){const me=meId(),td=TODAY(),d=new Date(),tm=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)),hm=pad(d.getHours())+':'+pad(d.getMinutes()),out=[];
-  const where=e=>{const c=cli(e.clientId);return c?c.name:(e.place&&!/^https?:/i.test(e.place)?e.place.split(',')[0]:'')},vb={grabacion:'grabar',visita:'ir',reunion:'tener una reunión',entrega:'entregar',publicacion:'publicar',edicion:'editar'},
-    evTxt=(e,dia)=>{const w=where(e),v=vb[e.type];return `${dia} ${v?'tienes que '+v:'tienes «'+(e.title||'una cita')+'»'}${w?(e.type==='visita'||e.type==='grabacion'?' a ':' con ')+w:''}${!allD(e)&&e.time?' a las '+e.time:''}`};
+  const where=e=>{const c=cli(e.clientId);return c?c.name:(e.place&&!/^https?:/i.test(e.place)?e.place.split(',')[0]:'')},vb={grabacion:'Grabar',visita:'Ir a',reunion:'Reunión con',entrega:'Entregar a',publicacion:'Publicar',edicion:'Editar'};
+  const evTxt=(e,dia)=>{const w=where(e),t=e.type==='aviso'?esc(e.title||'Recordatorio'):(vb[e.type]&&w?esc(vb[e.type]+' '+w):esc(e.title||'Cita'));return t+`<small>${dia}${!allD(e)&&e.time&&e.type!=='aviso'?' '+e.time:''}</small>`};
   const mine=S.events.filter(e=>!e.del&&has(e,me)&&!['ocupado','ocio'].includes(e.type)).sort(byDT);
-  const hoy=mine.filter(e=>e.date===td&&(allD(e)||(e.time||'00:00')>=hm))[0],man=mine.filter(e=>e.date===tm)[0];
-  if(hoy)out.push(evTxt(hoy,'hoy'));if(man)out.push(evTxt(man,'mañana'));
-  let nr=0;allT().forEach(t=>{const st=t.steps||[];(st.length?st:[t]).forEach(x=>{if((x===t?t.status:stS(x))==='revision'&&x.revBy!==me&&t.shared)nr++})});if(nr)out.push(`tienes que revisar ${nr} contenido${nr>1?'s':''}`);
-  const late=myTasks().reduce((a,t)=>a+((t.steps||[]).length?t.steps.filter(y=>['pendiente','haciendo'].includes(stS(y))&&(y.due||t.due)&&(y.due||t.due)<td).length:(['pendiente','haciendo'].includes(t.status)&&t.due&&t.due<td?1:0)),0);if(late)out.push(`llevas ${late} tarea${late>1?'s':''} atrasada${late>1?'s':''}`);
-  for(let i=1;i<=7;i++){const k=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+i));if(HOL[k]){out.push(`${i===1?'mañana':'el '+parseD(k).toLocaleDateString('es-ES',{weekday:'long'})} es festivo (${HOL[k].replace(/\s*\(.*\)/,'')})`);break}}
-  if(!out.length)return '';const txt=out.length>1?out.slice(0,-1).join(', ')+' y '+out[out.length-1]:out[0];
-  return `<section class="sumb"><span>📝</span><p>Recuerda que ${esc(txt)}.</p></section>`}
+  mine.filter(e=>e.date===td&&(allD(e)||e.type==='aviso'||(e.time||'00:00')>=hm)).slice(0,2).forEach(e=>out.push(evTxt(e,'hoy')));
+  mine.filter(e=>e.date===tm).slice(0,2).forEach(e=>out.push(evTxt(e,'mañana')));
+  let nv=0,nf=0,no=0;allT().forEach(t=>{const st=t.steps||[];(st.length?st:[t]).forEach(x=>{if((x===t?t.status:stS(x))==='revision'&&x.revBy!==me&&t.shared){const k=kKind(t,x)[1];k==='Vídeo'?nv++:k==='Fotos'?nf++:no++}})});
+  const rv=[nv?nv+(nv>1?' vídeos':' vídeo'):'',nf?nf+(nf>1?' fotos':' foto'):'',no?no+(no>1?' contenidos':' contenido'):''].filter(Boolean);if(rv.length)out.push('Revisar '+rv.join(' y '));
+  const late=myTasks().reduce((a,t)=>a+((t.steps||[]).length?t.steps.filter(y=>['pendiente','haciendo'].includes(stS(y))&&(y.due||t.due)&&(y.due||t.due)<td).length:(['pendiente','haciendo'].includes(t.status)&&t.due&&t.due<td?1:0)),0);if(late)out.push(`${late} tarea${late>1?'s':''} atrasada${late>1?'s':''}`);
+  for(let i=1;i<=7;i++){const k=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+i));if(HOL[k]){out.push(esc((i===1?'Mañana':cap(parseD(k).toLocaleDateString('es-ES',{weekday:'long'})))+' es '+HOL[k].replace(/\s*\(.*\)/,'')));break}}
+  if(!out.length)return '';
+  return `<section class="sumb"><b>Recuerda</b><ul>${out.map(x=>`<li>${x}</li>`).join('')}</ul></section>`}
 function allT(){return S.tasks.filter(t=>t.shared||has(t,meId()))}
 function vTareas(){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'';
