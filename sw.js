@@ -1,5 +1,5 @@
 // ÓRBITA (Lumiret) — service worker: funciona sin conexión y muestra los avisos.
-const CACHE = 'orbita-v82';
+const CACHE = 'orbita-v83';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png?v=2', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
