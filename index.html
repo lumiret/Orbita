@@ -1128,9 +1128,10 @@ function gOpen(){const g=gGet();let el=document.getElementById('gov');if(!el){el
   const st=gStats(g),td=TODAY();if(g.bonusDay!==td&&st.hap>=90&&g.rooms.length){g.bonusDay=td;g.coins+=25;gToast('🌟 Base feliz: +25 🪙 de bono diario');gRefresh()}
   let y0=null,s0=0,mv=false;
   gFit();addEventListener('resize',gFit);
+  GM.cv.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   GM.cv.addEventListener('pointerdown',e=>{y0=e.clientY;s0=GM.sy;mv=false});
   GM.cv.addEventListener('pointermove',e=>{if(y0===null)return;const r=GM.cv.getBoundingClientRect(),d=(e.clientY-y0)*GM.H/r.height;if(Math.abs(d)>3)mv=true;GM.sy=Math.max(0,Math.min(gMaxY(),s0-d))});
-  GM.cv.addEventListener('pointerup',e=>{const was=mv;y0=null;if(was)return;const r=GM.cv.getBoundingClientRect();gTap((e.clientX-r.left)*180/r.width,(e.clientY-r.top)*GM.H/r.height+GM.sy)});
+  GM.cv.addEventListener('pointerup',e=>{const was=mv;y0=null;if(was)return;const r=GM.cv.getBoundingClientRect();GM.tapAt=Date.now();gTap((e.clientX-r.left)*180/r.width,(e.clientY-r.top)*GM.H/r.height+GM.sy)});
   const loop=()=>{if(!GM)return;GM.t++;if(GM.t%2===0)gDraw();GM.raf=requestAnimationFrame(loop)};loop()}
 function gClose(){removeEventListener('resize',gFit);if(GM)cancelAnimationFrame(GM.raf);GM=null;const el=document.getElementById('gov');if(el)el.remove();save()}
 function gRefresh(){const g=GM.g,st=gStats(g);GM.st=st;
@@ -1855,8 +1856,8 @@ document.addEventListener('click',async e=>{
   case 'hmore':UI.hmore=!UI.hmore;render();break;
   case 'egg':{const n=Date.now();gOpen.tp=(gOpen.tp||[]).filter(x=>n-x<700);gOpen.tp.push(n);if(gOpen.tp.length>=3){gOpen.tp=[];gOpen()}}break;
   case 'gClose':gClose();break;
-  case 'gBuild':case 'gUp':case 'gMn':case 'gCure':case 'gDel':case 'gDecoAdd':case 'gDecoDel':case 'gCancel':gAct(a,v);break;
-  case 'gBases':case 'gTrade':case 'gVisit':case 'gHome':case 'gTNew':case 'gTAcc':case 'gTNo':case 'gTEnd':case 'gTDel':gAct2(a,v);break;
+  case 'gBuild':case 'gUp':case 'gMn':case 'gCure':case 'gDel':case 'gDecoAdd':case 'gDecoDel':case 'gCancel':if(GM&&Date.now()-(GM.tapAt||0)<500)break;gAct(a,v);break;
+  case 'gBases':case 'gTrade':case 'gVisit':case 'gHome':case 'gTNew':case 'gTAcc':case 'gTNo':case 'gTEnd':case 'gTDel':if(GM&&Date.now()-(GM.tapAt||0)<500)break;gAct2(a,v);break;
   case 'notes':{const m=$('#tmenu');if(m)m.hidden=true}nOpen();break;
   case 'nClose':nClose();break;
   case 'nNew':{const n={id:uid(),t:'note',scope:'solo',owner:meId(),title:'',body:'',color:'',pin:false,at:Date.now()};S.projects.push(n);NO.ed=n.id;nDraw();setTimeout(()=>{const t=document.querySelector('#nov .ntx');if(t)t.focus()},50)}break;
