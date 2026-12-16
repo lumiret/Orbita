@@ -477,6 +477,12 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .evh{margin:2px 0 12px}.evh h2{margin:6px 0 2px;font-size:20px}.evh p{margin:0;color:var(--mut);font-size:13px}.evp{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:flex-end}.evp>span{display:inline-flex;align-items:center;gap:4px}.evp .av{width:20px;height:20px;font-size:9px}
 .sumb{display:flex;gap:12px;align-items:flex-start;background:var(--sf);border-radius:14px;padding:9px 12px;margin:12px 0;box-shadow:0 1px 2px #0000000d;font-size:12px;line-height:1.45;color:var(--mut)}.sumb>b{font-size:15px;color:var(--fg);flex:none;line-height:1.2}.sumb ul{margin:0;padding:0;list-style:none;flex:1;min-width:0}.sumb li{display:flex;gap:6px;align-items:baseline}.sumb li::before{content:'–'}.sumb li small{font-size:10.5px;opacity:.7;margin-left:auto;white-space:nowrap}
 .dbb{padding:8px 12px 10px;border-top:1px solid var(--line);margin-top:4px}.dbh{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}.dbh b{font-weight:700}.dbb>i{display:block;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.dbb>i>b{display:block;height:100%;border-radius:4px}.dbb small{display:block;margin-top:4px;font-size:11px;color:var(--mut)}
+#rpov{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;justify-content:center}#rpov .sheet{padding-top:16px;max-height:90vh;overflow:auto}#rpov h3{margin:0 0 2px;font-size:18px}
+.rpq{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;font-size:14px;font-weight:600}
+.rpstars{display:flex;justify-content:center;gap:6px;margin:6px 0 10px}.rpstars button{border:0;background:none;font-size:34px;line-height:1;color:light-dark(#d9dce3,#3a3d44);cursor:pointer;padding:0 2px}.rpstars button.on{color:#ffc93c}
+.rpn{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:13px}.rpn textarea{width:100%;resize:vertical;font-family:inherit}
+.recb{background:light-dark(#fff6e0,#3a3016);border-radius:14px;padding:10px 12px;margin:0 0 12px;box-shadow:0 1px 2px #0000000d}.recb>b{display:block;font-size:14px;margin-bottom:4px}.recr{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:7px 0;border-top:1px solid #0000000f;color:var(--fg);cursor:pointer;text-align:start}.recr span{display:flex;flex-direction:column;font-weight:600;font-size:14px}.recr small{font-weight:500;color:var(--mut);font-size:12px}.recr em{font-style:normal;font-weight:700;color:#c47f00;font-size:13px}
+.recbtn{width:100%;margin:0 0 10px}
 .kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
 .ktile b{font-size:12px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktile small{font-size:10.5px;color:var(--mut);width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;min-height:2.5em}.ktile .kl{margin-top:5px}
 .ksh{position:relative;background:light-dark(#f2f2f7,#1c1c1e)!important;padding:14px 14px 18px!important}
@@ -937,6 +943,7 @@ function vInicio(){
   const team=S.members.map(x=>({m:x,d:doing(x)}));
   return `<section class="greet" data-cat="${moti(m,mine).c}">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p>${msgHTML(curMsg(mo.c))}`})()}</section>
   ${sumBox()}
+  ${recBox()}
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${(()=>{const rows=[];top.forEach(x=>{const cn=cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente',st=(x.steps||[]).filter(y=>['pendiente','haciendo'].includes(stS(y)));
     const meOn=o=>o.doBy?o.doBy===meId():x.assignee===meId()||!x.assignee;if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo'&&meOn(y),due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo'&&meOn(x),due:x.due})});
@@ -981,6 +988,33 @@ function revView(revs,rdone){
   <h2 class="sh">Tus envíos<span>${mineW.length}</span></h2>${mineW.map(t=>jobCard(t,'rev')).join('')||empty('No tienes nada esperando revisión.')}
   <h2 class="sh">Terminado esta semana<span>${rdone.length}</span></h2>${rdone.map(t=>{const c=cli(t.clientId),parts=(t.steps||[]).filter(x=>stS(x)==='hecho');return `<a class="row" href="#tareas" style="pointer-events:none"><span class="sdn">✓</span><span class="rt"><b>${esc(c?c.name:'Sin cliente')} – ${esc(t.title)}</b><small>${parts.length?esc(parts.map(x=>x.t).join(', ')):'Terminada'}${t.status==='hecho'?' · completa':''}</small></span></a>`}).join('')||empty('Aún no se ha terminado nada esta semana.')}`;
 }
+/* ---------- PARTE DE GRABACIÓN ---------- */
+const recEnd=e=>{const d=parseD(e.dateEnd||e.date);let hm=e.end;if(!hm&&e.time){const [h,m]=e.time.split(':').map(Number);hm=pad(Math.min(23,h+2))+':'+pad(m)}if(!hm)hm='20:00';const [h,m]=hm.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()};
+const recStart=e=>{const d=parseD(e.date);if(e.time){const [h,m]=e.time.split(':').map(Number);d.setHours(h,m,0,0)}return d.getTime()};
+const recMine=e=>e.type==='grabacion'&&!e.del&&has(e,meId());
+const recPend=()=>S.events.filter(e=>recMine(e)&&!e.rep&&Date.now()>=recEnd(e)&&Date.now()-recEnd(e)<7*864e5);
+function recCheck(){const now=Date.now(),me=meId();if(!me)return;S.events.forEach(e=>{if(!recMine(e)||e.rep)return;const end=recEnd(e);if(now<end+36e5||now>end+864e5)return;e.rpN=e.rpN||{};const n=e.rpN[me]||0;if(n>=2)return;if(n===1&&now<end+2*36e5)return;e.rpN[me]=n+1;notify('🎬 ¿Qué tal la grabación'+(cli(e.clientId)?' de '+cli(e.clientId).name:'')+'? Rellena el parte y sube los archivos.');save()})}
+function recBox(){const l=recPend();if(!l.length)return '';return `<section class="recb"><b>🎬 Parte de grabación</b>${l.map(e=>`<button type="button" class="recr" data-a="repOpen" data-id="${esc(e.id)}"><span>${esc(cli(e.clientId)?cli(e.clientId).name:e.title)}<small>${esc(fmtD(e.date))}</small></span><em>Rellenar ›</em></button>`).join('')}</section>`}
+let RP=null;
+function repOpen(id){const e=byId('events',id);if(!e)return;const r=e.rep||{};RP={id,done:r.done!==false,stars:r.stars||0,video:(r.video||''),fotos:(r.fotos||''),note:r.note||''};repDraw()}
+function repDraw(){let el=document.getElementById('rpov');if(!el){el=document.createElement('div');el.id='rpov';document.body.appendChild(el)}const e=byId('events',RP.id),c=cli(e.clientId);
+  el.innerHTML=`<div class="scrim" data-a="repClose"></div><div class="sheet" role="dialog" aria-label="Parte de grabación"><h3>🎬 ¿Qué tal la grabación?</h3><p class="lksub">${esc(c?c.name:e.title)} · ${esc(fmtD(e.date))}${e.time?' · '+esc(e.time):''}</p>
+  <div class="rpq"><span>¿Se hizo la sesión?</span><div class="seg sm"><button type="button" data-a="repDone" data-v="1" aria-pressed="${RP.done}">Sí</button><button type="button" data-a="repDone" data-v="0" aria-pressed="${!RP.done}">No, se canceló</button></div></div>
+  ${RP.done?`<div class="rpstars">${[1,2,3,4,5].map(n=>`<button type="button" data-a="repStar" data-v="${n}" aria-label="${n} estrellas" class="${n<=RP.stars?'on':''}">★</button>`).join('')}</div>
+  <p class="lksub" style="margin:4px 0 6px">Enlace de los archivos (se crea la tarea de edición automáticamente):</p>
+  <label class="lkr"><b>🎬 Vídeo</b><input class="inp" type="url" inputmode="url" data-rp="video" value="${esc(RP.video)}" placeholder="Enlace de MEGA, SwissTransfer…"></label>
+  <label class="lkr"><b>📸 Fotos</b><input class="inp" type="url" inputmode="url" data-rp="fotos" value="${esc(RP.fotos)}" placeholder="Enlace de la carpeta de fotos"></label>`:'<p class="lksub">Se marcará como cancelada y no se creará ninguna tarea.</p>'}
+  <label class="rpn"><b>📝 Nota</b><textarea class="inp" data-rp="note" rows="3" placeholder="Algo a tener en cuenta (opcional)">${esc(RP.note)}</textarea></label>
+  <div class="btns"><button type="button" class="b" data-a="repClose">Luego</button><button type="button" class="b pri" data-a="repSave">Guardar parte</button></div></div>`}
+function repCollect(){document.querySelectorAll('#rpov [data-rp]').forEach(i=>RP[i.dataset.rp]=i.value)}
+function repSave(){repCollect();const e=byId('events',RP.id);if(!e)return;const me=meId(),c=cli(e.clientId),v=lkU(RP.video),f=lkU(RP.fotos);
+  e.rep={by:me,at:Date.now(),done:RP.done,stars:RP.done?RP.stars:0,video:RP.done?v:'',fotos:RP.done?f:'',note:RP.note.trim()};
+  if(RP.done&&(v||f)&&!e.repTask){const d=parseD(e.date),nm=(c?c.name:e.title||'Grabación')+' · '+d.getDate()+' '+d.toLocaleDateString('es-ES',{month:'short'}).replace('.','');
+    const t={id:uid(),title:nm,area:'av',shared:true,assignee:me,with:ppl(e).filter(x=>x!==me&&ROLE(x)==='av'),clientId:e.clientId||'',status:'pendiente',start:e.date,due:'',steps:[],raw:{video:v,fotos:f},notes:[v?'Brutos vídeo: '+v:'',f?'Brutos fotos: '+f:'',RP.note.trim()].filter(Boolean).join('\n'),fromRec:e.id,created:Date.now()};
+    S.tasks.push(t);e.repTask=t.id;toast('✅ Parte guardado. Tarea creada: '+nm)}
+  else toast(RP.done?'✅ Parte guardado.':'Sesión marcada como cancelada.');
+  repClose();save()}
+function repClose(){const el=document.getElementById('rpov');if(el)el.remove();RP=null}
 function sumBox(){const me=meId(),td=TODAY(),d=new Date(),tm=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)),hm=pad(d.getHours())+':'+pad(d.getMinutes()),out=[];
   const where=e=>{const c=cli(e.clientId);return c?c.name:(e.place&&!/^https?:/i.test(e.place)?e.place.split(',')[0]:'')},vb={grabacion:'Grabar',visita:'Ir a',reunion:'Reunión con',entrega:'Entregar a',publicacion:'Publicar',edicion:'Editar'};
   const evTxt=(e,dia)=>{const w=where(e),t=e.type==='aviso'?esc(e.title||'Recordatorio'):(vb[e.type]&&w?esc(vb[e.type]+' '+w):esc(e.title||'Cita'));return t+`<small>${dia}${!allD(e)&&e.time&&e.type!=='aviso'?' '+e.time:''}</small>`};
@@ -1552,6 +1586,7 @@ function eView(){const e=D,c=cli(e.clientId),z=(e.place||'').trim()||(c&&c.zone)
   return `<div class="evh"><span class="pill t-${esc(e.type)}" style="background:${(typeof DC!=='undefined'&&DC[e.type])||''}33">${esc(ET[e.type]||'')}</span><h2>${esc(e.title||'Sin título')}</h2><p>${esc(dl)}</p></div>
   <div class="cvg">${row('🕐','Hora',esc(hr))}${row('👥','Quiénes van',ps.length?`<span class="evp">${ps.map(id=>{const m=mem(id);return m?`<span>${avH(m,'sm')}${esc(m.name)}</span>`:''}).join('')}</span>`:'')}${row('📍','Ubicación',z?esc(z.replace(/^https?:\/\/\S+$/,'Ver en el mapa')):'')}${row('🏷️','Cliente',c?esc(c.name):'')}${row('📝','Notas',e.notes?esc(e.notes):'')}</div>
   ${wz||gm?`<div class="evnav">${gm?`<a class="evn" href="${esc(gm)}" target="_blank" rel="noopener"><i class="gm">${GM_I}</i>Google Maps</a>`:''}${wz?`<a class="evn" href="${esc(wz)}" target="_blank" rel="noopener"><i class="wz">${WAZE_I}</i>Waze</a>`:''}</div>`:''}
+  ${e.type==='grabacion'&&has(e,meId())&&Date.now()>=recStart(e)-36e5?`<button type="button" class="b recbtn" data-a="repOpen" data-id="${esc(e.id)}">${e.rep?(e.rep.done?'🎬 Parte: '+'★'.repeat(e.rep.stars||0)+' · editar':'🎬 Sesión cancelada · editar'):'🎬 Rellenar parte de grabación'}</button>`:''}
   <div class="btns cvb"><button type="button" class="b pri" data-a="evEdit">Editar</button><button type="button" class="b" data-a="close">Cerrar</button></div>`}
 function fEvent(){if(D._view)return eView();
   return `<h2>${D._new?'Nueva cita':'Cita'}</h2>${fl('Título',inp('title',D.title,'text','Ej. Grabación en el bar'))}
@@ -1633,7 +1668,7 @@ function checkAt(){let ch=false;S.tasks.forEach(t=>{if(t.at&&!t.fired&&t.status!
 function checkT(){if(T&&T.endAt<=Date.now()){const k=T.kind,m=Math.round(T.dur/60000);if(k==='break'){PB.after=0;pbSave();setT(null);notify('Fin del descanso. ¡A los mandos! 🚀');return}pbLog(m);PB.after=m;pbSave();setT(null);notify('¡Tiempo! +'+m+' min de vuelo.'+(PB.reward?' Premio: '+PB.reward:''));if(UI.pov)blast('+'+m+' min')}
   else if(T&&T.kind!=='break'&&!T.half&&T.dur>=15*60000&&T.endAt-Date.now()<=T.dur/2){T.half=true;try{localStorage.setItem('lumiret-timer',JSON.stringify(T))}catch(e){}notify('Vas por la mitad. Sigue así 💪')}}
 setInterval(()=>{if(!T)return;const l=T.endAt-Date.now();if(l<=0)return checkT();checkT();const c=$('#clk'),b=$('#pb'),r=$('#rg');if(c)c.textContent=mmss(l);if(b)b.style.width=(100-100*l/T.dur)+'%';if(r){const C=2*Math.PI*88;r.setAttribute('stroke-dashoffset',C*(1-l/T.dur))}},250);
-setInterval(checkAt,20000);
+setInterval(checkAt,20000);setInterval(()=>{try{recCheck()}catch(e){}},60000);setTimeout(()=>{try{recCheck()}catch(e){}},4000);
 setInterval(()=>{if(UI.tab==='inicio'&&!D)render()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkT();checkAt()}});
 
@@ -1874,6 +1909,11 @@ document.addEventListener('click',async e=>{
   switch(a){
   case 'close':closeS();break;
   case 'kcli':UI.kcli=v||'';render();break;
+  case 'repOpen':{if(D)closeS();repOpen(id)}break;
+  case 'repClose':repClose();break;
+  case 'repDone':repCollect();RP.done=v==='1';repDraw();break;
+  case 'repStar':repCollect();RP.stars=+v;repDraw();break;
+  case 'repSave':repSave();break;
   case 'role':setRole(meId(),v);save();toast(v==='mk'?'Rol: Marketing 📣':'Rol: Audiovisual 🎬');break;
   case 'roleOf':setRole(id,ROLE(id)==='mk'?'av':'mk');save();break;
   case 'hmore':UI.hmore=!UI.hmore;render();break;
