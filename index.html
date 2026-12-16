@@ -1876,7 +1876,7 @@ document.addEventListener('click',async e=>{
   case 'role':setRole(meId(),v);save();toast(v==='mk'?'Rol: Marketing 📣':'Rol: Audiovisual 🎬');break;
   case 'roleOf':setRole(id,ROLE(id)==='mk'?'av':'mk');save();break;
   case 'hmore':UI.hmore=!UI.hmore;render();break;
-  case 'egg':{const n=Date.now();gOpen.tp=(gOpen.tp||[]).filter(x=>n-x<700);gOpen.tp.push(n);if(gOpen.tp.length>=3){gOpen.tp=[];gOpen()}}break;
+  case 'egg':{const n=Date.now();gOpen.tp=(gOpen.tp||[]).filter(x=>n-x<700);gOpen.tp.push(n);if(gOpen.tp.length>=3){gOpen.tp=[];gOpen()}else if(gOpen.tp.length===1){if(D)closeS();if(location.hash!=='#inicio')location.hash='#inicio';else scrollTo({top:0,behavior:'smooth'})}}break;
   case 'gClose':gClose();break;
   case 'gBuild':case 'gUp':case 'gMn':case 'gCure':case 'gDel':case 'gDecoAdd':case 'gDecoDel':case 'gCancel':if(GM&&Date.now()-(GM.tapAt||0)<500)break;gAct(a,v);break;
   case 'gBases':case 'gTrade':case 'gVisit':case 'gHome':case 'gTNew':case 'gTAcc':case 'gTNo':case 'gTEnd':case 'gTDel':if(GM&&Date.now()-(GM.tapAt||0)<500)break;gAct2(a,v);break;
