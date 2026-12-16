@@ -483,6 +483,7 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .rpn{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:13px}.rpn textarea{width:100%;resize:vertical;font-family:inherit}
 .recb{background:light-dark(#fff6e0,#3a3016);border-radius:14px;padding:10px 12px;margin:0 0 12px;box-shadow:0 1px 2px #0000000d}.recb>b{display:block;font-size:14px;margin-bottom:4px}.recr{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:7px 0;border-top:1px solid #0000000f;color:var(--fg);cursor:pointer;text-align:start}.recr span{display:flex;flex-direction:column;font-weight:600;font-size:14px}.recr small{font-weight:500;color:var(--mut);font-size:12px}.recr em{font-style:normal;font-weight:700;color:#c47f00;font-size:13px}
 .recbtn{width:100%;margin:0 0 10px}
+.plist{background:var(--sf);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px #0000000d}.prow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 12px;color:var(--fg);cursor:pointer;text-align:start}.prow:last-child{border-bottom:0}.prow>span{display:flex;flex-direction:column;min-width:0}.prow b{font-size:14px}.prow small{font-size:11.5px;color:var(--mut)}.prow em{font-style:normal;flex:none;font-size:13px}.pst{font-style:normal;color:#ffc93c;letter-spacing:1px}.pst span{color:light-dark(#d9dce3,#3a3d44)}.pcx{font-style:normal;color:#e5484d;font-weight:600;font-size:12px}.pgo{font-weight:700;color:#c47f00}.cdot.pt{background:#f2c14e}
 .kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
 .ktile b{font-size:12px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ktile small{font-size:10.5px;color:var(--mut);width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;min-height:2.5em}.ktile .kl{margin-top:5px}
 .ksh{position:relative;background:light-dark(#f2f2f7,#1c1c1e)!important;padding:14px 14px 18px!important}
@@ -943,7 +944,6 @@ function vInicio(){
   const team=S.members.map(x=>({m:x,d:doing(x)}));
   return `<section class="greet" data-cat="${moti(m,mine).c}">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p>${msgHTML(curMsg(mo.c))}`})()}</section>
   ${sumBox()}
-  ${recBox()}
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${(()=>{const rows=[];top.forEach(x=>{const cn=cli(x.clientId)?cli(x.clientId).name:proj(x.projectId)?proj(x.projectId).name:'Sin cliente',st=(x.steps||[]).filter(y=>['pendiente','haciendo'].includes(stS(y)));
     const meOn=o=>o.doBy?o.doBy===meId():x.assignee===meId()||!x.assignee;if(st.length)st.forEach(y=>rows.push({x,y,cn,txt:y.t,on:stS(y)==='haciendo'&&meOn(y),due:y.due||x.due}));else if(!isRev(x.status))rows.push({x,cn,txt:x.title,on:x.status==='haciendo'&&meOn(x),due:x.due})});
@@ -992,8 +992,13 @@ function revView(revs,rdone){
 const recEnd=e=>{const d=parseD(e.dateEnd||e.date);let hm=e.end;if(!hm&&e.time){const [h,m]=e.time.split(':').map(Number);hm=pad(Math.min(23,h+2))+':'+pad(m)}if(!hm)hm='20:00';const [h,m]=hm.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()};
 const recStart=e=>{const d=parseD(e.date);if(e.time){const [h,m]=e.time.split(':').map(Number);d.setHours(h,m,0,0)}return d.getTime()};
 const recMine=e=>e.type==='grabacion'&&!e.del&&has(e,meId());
-const recPend=()=>S.events.filter(e=>recMine(e)&&!e.rep&&Date.now()>=recEnd(e)&&Date.now()-recEnd(e)<7*864e5);
+const recPend=()=>S.events.filter(e=>recMine(e)&&!e.rep&&Date.now()>=recStart(e)-36e5&&Date.now()-recEnd(e)<864e5);
 function recCheck(){const now=Date.now(),me=meId();if(!me)return;S.events.forEach(e=>{if(!recMine(e)||e.rep)return;const end=recEnd(e);if(now<end+36e5||now>end+864e5)return;e.rpN=e.rpN||{};const n=e.rpN[me]||0;if(n>=2)return;if(n===1&&now<end+2*36e5)return;e.rpN[me]=n+1;notify('🎬 ¿Qué tal la grabación'+(cli(e.clientId)?' de '+cli(e.clientId).name:'')+'? Rellena el parte y sube los archivos.');save()})}
+function partView(){const pend=recPend(),lim=Date.now()-10*864e5,done=S.events.filter(e=>e.type==='grabacion'&&!e.del&&e.rep&&(has(e,meId())||e.shared)).sort((a,b)=>b.rep.at-a.rep.at),vis2=done.filter(e=>e.rep.at>=lim),old=done.filter(e=>e.rep.at<lim);
+  const pr=e=>{const c=cli(e.clientId),r=e.rep,m=mem(r.by);return `<button type="button" class="prow" data-a="repOpen" data-id="${esc(e.id)}"><span><b>${esc(c?c.name:e.title)}</b><small>${esc(fmtD(e.date))}${m?' · '+esc(m.name):''}${r.note?' · 📝':''}</small></span><em>${r.done?'<i class="pst">'+'★'.repeat(r.stars||0)+'<span>'+'★'.repeat(5-(r.stars||0))+'</span></i>'+(r.video||r.fotos?' 🔗':''):'<i class="pcx">Cancelada</i>'}</em></button>`};
+  return `<h2 class="sh">🎬 Por rellenar<span>${pend.length}</span></h2>${pend.length?`<div class="plist">${pend.map(e=>`<button type="button" class="prow" data-a="repOpen" data-id="${esc(e.id)}"><span><b>${esc(cli(e.clientId)?cli(e.clientId).name:e.title)}</b><small>${esc(fmtD(e.date))}${e.time?' · '+esc(e.time):''} · se borra si no se rellena en 1 día</small></span><em class="pgo">Rellenar ›</em></button>`).join('')}</div>`:empty('No hay partes pendientes.')}
+  <h2 class="sh">✅ Partes realizados<span>${vis2.length}</span></h2>${vis2.length?`<div class="plist">${vis2.map(pr).join('')}</div>`:empty('Aún no hay partes de los últimos 10 días.')}
+  ${dev()&&old.length?`<details class="dn"><summary>Partes anteriores (${old.length}) · modo desarrollador</summary><div class="plist">${old.map(pr).join('')}</div></details>`:''}`}
 function recBox(){const l=recPend();if(!l.length)return '';return `<section class="recb"><b>🎬 Parte de grabación</b>${l.map(e=>`<button type="button" class="recr" data-a="repOpen" data-id="${esc(e.id)}"><span>${esc(cli(e.clientId)?cli(e.clientId).name:e.title)}<small>${esc(fmtD(e.date))}</small></span><em>Rellenar ›</em></button>`).join('')}</section>`}
 let RP=null;
 function repOpen(id){const e=byId('events',id);if(!e)return;const r=e.rep||{};RP={id,done:r.done!==false,stars:r.stars||0,video:(r.video||''),fotos:(r.fotos||''),note:r.note||''};repDraw()}
@@ -1040,8 +1045,8 @@ function vTareas(){
   const allV=allT(),revs=allV.filter(t=>t.status!=='hecho'&&hasS(t,'revision')),nRev=revs.reduce((a,t)=>a+((t.steps||[]).length?t.steps.filter(x=>stS(x)==='revision'&&(!t.shared||x.revBy!==meId())).length:(t.status==='revision'&&(!t.shared||t.revBy!==meId())?1:0)),0),wk=Date.now()-7*864e5,rdone=allV.filter(t=>(t.doneAt&&t.doneAt>wk)||(t.steps||[]).some(x=>x.doneAt&&x.doneAt>wk)),revs0=ts.filter(t=>t.status!=='hecho'&&hasS(t,'revision')),pend=ts.filter(t=>t.status!=='hecho'&&hasS(t,'pendiente')),doing=ts.filter(t=>t.status!=='hecho'&&hasS(t,'haciendo')),dn=ts.filter(t=>t.status==='hecho');
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']];
   return `<div class="vh"><h1>Tareas</h1></div>
-  <div class="seg cseg tseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${!UI.trev&&f===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}<button type="button" data-a="trev" aria-pressed="${UI.trev}"><i class="cdot rv"></i>Revisión${nRev?`<i class="cnum">${nRev}</i>`:''}</button></div>
-  ${UI.trev?revView(revs,rdone):`
+  <div class="seg cseg tseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${!UI.trev&&f===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}<button type="button" data-a="trev" aria-pressed="${UI.trev===true}"><i class="cdot rv"></i>Revisión${nRev?`<i class="cnum">${nRev}</i>`:''}</button><button type="button" data-a="tpart" aria-pressed="${UI.trev==='partes'}"><i class="cdot pt"></i>Partes${recPend().length?`<i class="cnum">${recPend().length}</i>`:''}</button></div>
+  ${UI.trev==='partes'?partView():UI.trev?revView(revs,rdone):`
   ${!UI.trev&&f==='equipo'?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
   ${(()=>{const open=ts.filter(t=>t.status!=='hecho'),same=(t,id)=>tArea(t)===ROLE(id)&&(hasS(t,'pendiente')||hasS(t,'haciendo'))&&(has(t,id)||(t.shared&&!t.assignee)),cross=(t,id)=>tArea(t)!==ROLE(id)&&t.shared&&(has(t,id)||!t.assignee)&&hasS(t,'revision'),of=id=>open.filter(t=>same(t,id)||cross(t,id)).map(t=>({t,rv:!same(t,id)})).sort((a,b)=>(hasS(b.t,'haciendo')?1:0)-(hasS(a.t,'haciendo')?1:0)||prio(a.t,b.t)),card=({t,rv})=>jobCard(t,rv?'rev':(t.steps||[]).length?'all':hasS(t,'haciendo')?'doing':'pend');
     const ppl=[S.members.find(m=>m.id===meId())||{id:meId(),name:'Tú'},...S.members.filter(m=>m.id!==meId())].filter(m=>!pm||m.id===pm);
@@ -2026,6 +2031,7 @@ document.addEventListener('click',async e=>{
   case 'cstat':UI.cstat=v;render();break;
   case 'ctab':UI.ctab=v;UI.cstat='';render();break;
   case 'trev':UI.trev=true;render();break;
+  case 'tpart':UI.trev='partes';render();break;
   case 'calf':UI.trev=false;UI.cal=v;if(v!=='equipo')UI.calMem='';render();break;
   case 'calm':UI.calMem=v;render();break;
   case 'day':UI.day=v;UI.month=v.slice(0,7);render();break;
