@@ -1105,6 +1105,7 @@ const ideas=()=>S.projects.filter(p=>p.t==='idea'&&!p.del).sort((a,b)=>b.at-a.at
 /* ---------- EASTER EGG: Base Lunar (toca el logo) ---------- */
 const GN={ene:['⚡','Electricidad'],agu:['💧','Agua'],com:['🍞','Comida'],oxi:['🫧','Oxígeno'],div:['🎉','Diversión'],cmf:['🛋️','Comodidad']};
 const GR={sol:{n:'Panel solar',c:150,col:'#c9a227',i:'☀️',p:{ene:5},d:'Da electricidad a toda la base'},agu:{n:'Extractor de hielo',c:180,col:'#3f8fc4',i:'💧',p:{agu:3},d:'Saca agua del hielo lunar'},hue:{n:'Huerto lunar',c:200,col:'#4f9d5d',i:'🥬',p:{com:3},d:'Comida para los habitantes'},oxi:{n:'Generador de O₂',c:220,col:'#5fb7b0',i:'🫧',p:{oxi:3},d:'Oxígeno para respirar'},hab:{n:'Habitáculo',c:250,col:'#5b7fa6',i:'🛏️',p:{cmf:3},beds:2,d:'Camas y comodidad'},cin:{n:'Cine',c:320,col:'#b0446e',i:'🍿',p:{div:4},d:'Diversión para todos'},est:{n:'Estudio Lumiret',c:450,col:'#e2685e',i:'🎬',p:{div:2,cmf:2},d:'Diversión y comodidad'},obs:{n:'Observatorio',c:500,col:'#7a5cc4',i:'🔭',p:{div:3,oxi:1},d:'Mirar la Tierra relaja'},hos:{n:'Hospital',c:400,col:'#e8eef2',i:'🏥',p:{},d:'Cura enfermos. A más nivel, más barato curar'}};
+Object.values(GR).forEach(R=>R.c=Math.round(R.c*.85/5)*5);
 const GMAXR=12,GDAY=864e5,gObra=r=>r.until&&r.until>Date.now(),gLv=r=>r.b&&gObra(r)?0:r.l,gLeft=r=>{const ms=r.until-Date.now(),d=Math.floor(ms/GDAY),h=Math.ceil((ms%GDAY)/36e5);return d?d+' d '+h+' h':h+' h'};
 const GMAXL=5,GSUIT=['#ffffff','#f2c14e','#7fc8f8','#ff9b85','#9be29b','#c9a7ff','#ffd6e8','#a0e7e5','#f7a072','#b8e0d2'];
 const gUpC=r=>Math.round(GR[r.k].c*Math.pow(1.8,r.l)/10)*10;
