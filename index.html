@@ -1022,7 +1022,7 @@ function repCollect(){document.querySelectorAll('#rpov [data-rp]').forEach(i=>RP
 function repSave(){repCollect();const e=byId('events',RP.id);if(!e)return;const me=meId(),c=cli(e.clientId),v=lkU(RP.video),f=lkU(RP.fotos);
   e.rep={by:me,at:Date.now(),done:RP.done,stars:RP.done?RP.stars:0,video:RP.done?v:'',fotos:RP.done?f:'',note:RP.note.trim()};
   if(RP.done&&(v||f)&&!e.repTask){const d=parseD(e.date),nm=(c?c.name:e.title||'Grabación')+' · '+d.getDate()+' '+d.toLocaleDateString('es-ES',{month:'short'}).replace('.','');
-    const t={id:uid(),title:nm,area:'av',shared:true,assignee:me,with:ppl(e).filter(x=>x!==me&&ROLE(x)==='av'),clientId:e.clientId||'',status:'pendiente',start:e.date,due:'',steps:[],raw:{video:v,fotos:f},notes:[v?'Brutos vídeo: '+v:'',f?'Brutos fotos: '+f:'',RP.note.trim()].filter(Boolean).join('\n'),fromRec:e.id,created:Date.now()};
+    const t={id:uid(),title:nm,area:'av',shared:true,assignee:me,with:ppl(e).filter(x=>x!==me&&ROLE(x)==='av'),clientId:e.clientId||'',status:'pendiente',start:e.date,due:'',steps:[...(v?[{id:uid(),t:'Vídeo',status:'pendiente',done:false,due:''}]:[]),...(f?[{id:uid(),t:'Fotos',status:'pendiente',done:false,due:''}]:[])],raw:{video:v,fotos:f},notes:[v?'Brutos vídeo: '+v:'',f?'Brutos fotos: '+f:'',RP.note.trim()].filter(Boolean).join('\n'),fromRec:e.id,created:Date.now()};
     S.tasks.push(t);e.repTask=t.id;toast('✅ Parte guardado. Tarea creada: '+nm)}
   else toast(RP.done?'✅ Parte guardado.':'Sesión marcada como cancelada.');
   repClose();save()}
