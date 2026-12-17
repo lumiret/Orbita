@@ -1193,7 +1193,7 @@ const ideas=()=>S.projects.filter(p=>p.t==='idea'&&!p.del).sort((a,b)=>b.at-a.at
 /* ---------- EASTER EGG: Base Lunar (toca el logo) ---------- */
 const GN={ene:['⚡','Electricidad'],agu:['💧','Agua'],com:['🍞','Comida'],oxi:['🫧','Oxígeno'],div:['🎉','Diversión'],cmf:['🛋️','Comodidad']};
 const GR={sol:{n:'Panel solar',c:150,col:'#c9a227',i:'☀️',p:{ene:5},d:'Da electricidad a toda la base'},agu:{n:'Extractor de hielo',c:180,col:'#3f8fc4',i:'💧',p:{agu:3},d:'Saca agua del hielo lunar'},hue:{n:'Huerto lunar',c:200,col:'#4f9d5d',i:'🥬',p:{com:3},d:'Comida para los habitantes'},oxi:{n:'Generador de O₂',c:220,col:'#5fb7b0',i:'🫧',p:{oxi:3},d:'Oxígeno para respirar'},hab:{n:'Habitáculo',c:250,col:'#5b7fa6',i:'🛏️',p:{cmf:3},beds:2,d:'Camas y comodidad'},cin:{n:'Cine',c:320,col:'#b0446e',i:'🍿',p:{div:4},d:'Diversión para todos'},est:{n:'Estudio Lumiret',c:450,col:'#e2685e',i:'🎬',p:{div:2,cmf:2},d:'Diversión y comodidad'},obs:{n:'Observatorio',c:500,col:'#7a5cc4',i:'🔭',p:{div:3,oxi:1},d:'Mirar la Tierra relaja'},hos:{n:'Hospital',c:400,col:'#e8eef2',i:'🏥',p:{},d:'Cura enfermos. A más nivel, más barato curar'}};
-Object.values(GR).forEach(R=>R.c=Math.round(R.c*.85/5)*5);
+Object.values(GR).forEach(R=>{R.c=Math.round(R.c*.85/5)*5;R.c0=R.c;R.c=Math.round(R.c*.6/5)*5});
 const GMAXR=12,GDAY=864e5,gObra=r=>r.until&&r.until>Date.now(),gLv=r=>r.b&&gObra(r)?0:r.l,gLeft=r=>{const ms=r.until-Date.now(),d=Math.floor(ms/GDAY),h=Math.ceil((ms%GDAY)/36e5);return d?d+' d '+h+' h':h+' h'};
 const GMAXL=5,GSUIT=['#ffffff','#f2c14e','#7fc8f8','#ff9b85','#9be29b','#c9a7ff','#ffd6e8','#a0e7e5','#f7a072','#b8e0d2'];
 const gUpC=r=>Math.round(GR[r.k].c*Math.pow(1.8,r.l)/10)*10;
@@ -1304,7 +1304,7 @@ function gMenu(o){const m=document.getElementById('gmn');if(!m)return;if(!o){m.h
   if(GM.g.rooms.length>=GMAXR){m.innerHTML=`<p><b>Base completa</b><br><small>Solo caben ${GMAXR} construcciones. Mejora las que tienes o destruye alguna.</small></p><button type="button" class="gc" data-a="gMn">Cerrar</button>`;return}
   m.innerHTML=`<p><b>Construir aquí</b> <small>· tienes 🪙 ${co} · ${GM.g.rooms.length}/${GMAXR} construcciones · tarda 1-2 días</small></p><div class="gbl">${Object.entries(GR).map(([k,R])=>`<button type="button" data-a="gBuild" data-v="${o.f},${o.c},${k}" ${co<R.c?'disabled':''}><span>${R.i}</span>${R.n}<small class="gpr">${gProd(k,1)}</small><small>🪙 ${R.c}</small></button>`).join('')}</div><button type="button" class="gc" data-a="gMn">Cerrar</button>`}
 function gAct(a,v){const g=GM&&GM.g;if(!g||(GM.ro&&a!=='gMn'))return;const [f,c,k]=(v||'').split(',');
-  if(a==='gBuild'){const R=GR[k];if((g.coins||0)<R.c||g.rooms.length>=GMAXR)return;g.coins-=R.c;const days=R.c>=300?2:1;g.rooms.push({f:+f,c:+c,k,l:1,b:1,until:Date.now()+days*GDAY,st:Date.now(),paid:R.c});gMenu(null);gToast(`🏗️ Construyendo ${R.n}: ${days} día${days>1?'s':''}`)}
+  if(a==='gBuild'){const R=GR[k];if((g.coins||0)<R.c||g.rooms.length>=GMAXR)return;g.coins-=R.c;const days=(R.c0||R.c)>=300?2:1;g.rooms.push({f:+f,c:+c,k,l:1,b:1,until:Date.now()+days*GDAY,st:Date.now(),paid:R.c});gMenu(null);gToast(`🏗️ Construyendo ${R.n}: ${days} día${days>1?'s':''}`)}
   if(a==='gUp'){const r=gRoom(+f,+c),up=gUpC(r);if((g.coins||0)<up||r.l>=GMAXL||gObra(r))return;g.coins-=up;r.up=r.l+1;r.done=0;r.until=Date.now()+r.up*GDAY;r.st=Date.now();r.paid=up;gMenu(null);gToast(`🏗️ Mejorando ${GR[r.k].n} a nivel ${r.up}: ${r.up} días`)}
   if(a==='gDecoAdd'){const [si2,k2]=v.split(','),D=GDECO[k2];if((g.coins||0)<D.c)return;g.coins-=D.c;g.deco=g.deco||[];g.deco.push({s:+si2,k:k2});gMenu(null);gToast(`${D.i} ¡${D.n} colocado!`)}
   if(a==='gDecoDel'){g.deco=(g.deco||[]).filter(z=>z.s!==+v);gMenu(null);gToast('Adorno quitado.')}
@@ -1376,8 +1376,9 @@ function gRoomArt(c,r,x,y,t){const R=GR[r.k],W=GCW,H=GFH-4,y0=y+2;
   c.restore();
   for(let s=0;s<r.l;s++){c.font='4px system-ui';c.fillText('⭐',x+W-6.5-s*4,y0+5.4)}
   if(gObra(r)){c.save();c.beginPath();c.roundRect(x,y0,W,H,5);c.clip();c.globalAlpha=.45;for(let s=-H;s<W;s+=6){c.beginPath();c.moveTo(x+s,y0+H);c.lineTo(x+s+H,y0);c.lineTo(x+s+H+3,y0);c.lineTo(x+s+3,y0+H);c.fillStyle='#ffd166';c.fill()}c.globalAlpha=1;c.restore();
-    const pr=1-(r.until-Date.now())/((r.up||1)*GDAY*(r.b&&GR[r.k].c>=300?2:1));gR(c,x+W/2-10,y0+H/2-2.5,20,5,2.5,'#2a2340');gR(c,x+W/2-9,y0+H/2-1.5,Math.max(2,18*Math.min(1,pr)),3,1.5,'#ffd166');c.font='5px system-ui';c.fillText('🏗️',x+3,y0+H-3)}}
+    const pr=1-(r.until-Date.now())/((r.up||1)*GDAY*(r.b&&(GR[r.k].c0||GR[r.k].c)>=300?2:1));gR(c,x+W/2-10,y0+H/2-2.5,20,5,2.5,'#2a2340');gR(c,x+W/2-9,y0+H/2-1.5,Math.max(2,18*Math.min(1,pr)),3,1.5,'#ffd166');c.font='5px system-ui';c.fillText('🏗️',x+3,y0+H-3)}}
 const GDECO={arb:{n:'Árbol lunar',c:120,i:'🌳'},flo:{n:'Flores',c:60,i:'🌷'},ban:{n:'Banco',c:80,i:'🪑'},far:{n:'Farola',c:100,i:'💡'},fue:{n:'Fuente',c:300,i:'⛲'},par:{n:'Columpio',c:350,i:'🎠'}},GSLOT=[28,46,64,82,100];
+Object.values(GDECO).forEach(D=>D.c=Math.round(D.c*.6/5)*5);
 function gDecoArt(c,k,x,y,t){
   if(k==='arb'){gR(c,x-1.2,y-8,2.4,8,1,'#a0704a',.5);gC(c,x-3,y-10,3.4,'#7fd6a4',.6);gC(c,x+3,y-10,3.4,'#7fd6a4',.6);gC(c,x,y-13.5,4.2,'#9be7b8',.6);gC(c,x-1.5,y-14.5,.8,'#ff9bb5');gC(c,x+2.5,y-11,.8,'#ff9bb5')}
   if(k==='flo'){gE(c,x,y-.8,6,1.6,'#7cc576',.5);[['#ff9bb5',-4],['#ffd166',-1],['#c9a7ff',2],['#ff7a70',4.5]].forEach(([col,dx],i)=>{const sw=Math.sin(t/14+i)*.5;c.strokeStyle='#3fae55';c.lineWidth=.5;c.beginPath();c.moveTo(x+dx,y-1);c.lineTo(x+dx+sw,y-4);c.stroke();gC(c,x+dx+sw,y-4.6,1.2,col);gC(c,x+dx+sw,y-4.6,.4,'#fff6c8')})}
