@@ -513,7 +513,12 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .kfold{font-size:11.5px;font-weight:700;text-transform:none;letter-spacing:0;color:#0a84ff;background:light-dark(#e8f2ff,#1c2a3d);border:0;border-radius:999px;padding:3px 9px;text-decoration:none;white-space:nowrap;cursor:pointer;flex:none}.kfold.add{color:var(--mut);background:light-dark(#eceef2,#262a32)}.kr2.off .kfold{opacity:1}.kr2.off{opacity:1}.kr2.off .kpic,.kr2.off .krt{opacity:.55}
 .kbt{border:0;background:none;padding:0;text-align:start;color:inherit;font:inherit;cursor:pointer;text-decoration:none}.kinf{border:0;background:none;color:#0a84ff;font-size:17px;cursor:pointer;padding:0 0 0 2px;flex:none}
 .kcnt{font-size:11.5px;font-weight:800;text-transform:none;color:#c47f00;flex:none}.kcnt.ok{color:#1f9d55}
-.kcg{margin:0 0 16px}.kch2{display:flex;align-items:center;gap:8px;margin:0 4px 6px;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}.kch2 b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kch2>span:last-child{font-weight:600}.kch2 .kpic{width:22px;height:22px;font-size:9px}
+.kch3{display:flex;align-items:center;gap:8px;background:var(--sf);border-radius:14px;padding:6px 10px 6px 6px;box-shadow:0 1px 3px #0000001a,0 0 0 .5px var(--line)}
+.kcg.open .kch3{border-radius:14px 14px 0 0;box-shadow:0 0 0 .5px var(--line)}.kcg.open .tlist{border-radius:0 0 14px 14px;border-top:0}
+.kct{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:4px;cursor:pointer;color:var(--ink);font:inherit;text-align:start}
+.kct .kpic{width:34px;height:34px;font-size:12px;margin:0;flex:none}.kct b{flex:1;min-width:0;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcv{font-style:normal;color:var(--mut);font-size:20px;transition:transform .2s;flex:none}.kcg.open .kcv{transform:rotate(90deg)}
+.kcg{margin:0 0 10px}.kch2{display:flex;align-items:center;gap:8px;margin:0 4px 6px;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}.kch2 b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kch2>span:last-child{font-weight:600}.kch2 .kpic{width:22px;height:22px;font-size:9px}
 .kr2{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 12px;text-align:start;color:var(--ink);cursor:pointer;position:relative;font:inherit}
 .kr2+.kr2::before{content:"";position:absolute;top:0;left:46px;right:0;border-top:.5px solid var(--line)}.kr2:active{background:light-dark(#f2f3f5,#23272f)}
 .kem{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:light-dark(#f1f3f6,#262a32);font-size:14px;flex:none}
@@ -1497,7 +1502,7 @@ function vCont(){const mk=isMk(),all=contItems(mk),now=mKey(Date.now()),mon=UI.k
   const full=grp.filter(g=>g.p.length||g.d.length);
   return `<div class="vh"><h1>Contenido</h1></div>
   <div class="kmon"><button type="button" class="kar" data-a="kmon" data-v="-1" aria-label="Mes anterior">‹</button><span><b>${esc(MESL(mon))}</b><small>${inM.length} ${mk?'subido':'aprobado'}${inM.length===1?'':'s'}${pend.length?' · '+pend.length+(mk?' por subir':' por aprobar'):''}</small></span><button type="button" class="kar" data-a="kmon" data-v="1" aria-label="Mes siguiente" ${mon>=now?'disabled':''}>›</button></div>
-  ${full.map(g=>`<section class="kcg"><h3 class="kch2">${kPic(g.c)}<b>${esc(g.c?g.c.name:'Sin cliente')}</b>${fld(g.c)}<span class="kcnt ${g.p.length?'':'ok'}">${g.d.length}/${g.p.length+g.d.length}</span></h3><div class="tlist">${[...g.p,...g.d].map(rows).join('')}</div></section>`).join('')||`<p class="kempty">Nada ${mk?'subido':'aprobado'} en ${esc(MESL(mon).toLowerCase())}.</p>`}`}
+  ${full.map(g=>{const op=!!(UI.kop||{})[g.id||'-'];return `<section class="kcg ${op?'open':''}"><div class="kch3"><button type="button" class="kct" data-a="kTog" data-id="${esc(g.id||'-')}" aria-expanded="${op}">${kPic(g.c)}<b>${esc(g.c?g.c.name:'Sin cliente')}</b><span class="kcnt ${g.p.length?'':'ok'}">${g.d.length}/${g.p.length+g.d.length}</span><i class="kcv">›</i></button>${fld(g.c)}</div>${op?`<div class="tlist">${[...g.p,...g.d].map(rows).join('')}</div>`:''}</section>`}).join('')||`<p class="kempty">Nada ${mk?'subido':'aprobado'} en ${esc(MESL(mon).toLowerCase())}.</p>`}`}
 const kPic=c=>c&&c.photo&&(okU(c.photo)||/^data:image\/(webp|jpeg|png);base64,/.test(c.photo))?`<span class="kpic"><img src="${esc(c.photo)}" alt="" referrerpolicy="no-referrer"></span>`:`<span class="kpic">${esc(ini((c&&c.name)||'?'))}</span>`;
 let KO=null;
 function kOpen(tid,sid){const t=byId('tasks',tid);if(!t)return;const x=sid?(t.steps||[]).find(y=>y.id===sid):t;if(!x)return;KO={tid,sid};
@@ -2052,6 +2057,7 @@ document.addEventListener('click',async e=>{
   case 'kmon':{const n=mAdd(UI.kmon||mKey(Date.now()),+v);if(n<=mKey(Date.now())){UI.kmon=n;UI.kcli='';render()}}break;
   case 'kOpen':kOpen(id,b.dataset.s||'');break;
   case 'kClose':kClose();break;
+  case 'kTog':UI.kop={...(UI.kop||{})};UI.kop[id]=!UI.kop[id];render();break;
   case 'cOpen':UI.cmed='';cOpen(id);break;
   case 'cMegaMon':{const c=byId('clients',id),m=b.dataset.v;if(!c)break;c.megaM={...(c.megaM||{})};UI.cmed=m;cOpen(id);const j=document.querySelector('#cov [data-mm="'+m+'"]');if(j)j.focus()}break;
   case 'cClose':{const el=document.getElementById('cov');if(el)el.remove();UI.cop=null}break;
