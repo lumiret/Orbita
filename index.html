@@ -529,6 +529,12 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .cl0{color:inherit;text-decoration:none}.crav .kpic{width:34px;height:34px;font-size:12px;margin:0}.chav .kpic{width:56px;height:56px;font-size:18px;margin:0}
 .cpe{position:relative;cursor:pointer}.chav.cpe>i{width:22px!important;height:22px!important;font-size:11px}.cpe i{position:absolute;right:-4px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#0a84ff;font-style:normal;font-size:11px;display:grid;place-items:center;border:2px solid light-dark(#f2f2f7,#1c1c1e)}
 .cfi .kli b{white-space:normal;text-align:end}.cfi .kli b a{color:#0a84ff;text-decoration:none}.cfadd{border:0;background:none;color:#0a84ff;font:600 12.5px system-ui;cursor:pointer;padding:0}
+.cqg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cq{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:16px;background:var(--sf);box-shadow:0 1px 3px #0000001a,0 0 0 .5px var(--line);padding:8px 6px;cursor:pointer;color:var(--ink);font:inherit;min-width:0}
+.cq:active{transform:scale(.96)}.cq.solo{box-shadow:0 1px 3px #0000001a,0 0 0 1.5px #f2c14e}
+.cqp .kpic{width:48px;height:48px;font-size:15px;margin:0 0 3px}.cq b{font-size:12.5px;font-weight:700;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cq small{font-size:10.5px;color:var(--mut);width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cqi{position:absolute;top:6px;right:6px;font-style:normal;font-size:10px;font-weight:800;color:#1f7a4d;background:light-dark(#e3f8ec,#1d3327);border-radius:999px;padding:1px 6px}
 .cme{border:0;background:none;color:var(--mut);font-size:14px;cursor:pointer;padding:2px 4px}
 .cmin{gap:7px}.cmin em{flex:none}.cmin .inp{flex:1;min-width:0;min-height:30px;padding:4px 8px;font-size:13px;border-radius:8px}.cms{min-height:30px!important;padding:4px 10px!important;font-size:12.5px!important;flex:none}
 .cadd .inp{flex:0 1 150px}.cjb{width:100%;border:0;background:none;text-align:start;color:inherit;font:inherit}
@@ -1131,7 +1137,7 @@ function cliList(){
   if(q)l=l.filter(c=>[c.name,c.type,c.zone,c.contact].join(' ').toLowerCase().includes(q));
   l.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   if(intr)l.sort((a,b)=>(a.next||'9999')<(b.next||'9999')?-1:1);
-  return (ours?(l.length?`<div class="tlist">${l.map(ourRow).join('')}</div>`:''):l.map(intr?intCard:capTile).join(''))||empty(q?'Ningún cliente coincide.':ours?'Aún no hay clientes. Pulsa + para añadir uno.':intr?'Nadie interesado ahora mismo. Cuando un negocio de Captación diga que sí, márcalo como «Interesado».':'No hay negocios aquí.');
+  return (ours?(l.length?`<div class="cqg">${l.map(ourSq).join('')}</div>`:''):l.map(intr?intCard:capTile).join(''))||empty(q?'Ningún cliente coincide.':ours?'Aún no hay clientes. Pulsa + para añadir uno.':intr?'Nadie interesado ahora mismo. Cuando un negocio de Captación diga que sí, márcalo como «Interesado».':'No hay negocios aquí.');
 }
 const MGI={megaAll:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
 megaBranding:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.6-1.3-.6-2.1 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.8 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" class="h"/><circle cx="10" cy="7.3" r="1.3" class="h"/><circle cx="14.5" cy="7.3" r="1.3" class="h"/></svg>',
@@ -1150,6 +1156,8 @@ const mKeyNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMon
 const megaMes=(c,m)=>c&&c.megaM&&okU(c.megaM[m])?c.megaM[m]:'';
 function ourRow(c){const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho').length,iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada').length,mm=megaMes(c,mKeyNow());
   return `<button type="button" class="kr2 cr2" data-a="cOpen" data-id="${esc(c.id)}"><span class="crav">${kPic(c)}</span><span class="krt"><b>${esc(c.name)}</b><small>${esc(c.type||zoneTxt(c)||'Cliente')}${c.scope==='solo'?' · individual':''}</small></span><span class="crb">${jobs?`<i class="crj">⚡${jobs}</i>`:''}${iv?`<i class="cri">€${iv}</i>`:''}</span><span class="kchev">›</span></button>`}
+function ourSq(c){const iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada').length;
+  return `<button type="button" class="cq ${c.scope==='solo'?'solo':''}" data-a="cOpen" data-id="${esc(c.id)}">${iv?`<i class="cqi" title="Facturas pendientes">€${iv}</i>`:''}<span class="cqp">${kPic(c)}</span><b>${esc(c.name)}</b><small>${esc(c.type||zoneTxt(c)||'Cliente')}</small></button>`}
 function cOpen(id){const c=byId('clients',id);if(!c)return;UI.cop=id;let el=document.getElementById('cov');if(!el){el=document.createElement('div');el.id='cov';document.body.appendChild(el)}
   const now=mKeyNow(),ms=[...new Set([now,...Object.keys(c.megaM||{})])].sort().reverse(),g=gmapsHref(c),w=wazeHref(c),tel=(c.phone||'').replace(/[^\d+]/g,''),ed=UI.cmed||'';
   const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho'),iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada');
