@@ -517,6 +517,17 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 .krt{display:flex;flex-direction:column;min-width:0;flex:1}.krt b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.krt small{font-size:11.5px;color:var(--mut)}
 .krd{font-size:12px;color:var(--mut);white-space:nowrap}.kpend{font-style:normal;color:#c47f00;font-weight:700}.kchev{color:var(--mut);opacity:.5;font-size:18px}
 .kr2.off{cursor:default;opacity:.55;padding:6px 12px}.kr2.off .kpic{width:22px;height:22px;font-size:9px}.kr2.off .krt b{font-weight:500;font-size:13.5px}
+#cov{position:fixed;inset:0;z-index:85;display:flex;align-items:flex-end;justify-content:center}#cov .sheet{padding-top:14px;max-height:88vh;overflow:auto}
+.cr2 .crav{flex:none;width:34px;height:34px;display:grid;place-items:center}.cr2 .crav>*{width:34px!important;height:34px!important;font-size:12px}.cr2+.cr2::before{left:56px}
+.crb{display:flex;gap:4px}.crb i{font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:2px 7px;background:light-dark(#f1f3f6,#262a32);color:var(--mut)}.crb .crj{color:#c47f00;background:light-dark(#fff4dc,#3a2f17)}.crb .cri{color:#1f7a4d;background:light-dark(#e3f8ec,#1d3327)}.crb .crm{background:none;padding:2px 0}
+.chav{width:56px;height:56px;display:grid;place-items:center;margin-bottom:6px}.chav>*{width:56px!important;height:56px!important;font-size:18px}
+.cact{display:flex;gap:8px;margin:0 0 14px}.cact>*{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:light-dark(#fff,#2c2c2e);border:0;border-radius:11px;padding:8px 4px;font:600 11.5px system-ui;color:#0a84ff;text-decoration:none;cursor:pointer}.cact span{height:22px;display:grid;place-items:center;font-size:17px}.cact span svg{width:22px;height:22px}
+.cml{display:flex;align-items:center;gap:9px;flex:1;min-width:0;color:inherit;text-decoration:none}.cnow{font-size:10.5px;font-weight:700;color:#1f9d55;background:light-dark(#e3f8ec,#1d3327);border-radius:999px;padding:1px 7px}
+.cl0{color:inherit;text-decoration:none}.crav .kpic{width:34px;height:34px;font-size:12px;margin:0}.chav .kpic{width:56px;height:56px;font-size:18px;margin:0}
+.cme{border:0;background:none;color:var(--mut);font-size:14px;cursor:pointer;padding:2px 4px}
+.cmin{gap:7px}.cmin em{flex:none}.cmin .inp{flex:1;min-width:0;min-height:30px;padding:4px 8px;font-size:13px;border-radius:8px}.cms{min-height:30px!important;padding:4px 10px!important;font-size:12.5px!important;flex:none}
+.cadd .inp{flex:0 1 150px}.cjb{width:100%;border:0;background:none;text-align:start;color:inherit;font:inherit}
+.kli .ai i{width:20px;height:20px;border-radius:6px;display:grid;place-items:center}.kli .ai svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:2}
 .lkmu{display:grid;grid-template-columns:1fr 78px;gap:8px}.lk.mu{background:light-dark(#f3ecff,#2e2540);color:light-dark(#6b3fc4,#c9b2ff);cursor:pointer}.kmus{display:block;font-size:12px;color:var(--mut);font-weight:500;margin-top:2px}.kmus b{color:var(--fg)}.kcp{font-style:normal;font-size:12px;font-weight:700;color:var(--ac,#6b3fc4)}
 .plist{background:var(--sf);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px #0000000d}.prow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 12px;color:var(--fg);cursor:pointer;text-align:start}.prow:last-child{border-bottom:0}.prow>span{display:flex;flex-direction:column;min-width:0}.prow b{font-size:14px}.prow small{font-size:11.5px;color:var(--mut)}.prow em{font-style:normal;flex:none;font-size:13px}.pst{font-style:normal;color:#ffc93c;letter-spacing:1px}.pst span{color:light-dark(#d9dce3,#3a3d44)}.pcx{font-style:normal;color:#e5484d;font-weight:600;font-size:12px}.pgo{font-weight:700;color:#c47f00}.cdot.pt{background:#f2c14e}
 .kday{font-size:11px;font-weight:800;color:var(--mut);background:light-dark(#f1f2f5,#2a2d31);border-radius:7px;padding:2px 6px}
@@ -1028,7 +1039,7 @@ function jobCard(t,mode){
   <button type="button" class="jh" data-a="editTask" data-id="${esc(t.id)}"><span class="jc">${cliPic(c,'xs')}${esc(c?c.name:p?p.name:'Sin cliente')}</span><span class="jt">${esc(t.title)}</span>${t.start&&mode!=='done'?`<span class="age ${ageC(t)}">${esc(ageL(t))}</span>`:''}
   <span class="meta">${t.due?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(fmtD(t.due))}</span>`:''}${st.length?`<span>${dn}/${st.length} hechas</span>`:''}${t.shared?'<span class="lgi" title="Equipo · Lumiret" aria-label="Equipo"></span>':'<span>Individual</span>'}</span>${st.length?'':lastLog(t)}</button>
   <div class="jav">${t.assignee?`<span class="avst">${ppl(t).map(i=>av(i)).join('')}</span>`:'<span class="pill">Sin asignar</span>'}</div>
-  ${tArea(t)==='mk'&&c&&okU(c.megaHechos)?`<a class="mgk" href="${esc(c.megaHechos)}" target="_blank" rel="noopener">${FOLD}<span>Archivos para subir · Trabajos hechos</span></a>`:''}
+  ${tArea(t)==='mk'&&c&&megaMes(c,(t.start||TODAY()).slice(0,7))?`<a class="mgk" href="${esc(megaMes(c,(t.start||TODAY()).slice(0,7)))}" target="_blank" rel="noopener">${FOLD}<span>Archivos para subir · Carpeta de ${esc(monL((t.start||TODAY()).slice(0,7)).toLowerCase())}</span></a>`:tArea(t)==='mk'&&c&&okU(c.megaHechos)?`<a class="mgk" href="${esc(c.megaHechos)}" target="_blank" rel="noopener">${FOLD}<span>Archivos para subir · Trabajos hechos</span></a>`:''}
   ${st.length?`<div class="prog"><i style="width:${pc}%"></i></div>`:''}
   ${st.length?`<ul class="subs">${rows.map(x=>{const s2=stS(x);return `<li class="${s2==='hecho'?'on':''}">${s2==='pendiente'?`<button type="button" class="sgo" data-a="stStart" data-id="${esc(t.id)}" data-s="${esc(x.id)}" aria-label="Empezar ${esc(x.t)}">▶</button>`:s2==='haciendo'?`<span class="sdo" title="En ello">●</span>`:isRev(s2)?'<span class="sdo rv">◆</span>':'<span class="sdn">✓</span>'}<button type="button" class="stt" data-a="stOpen" data-id="${esc(t.id)}" data-s="${esc(x.id)}">${esc(x.t)}${x.due?`<small> · entrega ${esc(fmtD(x.due))}</small>`:''}${lastLog(x)}</button>${s2==='haciendo'?'<span class="enl">En ello</span>':isRev(s2)?`<span class="enl ${s2==='aprobada'?'okk':'rvk'}">${s2==='aprobada'?'Aprobada':'Revisión'}</span>`:''}${x.note&&s2==='haciendo'?`<small class="chg">Cambios: ${esc(x.note)}</small>`:''}${mode==='rev'?revUI(x,esc(x.id)):''}</li>`}).join('')}</ul>`:''}
   ${!st.length&&mode==='rev'?revUI(t,''):''}${!st.length&&t.note&&t.status==='haciendo'?`<p class="chg">Cambios pedidos: ${esc(t.note)}</p>`:''}
@@ -1115,7 +1126,7 @@ function cliList(){
   if(q)l=l.filter(c=>[c.name,c.type,c.zone,c.contact].join(' ').toLowerCase().includes(q));
   l.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   if(intr)l.sort((a,b)=>(a.next||'9999')<(b.next||'9999')?-1:1);
-  return l.map(ours?ourCard:intr?intCard:capTile).join('')||empty(q?'Ningún cliente coincide.':ours?'Aún no hay clientes. Pulsa + para añadir uno.':intr?'Nadie interesado ahora mismo. Cuando un negocio de Captación diga que sí, márcalo como «Interesado».':'No hay negocios aquí.');
+  return (ours?(l.length?`<div class="tlist">${l.map(ourRow).join('')}</div>`:''):l.map(intr?intCard:capTile).join(''))||empty(q?'Ningún cliente coincide.':ours?'Aún no hay clientes. Pulsa + para añadir uno.':intr?'Nadie interesado ahora mismo. Cuando un negocio de Captación diga que sí, márcalo como «Interesado».':'No hay negocios aquí.');
 }
 const MGI={megaAll:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
 megaBranding:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.6-1.3-.6-2.1 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.8 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" class="h"/><circle cx="10" cy="7.3" r="1.3" class="h"/><circle cx="14.5" cy="7.3" r="1.3" class="h"/></svg>',
@@ -1130,6 +1141,24 @@ function remSync(c){if(!c)return;let e=c.remEv&&S.events.find(x=>x.id===c.remEv)
   else if(e){if(e.gid&&S.settings.gEmail&&S.settings.gPush)gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(e.gid),{method:'DELETE'}).catch(()=>{});S.events=S.events.filter(x=>x!==e);c.remEv=''}}
 function intCard(c){const n=c.next,d=n?Math.round((parseD(n)-parseD(TODAY()))/864e5):null,cls=d===null?'':d<0?'late':d===0?'today':d<=3?'soon':'';
   return `<button type="button" class="icard" data-a="editClient" data-id="${esc(c.id)}">${kPic(c)}<span class="ict"><b>${esc(c.name)}</b><small>${c.startWhen?'🚀 Quiere empezar: '+esc(monL(c.startWhen)):esc(c.type||zoneTxt(c)||'Sin fecha de inicio')}</small></span><span class="ibell ${cls}">${n?`🔔 ${d===0?'Hoy':d===1?'Mañana':d<0?'Hace '+(-d)+' d':esc(fmtD(n))}`:'<em>Sin aviso</em>'}</span></button>`}
+const mKeyNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const megaMes=(c,m)=>c&&c.megaM&&okU(c.megaM[m])?c.megaM[m]:'';
+function ourRow(c){const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho').length,iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada').length,mm=megaMes(c,mKeyNow());
+  return `<button type="button" class="kr2 cr2" data-a="cOpen" data-id="${esc(c.id)}"><span class="crav">${kPic(c)}</span><span class="krt"><b>${esc(c.name)}</b><small>${esc(c.type||zoneTxt(c)||'Cliente')}${c.scope==='solo'?' · individual':''}</small></span><span class="crb">${jobs?`<i class="crj">⚡${jobs}</i>`:''}${iv?`<i class="cri">€${iv}</i>`:''}${mm?'<i class="crm" title="Carpeta de este mes">📁</i>':''}</span><span class="kchev">›</span></button>`}
+function cOpen(id){const c=byId('clients',id);if(!c)return;UI.cop=id;let el=document.getElementById('cov');if(!el){el=document.createElement('div');el.id='cov';document.body.appendChild(el)}
+  const now=mKeyNow(),ms=[...new Set([now,...Object.keys(c.megaM||{})])].sort().reverse(),g=gmapsHref(c),w=wazeHref(c),tel=(c.phone||'').replace(/[^\d+]/g,''),ed=UI.cmed||'';
+  const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho'),iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada');
+  const mrow=m=>{const u=megaMes(c,m);return ed===m||!u?`<div class="kli cmin"><span>📁</span><em>${esc(monL(m))}</em><input class="inp" type="url" inputmode="url" data-mm="${m}" value="${esc(u)}" placeholder="Pega el enlace de MEGA"><button type="button" class="b pri cms" data-a="cMegaSave" data-v="${m}">OK</button></div>`
+    :`<div class="kli"><a class="cml" href="${esc(u)}" target="_blank" rel="noopener"><span>📁</span><em>${esc(monL(m))}</em>${m===now?'<small class="cnow">Este mes</small>':''}<b></b><i class="kch">↗</i></a><button type="button" class="cme" data-a="cMegaEd" data-v="${m}" aria-label="Cambiar enlace de ${esc(monL(m))}">✎</button></div>`};
+  const lnk=MEGA.filter(([k])=>okU(c[k]));
+  el.innerHTML=`<div class="scrim" data-a="cClose"></div><div class="sheet ksh" role="dialog" aria-label="${esc(c.name)}"><button type="button" class="kx" data-a="cClose" aria-label="Cerrar">✕</button>
+  <div class="khd"><span class="chav">${kPic(c)}</span><h3>${esc(c.name)}</h3><p>${esc([c.type,zoneTxt(c)].filter(Boolean).join(' · '))}${c.since?' · Cliente desde '+esc(monL(c.since.slice(0,7)).toLowerCase()):''}</p></div>
+  <div class="cact">${g?`<a href="${esc(g)}" target="_blank" rel="noopener"><span>${GM_I}</span>Maps</a>`:''}${w?`<a href="${esc(w)}" target="_blank" rel="noopener"><span>${WAZE_I}</span>Waze</a>`:''}${tel?`<a href="tel:${esc(tel)}"><span>📞</span>Llamar</a>`:''}<button type="button" data-a="cEdit" data-id="${esc(c.id)}"><span>✏️</span>Editar</button></div>
+  <p class="kcap">Carpetas de MEGA por mes</p><div class="kgrp">${ms.map(mrow).join('')}<div class="kli cmin cadd"><span>➕</span><input class="inp" type="month" data-mnew value="" aria-label="Mes"><button type="button" class="b cms" data-a="cMegaNew">Añadir mes</button></div></div>
+  ${lnk.length?`<p class="kcap">Otras carpetas</p><div class="kgrp">${lnk.map(([k,l])=>`<a class="kli tap cl0" href="${esc(c[k])}" target="_blank" rel="noopener"><span class="ai ${k}"><i>${MGI[k]}</i></span><em>${k==='megaAll'?'Carpeta del cliente':l}</em><b></b><i class="kch">↗</i></a>`).join('')}</div>`:''}
+  <p class="kcap">En marcha</p><div class="kgrp">${jobs.length?jobs.map(t=>{const st=t.steps||[],dn=st.filter(x=>stS(x)==='hecho').length;return `<button type="button" class="kli tap cjb" data-a="cTask" data-id="${esc(t.id)}"><span>${tArea(t)==='mk'?'📣':'🎬'}</span><em>${esc(t.title)}</em><b>${st.length?dn+'/'+st.length:esc(TS[t.status]||t.status)}</b><i class="kch">›</i></button>`}).join(''):'<div class="kli"><em style="color:var(--mut)">Nada en marcha</em></div>'}</div>
+  ${iv.length?`<p class="kcap">Facturas pendientes</p><div class="kgrp"><a class="kli tap" href="#facturas" data-a="cClose"><span>🧾</span><em>${iv.length} sin cobrar</em><b></b><i class="kch">›</i></a></div>`:''}
+  ${c.notes?`<div class="kgrp"><div class="kli"><span>📝</span><b class="kfree">${esc(c.notes)}</b></div></div>`:''}</div>`}
 function ourCard(c){
   const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho').length,iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada').length,lk=MEGA.filter(([k])=>okU(c[k]));
   return `<article class="ct ${c.scope==='solo'?'solo':''}"><button type="button" class="ctb" data-a="editClient" data-id="${esc(c.id)}" aria-label="${esc(c.name)}"><span class="ctav">${cliAv(c,"in")}</span><b>${esc(c.name)}</b><small>${esc(c.type||zoneTxt(c)||' ')}</small>${jobs||iv?`<span class="ctbd">${jobs?`<span title="Trabajos en marcha">⚡${jobs}</span>`:''}${iv?`<span title="Facturas pendientes">€${iv}</span>`:''}</span>`:''}</button>
@@ -1144,7 +1173,7 @@ function vClientes(){
   <input class="search" id="q" type="search" placeholder="Buscar por nombre, tipo o zona" value="${esc(UI.q)}" autocomplete="off" style="margin-top:12px">
   ${!capt?'':`<div class="chips"><button type="button" class="chip" data-a="cstat" data-v="" aria-pressed="${!UI.cstat}">Todos</button>${Object.keys(CS).filter(s=>s!=='cliente'&&s!=='interesado').map(s=>`<button type="button" class="chip" data-a="cstat" data-v="${s}" aria-pressed="${UI.cstat===s}">${CS[s]}<i>${n(s)}</i></button>`).join('')}</div>
   <label class="tog"><input type="checkbox" data-set="hideNo" ${S.settings.hideNo?'checked':''}>Ocultar los «No interesado» (no se borran)</label>`}
-  <div id="clist" class="${ours?'cgrid':intr?'ilist':'kgrid'}">${cliList()}</div>`;
+  <div id="clist" class="${ours?'':intr?'ilist':'kgrid'}">${cliList()}</div>`;
 }
 function calItems(k){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'',out=[],ok=team=>!(f==='equipo'&&!team||f==='individual'&&team);
@@ -2003,6 +2032,13 @@ document.addEventListener('click',async e=>{
   case 'kmon':{const n=mAdd(UI.kmon||mKey(Date.now()),+v);if(n<=mKey(Date.now())){UI.kmon=n;UI.kcli='';render()}}break;
   case 'kOpen':kOpen(id,b.dataset.s||'');break;
   case 'kClose':kClose();break;
+  case 'cOpen':UI.cmed='';cOpen(id);break;
+  case 'cClose':{const el=document.getElementById('cov');if(el)el.remove();UI.cop=null}break;
+  case 'cEdit':{const el=document.getElementById('cov');if(el)el.remove();UI.att='';openS('client',byId('clients',id))}break;
+  case 'cTask':{const el=document.getElementById('cov');if(el)el.remove();openS('task',byId('tasks',id))}break;
+  case 'cMegaEd':UI.cmed=b.dataset.v;cOpen(UI.cop);{const i=document.querySelector('#cov [data-mm="'+b.dataset.v+'"]');if(i)i.focus()}break;
+  case 'cMegaSave':{const c=byId('clients',UI.cop),m=b.dataset.v,i=document.querySelector('#cov [data-mm="'+m+'"]'),u=(i&&i.value||'').trim();if(!c)break;if(u&&!okU(u)){toast('Ese enlace no parece válido.');break}c.megaM={...(c.megaM||{})};if(u)c.megaM[m]=u;else delete c.megaM[m];UI.cmed='';save();cOpen(c.id);toast(u?'📁 Carpeta de '+monL(m).toLowerCase()+' guardada':'Enlace quitado')}break;
+  case 'cMegaNew':{const c=byId('clients',UI.cop),i=document.querySelector('#cov [data-mnew]'),m=i&&i.value;if(!c||!m)break;c.megaM={...(c.megaM||{})};UI.cmed=m;cOpen(c.id);const j=document.querySelector('#cov [data-mm="'+m+'"]');if(j)j.focus()}break;
   case 'kCnt':{const t=byId('tasks',id),x=b.dataset.s?(t.steps||[]).find(y=>y.id===b.dataset.s):t;if(!x)break;const k=b.dataset.k,c=(x.cnt||{})[k]||0;x.up=x.up||{};const old=Math.min(x.up[k]||0,c),nw=v==='all'?c:Math.max(0,Math.min(c,old+(+v)));if(nw===old)break;x.up[k]=nw;
     const lw=k==='f'?'fotos':'vídeos',me=meId(),now=Date.now(),L=(x.log=x.log||[]),last=L[L.length-1];
     if(last&&last.w===me&&last.k===k&&now-last.at<180000){last.n=(last.n||0)+(nw-old);last.at=now}else L.push({w:me,k,n:nw-old,at:now});
