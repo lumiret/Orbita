@@ -751,7 +751,7 @@ function lkOpen(tid,sid){const x=lkFind(tid,sid);if(!x)return;LKO={tid,sid};let 
   <p class="lksub" style="margin:10px 0 6px">¿Cuánto material hay? Así Marketing sabe cuánto le queda por subir.</p>
   <div class="lkn"><label><span>📸 Fotos</span><input class="inp" type="number" min="0" inputmode="numeric" data-cn="f" value="${(x.cnt||{}).f||''}" placeholder="0"></label><label><span>🎬 Vídeos</span><input class="inp" type="number" min="0" inputmode="numeric" data-cn="v" value="${(x.cnt||{}).v||''}" placeholder="0"></label></div>
   <div class="btns"><button type="button" class="b" data-a="lkSkip">Ahora no</button><button type="button" class="b pri" data-a="lkSave">Guardar</button></div></div>`}
-function gateOpen(tid,sid,mode){const x=lkFind(tid,sid);if(!x)return;LKO={tid,sid,mode};let el=document.getElementById('lkov');if(!el){el=document.createElement('div');el.id='lkov';document.body.appendChild(el)}
+function gateOpen(tid,sid,mode){const x=lkFind(tid,sid);if(!x)return;LKO={tid,sid,mode};if(mode==='fin'){gateDo(false);return}let el=document.getElementById('lkov');if(!el){el=document.createElement('div');el.id='lkov';document.body.appendChild(el)}
   const g=k=>((x.links||[]).find(y=>y.k===k)||{}).u||'',nm=esc((x.t||x.title||'').replace(/^Subir \/ postear:\s*/,''));
   el.innerHTML=mode==='fin'?`<div class="scrim" data-a="lkSkip"></div><div class="sheet" role="dialog" aria-label="Terminar"><h3>📤 Terminar</h3><p class="lksub">«${nm}». Pega el enlace de dónde se ha subido (la publicación, el post, el reel…).</p>
   <label class="lkr"><b>Enlace</b><input class="inp" type="url" inputmode="url" data-pub value="${esc(x.pub||'')}" placeholder="https://instagram.com/p/…"></label>
@@ -767,7 +767,7 @@ function gateOpen(tid,sid,mode){const x=lkFind(tid,sid);if(!x)return;LKO={tid,si
   <div class="btns"><button type="button" class="b" data-a="lkSkip">Cancelar</button><button type="button" class="b pri" data-a="gateGo" ${(x.links||[]).some(l=>l.u)?'':'disabled'}>Mandar a revisión</button></div></div>`;
   el.oninput=()=>{const ok=[...el.querySelectorAll('[data-lk],[data-pub]')].some(i=>i.value.trim());const bt=el.querySelector('[data-a=gateGo]');if(bt)bt.disabled=!ok}}
 function gateDo(withLink){if(!LKO)return;const {tid,sid,mode}=LKO,t=byId('tasks',tid),x=lkFind(tid,sid);if(!t||!x){lkClose();return}const prev=x===t?t.status:stS(x),now=Date.now();
-  if(mode==='fin'){const i=document.querySelector('#lkov [data-pub]');x.pub=withLink&&i?lkU(i.value):'';x.status='hecho';x.done=true;x.upAt=now;x.upBy=meId();if(x!==t&&t.steps.every(y=>stS(y)==='hecho'))t.status='hecho';syncTask(t);lkClose();save();if(KO)kOpen(KO.tid,KO.sid);toast(x.pub?'¡Terminado y con enlace!':'Terminado.');cheer();return}
+  if(mode==='fin'){const i=document.querySelector('#lkov [data-pub]');x.pub=withLink&&i?lkU(i.value):'';x.status='hecho';x.done=true;x.upAt=now;x.upBy=meId();if(x!==t&&t.steps.every(y=>stS(y)==='hecho'))t.status='hecho';syncTask(t);lkClose();save();if(KO)kOpen(KO.tid,KO.sid);toast(x.pub?'¡Terminado y con enlace!':'Subido y terminado ✓');cheer();return}
   x.links=[...document.querySelectorAll('#lkov [data-lk]')].map(i=>({k:i.dataset.lk,u:lkU(i.value)})).filter(y=>y.u);if(!x.links.length){toast('Pon al menos un enlace.');return}
   const cn={};document.querySelectorAll('#lkov [data-cn]').forEach(i=>{const n=Math.max(0,parseInt(i.value,10)||0);if(n)cn[i.dataset.cn]=n});x.cnt=cn;
   {const q=k=>{const i=document.querySelector('#lkov [data-mu='+k+']');return i?i.value.trim():''};let st=q('s');if(/^\d+$/.test(st)){const n=+st;st=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}const nm=q('n');x.music=nm?{n:nm,s:st}:null;if(!x.music)delete x.music;const rn=document.querySelector('#lkov [data-rn]');x.revNote=rn?rn.value.trim():'';if(!x.revNote)delete x.revNote}
@@ -2088,7 +2088,7 @@ document.addEventListener('click',async e=>{
     if(last&&last.w===me&&last.k===k&&now-last.at<180000){last.n=(last.n||0)+(nw-old);last.at=now}else L.push({w:me,k,n:nw-old,at:now});
     const lg=L[L.length-1];lg.a=(lg.n>=0?'Subidas ':'Corregidas ')+Math.abs(lg.n)+' '+lw+' ('+nw+'/'+c+')';if(!lg.n)L.pop();
     const T2=kTot(x),fin=T2.tot&&T2.up>=T2.tot&&stS(x)!=='hecho';
-    save();kOpen(t.id,b.dataset.s||'');if(fin){toast('¡Todo subido! Pega el enlace y termina.');gateOpen(t.id,b.dataset.s||'','fin')}}break;
+    save();kOpen(t.id,b.dataset.s||'');if(fin){gateOpen(t.id,b.dataset.s||'','fin')}}break;
   case 'kUp':gateOpen(id,b.dataset.s||'','fin');break;
   case 'lkGo':e.preventDefault();e.stopPropagation();{const u=b.dataset.u;if(/^https?:\/\//i.test(u))window.open(u,'_blank','noopener')}break;
   case 'lkEdit':e.preventDefault();e.stopPropagation();lkOpen(id,b.dataset.s||'');break;
