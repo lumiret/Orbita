@@ -2013,11 +2013,11 @@ async function gSync(quiet){
       if(ex){Object.assign(ex,f);upd++}
       else{S.events.push({id:od.id||uid(),type:od.type||'visita',shared:od.shared!==false,owner:od.owner||meId(),assignee:meId(),clientId:od.clientId||'',reason:od.reason||'',busyTeam:!!od.busyTeam,notes:od.notes||'',...f});added++}});
     S.gcal=[];S.gsync=Date.now();S.gerr='';save();
-    if(S.gfix!==2&&S.settings.gPush){S.gfix=2;save();const lim=ymd(new Date(Date.now()-30*864e5));for(const e of S.events.filter(e=>e.gid&&e.assignee===meId()&&(e.dateEnd||e.date)>=lim))await gPush(e)}if(!quiet)toast('Sincronizado con Google'+(added?': '+added+' cita'+(added===1?'':'s')+' nueva'+(added===1?'':'s'):'')+'.');
+    if(S.gfix!==3&&S.settings.gPush){S.gfix=3;save();const lim=ymd(new Date(Date.now()-30*864e5));for(const e of S.events.filter(e=>e.gid&&e.assignee===meId()&&(e.dateEnd||e.date)>=lim))await gPush(e)}if(!quiet)toast('Sincronizado con Google'+(added?': '+added+' cita'+(added===1?'':'s')+' nueva'+(added===1?'':'s'):'')+'.');
   }catch(e){S.gerr=gErr(e);save();toast(S.gerr)}finally{gBusy=false}
 }
 const GEM={aviso:'🔔',grabacion:'🎥',reunion:'🤝',visita:'📍',edicion:'✂️',publicacion:'📣',entrega:'📦'},GCOL={aviso:'9',grabacion:'10',reunion:'5',visita:'7',edicion:'4',publicacion:'3',entrega:'11',ocio:'6'};
-const gStrip=t=>(t||'').replace(/^(?:🔔|🎥|🤝|📍|✂️|✂|📣|📦)\s*/u,'');
+const gStrip=t=>(t||'').replace(/^❌ Cancelada · /u,'').replace(/^(?:🔔|🎥|🤝|📍|✂️|✂|📣|📦)\s*/u,'');
 async function gPush(e){if(TM)return;
   if(!e||!S.settings.gEmail||!S.settings.gPush||e.assignee!==meId())return;
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,last=e.dateEnd||e.date;
