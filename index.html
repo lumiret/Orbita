@@ -126,12 +126,13 @@ main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 .cc.tdy .cn{background:var(--pri);color:var(--onpri);border-radius:7px}
 .ch{font-size:10.5px;line-height:1.2;font-weight:600;border-radius:4px;padding:2px 3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .t-visita{background:light-dark(#c6e6f8,#1d5b7e);color:light-dark(#0e3a54,#e9f6fd)}
-.t-reunion{background:light-dark(#c4efd6,#1c5c3c);color:light-dark(#0c4627,#e2fbec)}
-.t-grabacion{background:light-dark(#efbf45,#8a6608);color:light-dark(#3d2a00,#fff3d1)}
+.t-reunion{background:light-dark(#ffe58a,#7a6410);color:light-dark(#4a3a00,#fff6cf)}
+.t-grabacion{background:light-dark(#9fe3b8,#1c6a3c);color:light-dark(#0b4424,#e2fbec)}
+.ch.cancel,.pill.cancel{background:light-dark(#e3e5e8,#33373d)!important;color:light-dark(#7a8089,#9aa1ab)!important;text-decoration:line-through}
 .t-edicion{background:light-dark(#f8c9e4,#7a2d5c);color:light-dark(#6b1347,#ffe3f3)}
 .t-publicacion{background:light-dark(#ddd3fd,#4b3794);color:light-dark(#35217e,#efe9ff)}.t-entrega{background:light-dark(#fddcb8,#7b4a1a);color:light-dark(#5a2e00,#ffeedd)}
 .t-aviso{background:light-dark(#dfe7ff,#26345e);color:light-dark(#2a3f8f,#dfe7ff)}
-.t-ocio{background:light-dark(#fff3a3,#6b5e12);color:light-dark(#4a3f00,#fff9d6)}
+.t-ocio{background:light-dark(#ffd3c4,#7a3a25);color:light-dark(#6b2410,#ffe9e1)}
 .t-ocupado{background:#e5484d;color:#fff}
 .cc.hol{background:light-dark(#e6e8eb,#2a2d31)}.cc.hol .cn{color:var(--mut)}.hol-n{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:-4px 0 8px}
 .ch.priv{outline:1.5px dashed light-dark(#5b6b7a,#c9d4de);outline-offset:-1.5px}
@@ -942,7 +943,7 @@ function doing(m){
   return {st:'free',id:nx?nx.id:'',k:'ev',txt:'Sin nada en marcha',sub:nx?'Luego: '+nx.title+' a las '+nx.time:''};
 }
 const STL={free:'Libre',occ:'Ocupado',grabacion:'Grabando',edicion:'Editando',reunion:'Reunión',visita:'Visita',entrega:'Entrega',publicacion:'Publicando',ocio:'Ocio'};
-const DC={free:'#2fcf8a',occ:'#e5484d',grabacion:'#e0a91f',edicion:'#e86bb5',reunion:'#3cc47c',visita:'#5ab8e6',entrega:'#f5a764',publicacion:'#8b6cf0',ocio:'#e8cf3a'};
+const DC={free:'#2fcf8a',occ:'#e5484d',grabacion:'#2fb46a',edicion:'#e86bb5',reunion:'#e8c22a',visita:'#5ab8e6',entrega:'#f5a764',publicacion:'#8b6cf0',ocio:'#f08a6c',cancel:'#9aa1ab'};
 const stc=st=>st==='free'||st==='occ'?st:'t-'+st;
 const PLANETS=`<div class="gclip" aria-hidden="true"><svg class="planets" viewBox="0 0 260 190" aria-hidden="true"><defs><radialGradient id="pg1" cx=".35" cy=".3"><stop offset="0" stop-color="#d4eefb"/><stop offset=".55" stop-color="#99d3f0"/><stop offset="1" stop-color="#4a8fb5"/></radialGradient><radialGradient id="pg2" cx=".35" cy=".3"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d98f12"/></radialGradient><radialGradient id="pg3" cx=".35" cy=".3"><stop offset="0" stop-color="#e3dbff"/><stop offset="1" stop-color="#7f69d6"/></radialGradient></defs>
 <g fill="#fff"><circle cx="30" cy="30" r="1.6" opacity=".8"/><circle cx="90" cy="16" r="1.2" opacity=".6"/><circle cx="236" cy="24" r="1.4" opacity=".7"/><circle cx="70" cy="150" r="1.3" opacity=".5"/><circle cx="210" cy="172" r="1.6" opacity=".7"/><circle cx="120" cy="96" r="1" opacity=".5"/><path d="M60 80l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".7"/></g>
@@ -1097,7 +1098,7 @@ function repDraw(){let el=document.getElementById('rpov');if(!el){el=document.cr
   <div class="btns"><button type="button" class="b" data-a="repClose">Luego</button><button type="button" class="b pri" data-a="repSave">Guardar parte</button></div></div>`}
 function repCollect(){document.querySelectorAll('#rpov [data-rp]').forEach(i=>RP[i.dataset.rp]=i.value)}
 function repSave(){repCollect();const e=byId('events',RP.id);if(!e)return;const me=meId(),c=cli(e.clientId),v=lkU(RP.video),f=lkU(RP.fotos);
-  e.rep={by:me,at:Date.now(),done:RP.done,stars:RP.done?RP.stars:0,video:RP.done?v:'',fotos:RP.done?f:'',note:RP.note.trim()};
+  e.rep={by:me,at:Date.now(),done:RP.done,stars:RP.done?RP.stars:0,video:RP.done?v:'',fotos:RP.done?f:'',note:RP.note.trim()};if(!RP.done&&e.gid)setTimeout(()=>{try{gPush(e)}catch(_){}},300);
   if(RP.done&&(v||f)&&!e.repTask){const d=parseD(e.date),nm=(c?c.name:e.title||'Grabación')+' · '+d.getDate()+' '+d.toLocaleDateString('es-ES',{month:'short'}).replace('.','');
     const t={id:uid(),title:nm,area:'av',shared:true,assignee:me,with:ppl(e).filter(x=>x!==me&&ROLE(x)==='av'),clientId:e.clientId||'',status:'pendiente',start:e.date,due:'',steps:[...(v?[{id:uid(),t:'Vídeo',status:'pendiente',done:false,due:''}]:[]),...(f?[{id:uid(),t:'Fotos',status:'pendiente',done:false,due:''}]:[])],raw:{video:v,fotos:f},notes:[v?'Brutos vídeo: '+v:'',f?'Brutos fotos: '+f:'',RP.note.trim()].filter(Boolean).join('\n'),fromRec:e.id,created:Date.now()};
     S.tasks.push(t);e.repTask=t.id;toast('✅ Parte guardado. Tarea creada: '+nm)}
@@ -1216,7 +1217,7 @@ function calItems(k){
       if(own&&(f==='todo'||(f==='individual'&&!team)))out.push({o:e,ev:true,cls:'t-ocupado'+(team?'':' priv'),lab:e.title&&e.title!==RS[e.reason]?e.title:(RS[e.reason]||'Ocupado'),all:allD(e)});
       return}
     if(!ok(team))return;if(pm&&!has(e,pm))return;
-    out.push({o:e,ev:true,cls:'t-'+e.type+(team?'':' priv'),lab:e.type==='ocupado'?(RS[e.reason]||'Ocupado'):e.title,all:allD(e)})});
+    out.push({o:e,ev:true,cls:'t-'+e.type+(e.rep&&e.rep.done===false?' cancel':'')+(team?'':' priv'),lab:e.type==='ocupado'?(RS[e.reason]||'Ocupado'):e.title,all:allD(e)})});
   if(f!=='equipo')(S.gcal||[]).filter(g=>inDay(g,k)).forEach(g=>out.push({o:g,ev:true,g:true,cls:'t-google',col:g.col,lab:g.title,all:allD(g)}));
   const tk=x=>{const e=x.o&&x.ev?x.o:x.e;if(!e)return '98';if(x.all||allD(e))return '00';return e.time||'99'};
   return out.map((x,i)=>[x,i]).sort((a,b)=>tk(a[0])<tk(b[0])?-1:tk(a[0])>tk(b[0])?1:a[1]-b[1]).map(a=>a[0]);
@@ -1709,7 +1710,7 @@ function fClient(){
 function eView(){const e=D,c=cli(e.clientId),z=(e.place||'').trim()||(c&&c.zone)||'',pc=z?{name:(c&&c.name)||e.title||'',zone:z}:null,wz=pc&&wazeHref(pc),gm=pc&&gmapsHref(pc),ps=ppl(e);
   const dl=cap(parseD(e.date).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))+(e.dateEnd&&e.dateEnd>e.date?' → '+parseD(e.dateEnd).toLocaleDateString('es-ES',{day:'numeric',month:'long'}):''),hr=allD(e)?'Todo el día':(e.time||'—')+(e.end?' – '+e.end:'');
   const row=(ic,l,v)=>v?`<div class="cvr"><span class="cvi">${ic}</span><span class="cvl">${l}</span><span class="cvv">${v}</span></div>`:'';
-  return `<div class="evh"><span class="pill t-${esc(e.type)}" style="background:${(typeof DC!=='undefined'&&DC[e.type])||''}33">${esc(ET[e.type]||'')}</span><h2>${esc(e.title||'Sin título')}</h2><p>${esc(dl)}</p></div>
+  return `<div class="evh"><span class="pill t-${esc(e.type)} ${e.rep&&e.rep.done===false?'cancel':''}" style="background:${(typeof DC!=='undefined'&&DC[e.type])||''}33">${esc(ET[e.type]||'')}${e.rep&&e.rep.done===false?' · Cancelada':''}</span><h2>${esc(e.title||'Sin título')}</h2><p>${esc(dl)}</p></div>
   <div class="cvg">${row('🕐','Hora',esc(hr))}${row('👥','Quiénes van',ps.length?`<span class="evp">${ps.map(id=>{const m=mem(id);return m?`<span>${avH(m,'sm')}${esc(m.name)}</span>`:''}).join('')}</span>`:'')}${row('📍','Ubicación',z?esc(z.replace(/^https?:\/\/\S+$/,'Ver en el mapa')):'')}${row('🏷️','Cliente',c?esc(c.name):'')}${row('📝','Notas',e.notes?esc(e.notes):'')}</div>
   ${wz||gm?`<div class="evnav">${gm?`<a class="evn" href="${esc(gm)}" target="_blank" rel="noopener"><i class="gm">${GM_I}</i>Google Maps</a>`:''}${wz?`<a class="evn" href="${esc(wz)}" target="_blank" rel="noopener"><i class="wz">${WAZE_I}</i>Waze</a>`:''}</div>`:''}
   ${e.type==='grabacion'&&has(e,meId())&&Date.now()>=recStart(e)-36e5?`<button type="button" class="b recbtn" data-a="repOpen" data-id="${esc(e.id)}">${e.rep?(e.rep.done?'🎬 Parte: '+'★'.repeat(e.rep.stars||0)+' · editar':'🎬 Sesión cancelada · editar'):'🎬 Rellenar parte de grabación'}</button>`:''}
@@ -2012,13 +2013,13 @@ async function gSync(quiet){
     if(S.gfix!==2&&S.settings.gPush){S.gfix=2;save();const lim=ymd(new Date(Date.now()-30*864e5));for(const e of S.events.filter(e=>e.gid&&e.assignee===meId()&&(e.dateEnd||e.date)>=lim))await gPush(e)}if(!quiet)toast('Sincronizado con Google'+(added?': '+added+' cita'+(added===1?'':'s')+' nueva'+(added===1?'':'s'):'')+'.');
   }catch(e){S.gerr=gErr(e);save();toast(S.gerr)}finally{gBusy=false}
 }
-const GEM={aviso:'🔔',grabacion:'🎥',reunion:'🤝',visita:'📍',edicion:'✂️',publicacion:'📣',entrega:'📦'},GCOL={aviso:'9',grabacion:'6',reunion:'2',visita:'7',edicion:'4',publicacion:'3',entrega:'11',ocio:'5'};
+const GEM={aviso:'🔔',grabacion:'🎥',reunion:'🤝',visita:'📍',edicion:'✂️',publicacion:'📣',entrega:'📦'},GCOL={aviso:'9',grabacion:'10',reunion:'5',visita:'7',edicion:'4',publicacion:'3',entrega:'11',ocio:'6'};
 const gStrip=t=>(t||'').replace(/^(?:🔔|🎥|🤝|📍|✂️|✂|📣|📦)\s*/u,'');
 async function gPush(e){if(TM)return;
   if(!e||!S.settings.gEmail||!S.settings.gPush||e.assignee!==meId())return;
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,last=e.dateEnd||e.date;
   const nx=d=>{const x=parseD(d);x.setDate(x.getDate()+1);return ymd(x)};
-  const ttl=gStrip(e.title),body={summary:(GEM[e.type]?GEM[e.type]+' ':'')+ttl,...(GCOL[e.type]?{colorId:GCOL[e.type]}:{}),reminders:e.type==='grabacion'?{useDefault:false,overrides:[{method:'popup',minutes:90}]}:e.type==='aviso'?{useDefault:false,overrides:[{method:'popup',minutes:0}]}:{useDefault:true},location:e.place||'',description:(e.notes?e.notes+'\n':'')+'Creado desde ÓRBITA',
+  const ttl=gStrip(e.title),cx=e.rep&&e.rep.done===false,body={summary:(cx?'❌ Cancelada · ':GEM[e.type]?GEM[e.type]+' ':'')+ttl,...(cx?{colorId:'8'}:GCOL[e.type]?{colorId:GCOL[e.type]}:{}),reminders:e.type==='grabacion'?{useDefault:false,overrides:[{method:'popup',minutes:90}]}:e.type==='aviso'?{useDefault:false,overrides:[{method:'popup',minutes:0}]}:{useDefault:true},location:e.place||'',description:(e.notes?e.notes+'\n':'')+'Creado desde ÓRBITA',
     start:allD(e)?{date:e.date}:{dateTime:e.date+'T'+e.time+':00',timeZone:tz},
     end:allD(e)?{date:nx(last)}:{dateTime:last+'T'+endS(e)+':00',timeZone:tz},
     extendedProperties:{private:{orbita:'1',od:JSON.stringify({id:e.id,title:e.title,type:e.type,shared:e.shared!==false,owner:e.owner||meId(),clientId:e.clientId||'',place:e.place||'',reason:e.reason||'',busyTeam:!!e.busyTeam,allDay:!!e.allDay,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',notes:(e.notes||'').slice(0,300)})}}};
