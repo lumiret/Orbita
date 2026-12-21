@@ -1625,7 +1625,7 @@ function vAjustes(){
   ${CL.on?'':`<section class="grp">${row('👤','Usar la app como',`<select class="sel2 sm" data-set="me">${S.members.map(m=>`<option value="${esc(m.id)}" ${m.id===meId()?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`)}</section>`}
   <p class="grt">General</p>
   <section class="grp">
-   ${row('🎭','Mi rol',`<div class="seg sm">${[['av','🎬 Audiovisual'],['mk','📣 Marketing']].map(([k,l])=>`<button type="button" data-a="role" data-v="${k}" aria-pressed="${ROLE(meId())===k}">${l}</button>`).join('')}</div>`,'Solo verás como tuyas las tareas de tu rol')}
+   ${row('🎭','Mi rol',`<div class="seg sm">${[['av','🎬 Audiovisual'],['mk','📣 Marketing']].map(([k,l])=>`<button type="button" data-a="role" data-v="${k}" aria-pressed="${ROLE(meId())===k}">${l}</button>`).join('')}</div>`,'Se puede cambiar una vez al mes')}
    ${row('🌗','Apariencia',`<div class="seg sm">${[['system','Auto'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button type="button" data-a="theme" data-v="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div>`)}
    ${row('🚀','Propulsor',sw('ayuda'),'Modo enfoque')}
    ${row('🔔','Notificaciones','<button type="button" class="b sm" id="perm" data-a="perm">Activar</button>')}
@@ -1765,9 +1765,8 @@ function route(){const h=location.hash.slice(1);if(h==='ayuda'){UI.pov=true;hist
 function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==='light'||t==='dark')r.dataset.theme=t;else if(r.dataset.theme&&applyTheme.set)delete r.dataset.theme;applyTheme.set=t!=='system'}
 function drawMenu(){const m=$('#tmenu');if(!m||m.hidden)return;
   m.innerHTML=`<div class="tmh">${avH(me(),'lg')}<span><b>${esc(me().name)}</b><small>${esc(CL.email||S.settings.gEmail||'')}</small></span></div>
-  <button type="button" class="asw ${isMk()?'mk':'avs'}" data-a="area" data-v="${isMk()?'av':'mk'}" role="switch" aria-checked="${isMk()}" aria-label="Área: ${isMk()?'Marketing':'Audiovisual'}"><span class="${isMk()?'':'on'}">🎬 Audiovisual</span><i></i><span class="${isMk()?'on':''}">📣 Marketing</span></button>
   ${S.settings.ayuda?`<button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:''}</button>`:''}${dev()?'<button type="button" class="tml" data-a="testOn">🧪 Entrar como invitado</button>'+dbBar():''}<a class="tml" href="#facturas" data-a="tmenu">🧾 Facturación</a><a class="tml" href="#partes" data-a="tmenu">🎬 Parte de grabación${recPend().length?`<i class="tmn">${recPend().length}</i>`:''}</a><a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
-function render(){if(!UI.ai&&meId()){UI.ai=1;S.settings.area=ROLE(meId())}
+function render(){if(meId())S.settings.area=ROLE(meId());
   applyTheme();
   $('#tabs').innerHTML=TABS.filter(t=>t[0]!=='ayuda').map(([k,l,p])=>`<a class="tab" href="#${k}" ${UI.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</a>`).join('');
   document.body.classList.toggle('isdev',dev());document.body.classList.toggle('area-mk',isMk());document.body.classList.toggle('area-av',!isMk());
@@ -2048,7 +2047,8 @@ document.addEventListener('click',async e=>{
   case 'repDone':repCollect();RP.done=v==='1';repDraw();break;
   case 'repStar':repCollect();RP.stars=+v;repDraw();break;
   case 'repSave':repSave();break;
-  case 'role':setRole(meId(),v);save();toast(v==='mk'?'Rol: Marketing 📣':'Rol: Audiovisual 🎬');break;
+  case 'role':{if(ROLE(meId())===v)break;const r=roleIt(meId()),left=r&&r.at?Math.ceil((r.at+30*864e5-Date.now())/864e5):0;if(left>0&&!dev()){toast('Solo puedes cambiar de rol una vez al mes. Podrás en '+left+' día'+(left===1?'':'s')+'.');break}
+    if(UI.rlc!==v){UI.rlc=v;toast('Toca otra vez para confirmar: luego no podrás cambiarlo en 30 días.');setTimeout(()=>{UI.rlc=null},4000);break}UI.rlc=null;setRole(meId(),v);save();toast(v==='mk'?'Rol: Marketing 📣':'Rol: Audiovisual 🎬')}break;
   case 'roleOf':setRole(id,ROLE(id)==='mk'?'av':'mk');save();break;
   case 'hmore':UI.hmore=!UI.hmore;render();break;
   case 'egg':{const n=Date.now();gOpen.tp=(gOpen.tp||[]).filter(x=>n-x<700);gOpen.tp.push(n);if(gOpen.tp.length>=3){gOpen.tp=[];gOpen()}else if(gOpen.tp.length===1){if(D)closeS();if(location.hash!=='#inicio')location.hash='#inicio';else scrollTo({top:0,behavior:'smooth'})}}break;
@@ -2108,7 +2108,7 @@ document.addEventListener('click',async e=>{
   case 'stStart':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);x.status='haciendo';if(!t.assignee)t.assignee=meId();syncTask(t);save();toast('«'+x.t+'» en marcha.')}break;
   case 'stOpen':{const t=byId('tasks',id),x=t.steps.find(y=>y.id===b.dataset.s);DK='sub';D={...x,status:stS(x),_tid:t.id};drawS();$('#sheet').hidden=false;document.body.classList.add('lock')}break;
   case 'subRev':{const r=document.querySelector('#sb [data-f=status][value=revision]');if(r)r.checked=true;if(commit()){save();closeS()}}break;
-  case 'approve':{const t=byId('tasks',id),x=b.dataset.s?t.steps.find(y=>y.id===b.dataset.s):t;if(t.shared&&x.revBy===meId()){toast('Lo tiene que revisar otra persona.');break}x.status='hecho';x.appBy=meId();x.appAt=Date.now();x.note='';if(!b.dataset.s)t.today=false;syncTask(t);const ho=tArea(t)==='av';if(ho)handoff(t,x);save();toast(ho?'Aprobado. Pasa a Marketing para subirlo.':'Aprobado y terminado.');beep()}break;
+  case 'approve':{const t=byId('tasks',id),x=b.dataset.s?t.steps.find(y=>y.id===b.dataset.s):t;if(t.shared&&x.revBy===meId()){toast('Lo tiene que revisar otra persona.');break}x.status='hecho';x.appBy=meId();x.appAt=Date.now();x.note='';if(!b.dataset.s)t.today=false;syncTask(t);const ho=tArea(t)==='av'&&ppl(t).some(i=>ROLE(i)==='mk');if(ho)handoff(t,x);save();toast(ho?'Aprobado. Pasa a Marketing para subirlo.':tArea(t)==='av'?'Aprobado y terminado ✓':'Aprobado y terminado.');beep()}break;
   case 'finish':{const t=byId('tasks',id),x=b.dataset.s?t.steps.find(y=>y.id===b.dataset.s):t;x.status='hecho';if(!b.dataset.s)t.today=false;syncTask(t);save();cheer()}break;
   case 'changes':{DK='chg';D={_tid:id,_sid:b.dataset.s||'',note:''};drawS();$('#sheet').hidden=false;document.body.classList.add('lock')}break;
   case 'chgSave':{collect();const t=byId('tasks',D._tid),x=D._sid?t.steps.find(y=>y.id===D._sid):t;x.status='haciendo';x.note=D.note||'Revisar';x.chgBy=meId();syncTask(t);save();closeS();toast('Devuelto con cambios.')}break;
