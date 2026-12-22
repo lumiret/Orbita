@@ -121,6 +121,8 @@ main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 .cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .cw{font-size:11px;font-weight:800;text-align:center;color:var(--mut);padding:2px 0 4px}.cw.sun,.cn.sun{color:#e5484d}
 .cc{min-height:96px;background:var(--sf);border-radius:9px;padding:3px 2px 4px;display:flex;flex-direction:column;gap:2px;cursor:pointer;border:1.5px solid transparent;overflow:hidden}
+.cbar{z-index:2;pointer-events:none;align-self:start;height:17px;line-height:13px;-webkit-line-clamp:1!important;white-space:nowrap;text-overflow:ellipsis;margin-left:2px;margin-right:2px;text-align:start;padding-left:5px!important}.cbar.cont{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-2px}.cbar.more2{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:-2px}.cbsp{flex:none}
+.t-vac{background:light-dark(#d4f1e4,#1f4a39);color:light-dark(#145c3d,#d9fbe9)}
 .cc.out{opacity:.38}.cc.occ{background:#e5484d}.cc.occ .cn{color:#fff}.cc.occ .ch.t-ocupado{background:#ffffff33}.cc.sel{border-color:var(--skyd)}
 .cn{align-self:center;font-weight:800;font-size:13px;line-height:20px;min-width:22px;text-align:center}
 .cc.tdy .cn{background:var(--pri);color:var(--onpri);border-radius:7px}
@@ -928,6 +930,7 @@ const seenEv=e=>!e.del&&(evVis(e)||e._pseudo);
 function doing(m){
   const now=new Date(),mins=now.getHours()*60+now.getMinutes(),t=TODAY();
   const live=e=>inDay(e,t)&&(allD(e)||mins>=toM(e.time)&&mins<endM(e));
+  const vac=m.id!==meId()&&S.events.find(e=>e.type==='ocio'&&e.shared===false&&!e.del&&has(e,m.id)&&live(e));if(vac)return {st:'vac',id:'',k:'ev',txt:'🌴 Vacaciones',sub:allD(vac)?'Todo el día':'Hasta las '+endS(vac)};
   const blk=S.events.find(e=>e.type==='ocupado'&&has(e,m.id)&&seenEv(e)&&live(e));
   if(blk){const r=evVis(blk)?RS[blk.reason]:'Personal';return {st:'occ',id:evVis(blk)?blk.id:'',k:'ev',txt:'Ocupado'+(r?' · '+r:''),sub:allD(blk)?'Todo el día':'Hasta las '+endS(blk)}}
   const evs=S.events.filter(e=>has(e,m.id)&&e.type!=='ocupado'&&seenEv(e)&&inDay(e,t)&&!allD(e)).sort(byDT);
@@ -943,8 +946,8 @@ function doing(m){
   const nx=evs.find(e=>toM(e.time)>mins&&evVis(e));
   return {st:'free',id:nx?nx.id:'',k:'ev',txt:'Sin nada en marcha',sub:nx?'Luego: '+nx.title+' a las '+nx.time:''};
 }
-const STL={free:'Libre',occ:'Ocupado',grabacion:'Grabando',edicion:'Editando',reunion:'Reunión',visita:'Visita',entrega:'Entrega',publicacion:'Publicando',ocio:'Ocio'};
-const DC={free:'#2fcf8a',occ:'#e5484d',grabacion:'#2fb46a',edicion:'#e86bb5',reunion:'#e8c22a',visita:'#5ab8e6',entrega:'#f5a764',publicacion:'#8b6cf0',ocio:'#f08a6c',cancel:'#9aa1ab'};
+const STL={vac:'Vacaciones',free:'Libre',occ:'Ocupado',grabacion:'Grabando',edicion:'Editando',reunion:'Reunión',visita:'Visita',entrega:'Entrega',publicacion:'Publicando',ocio:'Ocio'};
+const DC={free:'#2fcf8a',occ:'#e5484d',grabacion:'#2fb46a',edicion:'#e86bb5',reunion:'#e8c22a',visita:'#5ab8e6',entrega:'#f5a764',publicacion:'#8b6cf0',ocio:'#f08a6c',cancel:'#9aa1ab',vac:'#2fb48a'};
 const stc=st=>st==='free'||st==='occ'?st:'t-'+st;
 const PLANETS=`<div class="gclip" aria-hidden="true"><svg class="planets" viewBox="0 0 260 190" aria-hidden="true"><defs><radialGradient id="pg1" cx=".35" cy=".3"><stop offset="0" stop-color="#d4eefb"/><stop offset=".55" stop-color="#99d3f0"/><stop offset="1" stop-color="#4a8fb5"/></radialGradient><radialGradient id="pg2" cx=".35" cy=".3"><stop offset="0" stop-color="#ffe2a3"/><stop offset="1" stop-color="#d98f12"/></radialGradient><radialGradient id="pg3" cx=".35" cy=".3"><stop offset="0" stop-color="#e3dbff"/><stop offset="1" stop-color="#7f69d6"/></radialGradient></defs>
 <g fill="#fff"><circle cx="30" cy="30" r="1.6" opacity=".8"/><circle cx="90" cy="16" r="1.2" opacity=".6"/><circle cx="236" cy="24" r="1.4" opacity=".7"/><circle cx="70" cy="150" r="1.3" opacity=".5"/><circle cx="210" cy="172" r="1.6" opacity=".7"/><circle cx="120" cy="96" r="1" opacity=".5"/><path d="M60 80l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".7"/></g>
@@ -1212,10 +1215,10 @@ function calItems(k){
   const f=UI.cal,pm=f==='equipo'?UI.calMem:'',out=[],ok=team=>!(f==='equipo'&&!team||f==='individual'&&team);
   S.events.filter(e=>seenEv(e)&&inDay(e,k)).sort(byDT).forEach(e=>{
     const who=e.assignee||e.owner;
-    if(!evVis(e)){if(pm&&who===pm)out.push({o:null,ev:true,cls:'t-ocupado',lab:'Ocupado',all:allD(e),e});return}
+    const vac=e.type==='ocio'&&e.shared===false;if(!evVis(e)){if(pm&&who===pm)out.push({o:null,ev:true,cls:vac?'t-vac':'t-ocupado',lab:vac?'🌴 Vacaciones':'Ocupado',all:allD(e),e});return}
     const team=e.shared!==false,own=(e.owner||e.assignee)===meId();
     /* En Equipo, lo personal de una persona sale como «Ocupado», igual que lo ven los demás */
-    if(pm&&!team&&e.type!=='ocupado'){if(who===pm&&!e.hideTeam)out.push({o:null,ev:true,cls:'t-ocupado',lab:'Ocupado',all:allD(e),e});return}
+    if(pm&&!team&&e.type!=='ocupado'){if(who===pm&&!e.hideTeam)out.push({o:null,ev:true,cls:vac?'t-vac':'t-ocupado',lab:vac?'🌴 Vacaciones':'Ocupado',all:allD(e),e});return}
     if(e.type==='ocupado'){
       if(pm){if(who===pm)out.push({o:e,ev:true,cls:'t-ocupado',lab:team?(RS[e.reason]||'Ocupado'):'Ocupado',all:allD(e)});return}
       if(own&&(f==='todo'||(f==='individual'&&!team)))out.push({o:e,ev:true,cls:'t-ocupado'+(team?'':' priv'),lab:e.title&&e.title!==RS[e.reason]?e.title:(RS[e.reason]||'Ocupado'),all:allD(e)});
@@ -1229,8 +1232,16 @@ function calItems(k){
 function vCal(){
   const [y,m]=UI.month.split('-').map(Number),first=new Date(y,m-1,1),off=(first.getDay()+6)%7,dim=new Date(y,m,0).getDate(),weeks=Math.ceil((off+dim)/7);
   let cells=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'].map((d,i)=>`<span class="cw ${i===6?'sun':''}">${d}</span>`).join('');
-  for(let i=0;i<weeks*7;i++){const d=new Date(y,m-1,1-off+i),k=ymd(d),it=calItems(k),out=d.getMonth()!==m-1;
-    cells+=`<div class="cc ${HOL[k]?'hol':''} ${it.some(x=>x.cls.startsWith('t-ocupado')&&x.all)?'occ':''} ${out?'out':''} ${k===TODAY()?'tdy':''} ${k===UI.day?'sel':''}" data-a="day" data-v="${k}" role="button" tabindex="0" aria-label="${d.getDate()}, ${it.length} cosas"><span class="cn ${i%7===6?'sun':''}">${d.getDate()}</span>${it.slice(0,3).map(x=>`<span class="ch ${x.cls} ${x.ev?'':'tk'}"${x.col?` style="background:${okC(x.col)};color:#fff"`:''}>${esc(x.lab)}</span>`).join('')}${it.length>3?`<span class="more">+${it.length-3}</span>`:''}</div>`}
+  cells=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'].map((d,i)=>`<span class="cw ${i===6?'sun':''}" style="grid-row:1;grid-column:${i+1}">${d}</span>`).join('');
+  const multi=x=>{const e=x.o||x.e;return e&&e.dateEnd&&e.dateEnd>e.date};
+  const bars=[],lanesW=[];
+  for(let w=0;w<weeks;w++){const ks=[...Array(7)].map((_,c)=>ymd(new Date(y,m-1,1-off+w*7+c))),seen={},lanes=[];
+    ks.forEach((k,c)=>calItems(k).filter(multi).forEach(x=>{const e=x.o||x.e,id=(e.id||e.gid||x.lab)+'|'+x.lab;if(seen[id])return;let c1=c;while(c1<6&&inDay(e,ks[c1+1]))c1++;let ln=0;while(lanes[ln]&&lanes[ln]>=c)ln++;lanes[ln]=c1;seen[id]=1;
+      bars.push(`<span class="cbar ch ${x.cls} ${e.date<ks[c]?'cont':''} ${(e.dateEnd||e.date)>ks[c1]?'more2':''}" style="grid-row:${w+2};grid-column:${c+1}/${c1+2};margin-top:${23+ln*19}px;${x.col?`background:${okC(x.col)};color:#fff`:''}">${esc(x.lab)}</span>`)}));
+    lanesW[w]=lanes.length}
+  for(let i=0;i<weeks*7;i++){const d=new Date(y,m-1,1-off+i),k=ymd(d),all=calItems(k),it=all.filter(x=>!multi(x)),out=d.getMonth()!==m-1,w=Math.floor(i/7);
+    cells+=`<div style="grid-row:${w+2};grid-column:${i%7+1}" class="cc ${HOL[k]?'hol':''} ${all.some(x=>x.cls.startsWith('t-ocupado')&&x.all)?'occ':''} ${out?'out':''} ${k===TODAY()?'tdy':''} ${k===UI.day?'sel':''}" data-a="day" data-v="${k}" role="button" tabindex="0" aria-label="${d.getDate()}, ${all.length} cosas"><span class="cn ${i%7===6?'sun':''}">${d.getDate()}</span>${lanesW[w]?`<span class="cbsp" style="height:${lanesW[w]*19}px"></span>`:''}${it.slice(0,Math.max(1,3-lanesW[w])).map(x=>`<span class="ch ${x.cls} ${x.ev?'':'tk'}"${x.col?` style="background:${okC(x.col)};color:#fff"`:''}>${esc(x.lab)}</span>`).join('')}${it.length>Math.max(1,3-lanesW[w])?`<span class="more">+${it.length-Math.max(1,3-lanesW[w])}</span>`:''}</div>`}
+  cells+=bars.join('');
   holLoad(String(y));const day=calItems(UI.day);
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']];
   return `<div class="calh"><h1>${esc(cap(first.toLocaleDateString('es-ES',{month:'long'})))}<small>${y}</small></h1><button type="button" class="ib" data-a="mon" data-v="-1" aria-label="Mes anterior">‹</button><button type="button" class="b" data-a="day" data-v="${TODAY()}">Hoy</button><button type="button" class="ib" data-a="mon" data-v="1" aria-label="Mes siguiente">›</button></div>
