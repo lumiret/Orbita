@@ -795,6 +795,7 @@ body.tmode .bar{padding-top:8px}
 .peq .row .time{font-size:15px}.peq .row .rt b{font-size:14px}.peq .row .rt small{font-size:12px}.peq .evl .kpic{width:36px;height:36px;border-radius:10px;font-size:12px}
 .peq .tm .tn{font-size:14px}.peq .tm .tx{font-size:12px}.peq .rvt b{font-size:14px}.peq .rvt{font-size:13px}
 .peq .tabs .tab{font-size:10.5px!important;min-height:48px}.peq .tab svg{width:24px;height:24px}.peq .fab{width:52px;height:52px}.peq .fab svg{width:26px;height:26px}
+.ksub{margin:0;padding:9px 12px 3px;font-size:11.5px;font-weight:700;color:var(--mut)}.kdr{text-decoration:none;color:inherit}
 .mrv.sure,.b.sure{background:#ffd43b!important;color:#152632!important;box-shadow:0 3px 0 #c79a00!important;animation:sure .3s}@keyframes sure{40%{transform:scale(1.05)}}
 </style>
 <button class="fab" id="fab" type="button" aria-label="Añadir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1246,7 +1247,38 @@ function remSync(c){if(!c)return;let e=c.remEv&&S.events.find(x=>x.id===c.remEv)
 function intCard(c){const n=c.next,d=n?Math.round((parseD(n)-parseD(TODAY()))/864e5):null,cls=d===null?'':d<0?'late':d===0?'today':d<=3?'soon':'';
   return `<button type="button" class="icard" data-a="editClient" data-id="${esc(c.id)}">${kPic(c)}<span class="ict"><b>${esc(c.name)}</b><small>${c.startWhen?'🚀 Quiere empezar: '+esc(monL(c.startWhen)):esc(c.type||zoneTxt(c)||'Sin fecha de inicio')}</small></span><span class="ibell ${cls}">${n?`🔔 ${d===0?'Hoy':d===1?'Mañana':d<0?'Hace '+(-d)+' d':esc(fmtD(n))}`:'<em>Sin aviso</em>'}</span></button>`}
 const mKeyNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-const megaMes=(c,m)=>c&&c.megaM&&okU(c.megaM[m])?c.megaM[m]:'';
+/* Lee las subcarpetas de un enlace público de carpeta de MEGA (el contenido se descifra aquí, con la clave del propio enlace) */
+const MGL=(()=>{
+  const S=[],I=[];(()=>{let p=1,q=1;const r=(x,n)=>((x<<n)|(x>>>(8-n)))&255;do{p=(p^(p<<1)^(p&128?0x11b:0))&255;q^=q<<1;q^=q<<2;q^=q<<4;q&=255;if(q&128)q^=9;const v=(q^r(q,1)^r(q,2)^r(q,3)^r(q,4)^0x63)&255;S[p]=v;I[v]=p}while(p!==1);S[0]=0x63;I[0x63]=0})();
+  const mul=(a,b)=>{let r=0;while(b){if(b&1)r^=a;a=(a<<1)^(a&128?0x11b:0);b>>=1}return r&255};
+  const expand=k=>{const w=[...k];let rc=1;for(let i=16;i<176;i+=4){let t=w.slice(i-4,i);if(i%16===0){t=[S[t[1]]^rc,S[t[2]],S[t[3]],S[t[0]]];rc=mul(rc,2)}for(let j=0;j<4;j++)w[i+j]=w[i-16+j]^t[j]}return w};
+  const dec=(w,b)=>{let s=[...b].map((x,i)=>x^w[160+i]);for(let r=9;r>=0;r--){const t=[];for(let c=0;c<4;c++)for(let y=0;y<4;y++)t[((c+y)%4)*4+y]=I[s[c*4+y]];s=t.map((x,i)=>x^w[r*16+i]);if(r){const o=[];for(let c=0;c<16;c+=4){const [a,b2,d,e]=s.slice(c,c+4);o.push(mul(a,14)^mul(b2,11)^mul(d,13)^mul(e,9),mul(a,9)^mul(b2,14)^mul(d,11)^mul(e,13),mul(a,13)^mul(b2,9)^mul(d,14)^mul(e,11),mul(a,11)^mul(b2,13)^mul(d,9)^mul(e,14))}s=o}}return s};
+  const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+  const ecb=(w,d)=>{const o=[];for(let i=0;i+16<=d.length;i+=16)o.push(...dec(w,d.slice(i,i+16)));return o};
+  const cbc=(w,d)=>{const o=[];let pv=new Uint8Array(16);for(let i=0;i+16<=d.length;i+=16){const b=d.slice(i,i+16);dec(w,b).forEach((x,j)=>o.push(x^pv[j]));pv=b}return o};
+  const parse=u=>{const m=/^https:\/\/mega\.nz\/folder\/([\w-]{8})#([\w-]{22})(?:\/folder\/([\w-]{8}))?/.exec(u||'');return m&&{h:m[1],k:m[2],sub:m[3]||''}};
+  const read=(p,f,ym)=>{const w=expand(b64(p.k)),ids=new Set(f.map(n=>n.h)),root=p.sub||(f.find(n=>n.t===1&&!ids.has(n.p))||f[0]||{}).h;
+    const nms={};const name=n=>{if(n.h in nms)return nms[n.h];let s='';for(const x of (n.k||'').split('/')){s=name1(n,x.split(':').pop());if(s)break}return nms[n.h]=s};
+    const name1=(n,kk)=>{try{const raw=ecb(w,b64(kk)),key=n.t===0?raw.slice(0,16).map((x,i)=>x^raw[i+16]):raw.slice(0,16);const t=new TextDecoder().decode(new Uint8Array(cbc(expand(key),b64(n.a)))).replace(/\0+$/,'');return t.startsWith('MEGA{')?String(JSON.parse(t.slice(4)).n||''):''}catch(e){return ''}};
+    const kids={};f.forEach(n=>(kids[n.p]=kids[n.p]||[]).push(n));const V=/\.(mp4|mov|m4v|avi|mkv|webm)$/i,P=/\.(jpe?g|png|webp|heic|tiff?|gif)$/i;
+    const cnt=h=>{let v=0;const ph=new Set();const go=x=>(kids[x]||[]).forEach(n=>{if(n.t===1)return go(n.h);const s=name(n);if(V.test(s))v++;else if(P.test(s))ph.add(s)});go(h);return {v,f:ph.size}};
+    const dirs=h=>(kids[h]||[]).filter(n=>n.t===1);let at=root;
+    if(ym){const [y,mo]=ym.split('-');let hit='';const find=(h,inY,d)=>{if(hit||d>4)return;for(const n of dirs(h)){const s=name(n);if(inY&&new RegExp('^0?'+(+mo)+'\\b').test(s)){hit=n.h;return}find(n.h,s.trim()===y,d+1)}};find(root,false,0);if(!hit)return {u:'',l:[]};at=hit}
+    const l=(kids[at]||[]).filter(n=>n.t===1).map(n=>({n:name(n),u:`https://mega.nz/folder/${p.h}#${p.k}/folder/${n.h}`,...cnt(n.h)})).filter(x=>x.n).sort((a,b)=>b.n.localeCompare(a.n));return {u:at===root?'':`https://mega.nz/folder/${p.h}#${p.k}/folder/${at}`,l}};
+  const list=async (u,ym)=>{const p=parse(u);if(!p)return null;const r=await fetch('https://g.api.mega.co.nz/cs?id='+Math.floor(Math.random()*1e9)+'&n='+p.h,{method:'POST',body:JSON.stringify([{a:'f',c:1,r:1,ca:1}])});if(!r.ok)throw new Error('MEGA '+r.status);const j=await r.json(),f=Array.isArray(j)&&j[0]&&j[0].f;if(!Array.isArray(f))throw new Error('MEGA '+JSON.stringify(j).slice(0,40));return read(p,f,ym)};
+  return {parse,list,read,_:{expand,dec}}})();
+
+/* Carpetas del mes: del enlace del mes o, si no hay, buscándolo en la carpeta general (Entregas / 2026 / 12. Diciembre) */
+let MGC={};try{MGC=JSON.parse(localStorage.getItem('orbita-mega')||'{}')||{}}catch(e){MGC={}}
+const MGB={};
+function megaSrc(c,m){const a=c&&c.megaM&&c.megaM[m];if(okU(a))return MGL.parse(a)?{u:a}:null;return c&&MGL.parse(c.megaAll)?{u:c.megaAll,ym:m}:null}
+const megaKey=(s,c,m)=>c.id+'|'+m+'|'+s.u;
+const megaDir=(c,m)=>{const s=megaSrc(c,m);return (s&&MGC[megaKey(s,c,m)])||{u:'',l:[]}};
+async function megaLoad(m){const L=S.clients.filter(c=>c.status==='cliente'&&megaSrc(c,m));let ch=false;
+  await Promise.all(L.map(async c=>{const s=megaSrc(c,m),k=megaKey(s,c,m),o=MGC[k];if(MGB[k]&&Date.now()-MGB[k]<3e5)return;MGB[k]=Date.now();
+    try{const r=await MGL.list(s.u,s.ym);if(!r)return;if(!o||JSON.stringify([o.u,o.l])!==JSON.stringify([r.u,r.l])){MGC[k]={...r,at:Date.now()};ch=true}}catch(e){MGB[k]=Date.now()-24e4}}));
+  if(ch){const ks=Object.keys(MGC).sort((a,b)=>MGC[b].at-MGC[a].at).slice(0,60);MGC=Object.fromEntries(ks.map(k=>[k,MGC[k]]));try{localStorage.setItem('orbita-mega',JSON.stringify(MGC))}catch(e){}if(UI.tab==='contenido'&&!D)render()}}
+const megaMes=(c,m)=>c&&c.megaM&&okU(c.megaM[m])?c.megaM[m]:c?megaDir(c,m).u:'';
 function ourRow(c){const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho').length,iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada').length,mm=megaMes(c,mKeyNow());
   return `<button type="button" class="kr2 cr2" data-a="cOpen" data-id="${esc(c.id)}"><span class="crav">${kPic(c)}</span><span class="krt"><b>${esc(c.name)}</b><small>${esc(c.type||zoneTxt(c)||'Cliente')}${c.scope==='solo'?' · individual':''}</small></span><span class="crb">${jobs?`<i class="crj">⚡${jobs}</i>`:''}${iv?`<i class="cri">€${iv}</i>`:''}</span><span class="kchev">›</span></button>`}
 function ourSq(c){const iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada').length;
@@ -1601,10 +1633,14 @@ function vCont(){const mk=isMk(),all=contItems(mk),now=mKey(Date.now()),mon=UI.k
     if(!ls.length){const [em]=kKind(i.t,i.x);return `<div class="kr2"><span class="kem">${em}</span><button type="button" class="krt kbt" data-a="kOpen" data-id="${esc(i.t.id)}" data-s="${sid}"><b>${esc(nm)}</b><small>Sin enlace</small></button><span class="krd">${dt}</span>${info}</div>`}
     return ls.map(l=>`<div class="kr2"><span class="kem">${LI[l.k][0]}</span><a class="krt kbt" href="${esc(l.u)}" target="_blank" rel="noopener"><b>${esc(nm)}</b><small>${LI[l.k][1]}${l.k==='video'&&(i.x.cnt||{}).v>1?' · '+i.x.cnt.v+' vídeos':''}${l.k==='fotos'&&(i.x.cnt||{}).f?' · '+i.x.cnt.f+' fotos':''}${l.k==='video'&&i.x.music&&i.x.music.n?' · 🎵':''} ↗</small></a><span class="krd">${dt}</span>${info}</div>`).join('')};
   const fld=c=>{if(!c)return '';const u=megaMes(c,mon);return u?`<a class="kfold" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Carpeta de MEGA de ${esc(MESL(mon).toLowerCase())}">📁 ${esc(MESL(mon).split(' ')[0])}</a>`:`<button type="button" class="kfold add" data-a="cMegaMon" data-id="${esc(c.id)}" data-v="${mon}" aria-label="Añadir carpeta de MEGA del mes">+ 📁</button>`};
-  const full=grp.filter(g=>g.p.length||g.d.length);
+  setTimeout(()=>megaLoad(mon),0);
+  const drow=x=>{const q=/^(\d{4})-(\d\d)-(\d\d)\s*(?:[-–·]\s*)?(.*)$/.exec(x.n),nm=q?q[4]||'Sesión':x.n,dt=q?new Date(+q[1],q[2]-1,+q[3]).toLocaleDateString('es-ES',{day:'numeric',month:'short'}).replace('.',''):'',ct=[x.v?x.v+(x.v===1?' vídeo':' vídeos'):'',x.f?x.f+(x.f===1?' foto':' fotos'):''].filter(Boolean).join(' · ');
+    return `<a class="kr2 kdr" href="${esc(x.u)}" target="_blank" rel="noopener"><span class="kem">📁</span><span class="krt"><b>${esc(nm)}</b><small>${ct||'Carpeta'} ↗</small></span><span class="krd">${esc(dt)}</span></a>`};
+  grp.forEach(g=>g.m=g.c?megaDir(g.c,mon).l.filter(x=>x.v||x.f):[]);
+  const full=grp.filter(g=>g.p.length||g.d.length||g.m.length).sort((a,b)=>((a.c||{}).name||'zz').localeCompare((b.c||{}).name||'zz'));
   return `<div class="vh"><h1>Contenido</h1></div>
   <div class="kmon"><button type="button" class="kar" data-a="kmon" data-v="-1" aria-label="Mes anterior">‹</button><span><b>${esc(MESL(mon))}</b><small>${inM.length} ${mk?'subido':'aprobado'}${inM.length===1?'':'s'}${pend.length?' · '+pend.length+(mk?' por subir':' por aprobar'):''}</small></span><button type="button" class="kar" data-a="kmon" data-v="1" aria-label="Mes siguiente" ${mon>=now?'disabled':''}>›</button></div>
-  ${full.map(g=>{const op=!!(UI.kop||{})[g.id||'-'];return `<section class="kcg ${op?'open':''}"><div class="kch3"><button type="button" class="kct" data-a="kTog" data-id="${esc(g.id||'-')}" aria-expanded="${op}">${kPic(g.c)}<b>${esc(g.c?g.c.name:'Sin cliente')}</b><span class="kcnt ${g.p.length?'':'ok'}">${g.d.length}/${g.p.length+g.d.length}</span><i class="kcv">›</i></button>${fld(g.c)}</div>${op?`<div class="tlist">${[...g.p,...g.d].map(rows).join('')}</div>`:''}</section>`}).join('')||`<p class="kempty">Nada ${mk?'subido':'aprobado'} en ${esc(MESL(mon).toLowerCase())}.</p>`}`}
+  ${full.map(g=>{const op=!!(UI.kop||{})[g.id||'-'];return `<section class="kcg ${op?'open':''}"><div class="kch3"><button type="button" class="kct" data-a="kTog" data-id="${esc(g.id||'-')}" aria-expanded="${op}">${kPic(g.c)}<b>${esc(g.c?g.c.name:'Sin cliente')}</b>${g.p.length+g.d.length?`<span class="kcnt ${g.p.length?'':'ok'}">${g.d.length}/${g.p.length+g.d.length}</span>`:''}<i class="kcv">›</i></button>${fld(g.c)}</div>${op?`<div class="tlist">${g.m.length?`<p class="ksub">Carpetas en MEGA</p>${g.m.map(drow).join('')}`:''}${g.p.length+g.d.length?`${g.m.length?`<p class="ksub">${mk?'Para subir':'Revisión'}</p>`:''}${[...g.p,...g.d].map(rows).join('')}`:''}</div>`:''}</section>`}).join('')||`<p class="kempty">Nada ${mk?'subido':'aprobado'} en ${esc(MESL(mon).toLowerCase())}.</p>`}`}
 const kPic=c=>c&&c.photo&&(okU(c.photo)||/^data:image\/(webp|jpeg|png);base64,/.test(c.photo))?`<span class="kpic"><img src="${esc(c.photo)}" alt="" referrerpolicy="no-referrer"></span>`:`<span class="kpic">${esc(ini((c&&c.name)||'?'))}</span>`;
 let KO=null;
 function kOpen(tid,sid){const t=byId('tasks',tid);if(!t)return;const x=sid?(t.steps||[]).find(y=>y.id===sid):t;if(!x)return;KO={tid,sid};
