@@ -834,6 +834,7 @@ body.tmode .bar{padding-top:8px}
 .ite{font-size:13.5px;font-weight:700;white-space:nowrap}.its{font-size:11px;color:light-dark(#8a5a00,#f0c060);width:58px;text-align:end;flex:none}.its.ok{color:light-dark(#1d7a43,#6fd397)}
 .it.nf{min-height:28px;padding-block:2px}.it.nf .itn b,.it.nf .ite{font-size:12.5px;font-weight:500}
 .row.inv.invf{outline:2px solid #2f9e5b;outline-offset:2px}
+#cfov{position:fixed;inset:0;z-index:9999;background:#0009;display:grid;place-items:center;padding:24px}.cfb{background:var(--sf);color:var(--ink);border-radius:20px;padding:20px;width:100%;max-width:330px;text-align:center;box-shadow:0 12px 40px #0006}.cfb h2{font-size:18px;margin:0 0 6px}.cfb p{margin:0 0 16px;font-size:14px;color:var(--mut);overflow-wrap:anywhere}.cfa{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cfa .b{min-height:46px;width:100%;margin:0;justify-content:center}
 </style>
 <button class="fab" id="fab" type="button" aria-label="Añadir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav class="tabs" aria-label="Secciones"><div class="tin" id="tabs"></div></nav>
@@ -2018,6 +2019,11 @@ function notify(msg){if(quiet()){toast(msg);return}beep();toast(msg);try{if('Not
 const CHEERS=['¡Misión cumplida!','¡Hecho! Una menos.','Bien. La siguiente es más fácil.','¡Eso es avanzar!','Paso a paso, así se hace.','Despegue perfecto.'];
 /* Confirmar con un segundo toque (el primero solo avisa; un doble toque rápido no cuenta) */
 let SURE=null;
+/* Ventana de confirmación: devuelve true solo si se toca el botón de confirmar */
+let ASKB=false;
+function ask(t,sub,yes){if(ASKB)return Promise.resolve(false);ASKB=true;return new Promise(res=>{const el=document.createElement('div'),pf=document.activeElement;el.id='cfov';el.innerHTML=`<div class="cfb" role="alertdialog" aria-modal="true" aria-labelledby="cft"><h2 id="cft">${esc(t)}</h2><p>${esc(sub)}</p><div class="cfa"><button type="button" class="b" data-n>Cancelar</button><button type="button" class="b pri" data-y>${esc(yes)}</button></div></div>`;
+  const at=Date.now(),end=v=>{if(Date.now()-at<350)return;document.removeEventListener('keydown',kd,true);el.remove();ASKB=false;if(pf&&pf.isConnected)try{pf.focus({preventScroll:true})}catch(_){}res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();end(false)}};
+  el.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-y]'))end(true);else if(e.target===el||e.target.closest('[data-n]'))end(false)});document.addEventListener('keydown',kd,true);document.body.appendChild(el);el.querySelector('[data-n]').focus();buzz(15)})}
 function sure(b,key,txt='¿Seguro? Toca otra vez'){const now=Date.now();if(SURE&&SURE.key===key&&now-SURE.at<4000){if(now-SURE.at<350)return false;SURE=null;return true}
   SURE={key,at:now};const old=b.textContent;b.classList.add('sure');b.textContent=txt;buzz(15);setTimeout(()=>{if(SURE&&SURE.key===key&&SURE.at===now)SURE=null;if(b.isConnected){b.classList.remove('sure');b.textContent=old}},4000);return false}
 function cheer(k='tarea'){toast(CHEERS[Math.floor(Math.random()*CHEERS.length)]);win(k,k==='subtarea'?12:46)}
@@ -2439,7 +2445,7 @@ document.addEventListener('click',async e=>{
   case 'trSaveJ':b.disabled=true;await trSaveJ(v==='otro');if(b.isConnected)b.disabled=false;break;
   case 'trDelJ':{if(!sure(b,'trj'+TRE.id,'¿Borrar? Toca otra vez'))break;const {error}=await CL.sb.from('jobs').delete().eq('id',TRE.id);if(error){trFail(error);break}trClose();toast('Borrado.');await trLoad()}break;
   case 'trDelP':{const q=TRE.id;if(TR.j.some(x=>x.payer_id===q)||TR.f.some(x=>x.payer_id===q)){toast('Tiene trabajos o facturas guardadas: bórralos antes.');break}if(!sure(b,'trp'+q,'¿Borrar? Toca otra vez'))break;const {error}=await CL.sb.from('payers').delete().eq('id',q);if(error){trFail(error);break}UI.trp='';trClose();toast('Borrado.');await trLoad()}break;
-  case 'trPay':{const q=UI.trp||(trOrd()[0]||{}).id,ym=UI.trm||mKeyNow(),pd=trPaid(q,ym);if(!sure(b,'pay'+q+ym,pd?'¿Quitar cobrado?':'¿Cobrado? Toca otra vez'))break;const {error}=await CL.sb.from('job_months').upsert({payer_id:q,month:ym,paid_at:pd?null:new Date().toISOString()});if(error){trFail(error);break}if(!pd)win('tarea',30);await trLoad()}break;
+  case 'trPay':{const q=UI.trp||(trOrd()[0]||{}).id,ym=UI.trm||mKeyNow(),pd=trPaid(q,ym);const Q=TR.p.find(x=>x.id===q);if(!Q||!await ask(pd?'¿Quitar el cobrado?':'¿Marcar como cobrado?',trName(Q)+' · '+MESL(ym)+' · '+eur(trSum(trRows(q,ym))),pd?'Sí, quitar':'Sí, cobrado'))break;const {error}=await CL.sb.from('job_months').upsert({payer_id:q,month:ym,paid_at:pd?null:new Date().toISOString()});if(error){trFail(error);break}if(!pd)win('tarea',30);await trLoad()}break;
   case 'trGet':await trGet(id);break;
   case 'trDelF':{const f=TR.f.find(x=>x.id===id);if(!f||!sure(b,'trf'+id,'¿Borrar?'))break;const a=await CL.sb.storage.from('facturas').remove([f.path]);if(a.error){trFail(a.error);break}const {error}=await CL.sb.from('job_files').delete().eq('id',id);if(error)trFail(error);else toast('Factura borrada.');await trLoad()}break;
   case 'fscope':UI.fscope=v;render();break;
@@ -2528,6 +2534,8 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('change',e=>{const i=e.target;
+  if(D&&DK==='invoice'&&i.dataset.f==='status'&&i.type==='radio'){const prev=D.status,d0=D,v=i.value,set=x=>{const r=document.querySelector('#sb [data-f=status][value="'+x+'"]');if(r)r.checked=true};if(v===prev)return;set(prev);const nm=(document.querySelector('#sb [data-f=cname]')||{}).value||'',am=+((document.querySelector('#sb [data-f=base]')||{}).value)||0;
+    ask(v==='cobrada'?'¿Marcar como cobrada?':'¿Volver a pendiente de cobro?',[nm.trim(),am?eur(am):''].filter(Boolean).join(' · ')||'Aún sin cliente ni importe',v==='cobrada'?'Sí, cobrada':'Sí, pendiente').then(ok=>{if(ok&&D===d0){D.status=v;set(v);toast('Pulsa Guardar para terminar.')}});return}
   if(i.dataset.rd&&D){collect();if(DK==='invoice')invCli();if(DK==='invoice'&&i.dataset.f==='nofac'){if(D.nofac){D.iva='0';D.irpf='0'}else{D.iva='21';D.irpf=String(S.settings.irpf||'0');if(!D.number)D.number=nextNum()}}if(DK==='invoice'&&i.dataset.f==='scope'&&D.scope!=='solo'&&+D.bote===0&&dev())D.bote=String(S.settings.bote);if(DK==='invoice'&&i.dataset.f==='cname'&&D.clientId&&!D._touched&&seeAll()){const w=workedOn(D.clientId),p=eqP(w.length);D.shares=w.map((m,k)=>({m,pct:p[k]}))}if(Date.now()-PDS>120)drawKeep();return}
   if(D&&i.dataset.sh!==undefined){collect();D._touched=true;const p=eqP(D.shares.length);D.shares.forEach((x,k)=>x.pct=p[k]);drawS();return}
   if(D&&i.dataset.shp!==undefined){collect();D._touched=true;drawS();return}
