@@ -2171,7 +2171,7 @@ function vFact(){
     <div class="chips">${[['mes','Este mes'],['año','Este año'],['todo','Todo']].map(([k,l])=>`<button type="button" class="chip" data-a="fper" data-v="${k}" aria-pressed="${p===k}">${l}</button>`).join('')}</div>
     ${dev()?(()=>{const c=sum(L.filter(i=>i.status==='cobrada'),i=>split(i).bote),pe=sum(L.filter(i=>i.status!=='cobrada'),i=>split(i).bote);return `<article class="earn bote"><div class="eh"><span class="clav">€</span><span class="rt"><b>Bote de Lumiret</b><small>Lo que se queda la empresa</small></span><span class="ea"><b>${eur(c)}</b><small>cobrado</small></span></div>${pe?`<p class="pend">+ ${eur(pe)} pendiente de cobro</p>`:''}</article>`})():''}
     ${ppl.map(m=>{const rows=L.map(i=>({i,x:split(i).shares.find(y=>y.m===m.id)})).filter(r=>r.x),c=sum(rows.filter(r=>r.i.status==='cobrada'),r=>r.x.amt),pe=sum(rows.filter(r=>r.i.status!=='cobrada'),r=>r.x.amt);
-      return `<article class="earn"><div class="eh">${avH(m,'lg')}<span class="rt"><b>${esc(m.name)}</b><small>${rows.length} factura${rows.length===1?'':'s'}</small></span><span class="ea"><b>${eur(c)}</b><small>cobrado</small></span></div>${pe?`<p class="pend">+ ${eur(pe)} pendiente de cobro</p>`:''}
+      return `<article class="earn"><div class="eh">${avH(m,'lg')}<span class="rt"><b>${esc(m.name)}</b><small>${rows.length} factura${rows.length===1?'':'s'}${m.id!==meId()?' de Lumiret':''}</small></span><span class="ea"><b>${eur(c)}</b><small>cobrado</small></span></div>${pe?`<p class="pend">+ ${eur(pe)} pendiente de cobro</p>`:''}
       ${rows.length?`<ul class="el">${rows.map(r=>`<li><span>${esc(invName(r.i)||'Sin cliente')} · ${esc(fmtD(r.i.date))}</span><span>${seeAll()?r.x.pct+' % · ':''}<b>${eur(r.x.amt)}</b></span></li>`).join('')}</ul>`:''}</article>`}).join('')}`;
   }else{
     const c=UI.calc;
@@ -2188,12 +2188,13 @@ const trRows=(id,ym)=>TR.j.filter(x=>x.payer_id===id&&(!ym||x.day.startsWith(ym)
 const trAmt=x=>r2((+x.units||0)*(+x.price||0)),trSum=l=>r2(l.reduce((a,x)=>a+trAmt(x),0));
 const trPaid=(id,ym)=>!!(TR.m.find(x=>x.payer_id===id&&x.month===ym)||{}).paid_at;
 const trName=q=>q.member&&mem(q.member)?mem(q.member).name:q.name||'Sin nombre',trWho=q=>(mem(q.owner)||{name:'—'}).name;
-const trTitle=q=>{if(q.owner!==meId()&&q.member!==meId())return trWho(q)+' → '+trName(q);if(q.owner===meId())return trName(q);return trWho(q)+(TR.p.some(x=>x.owner===meId()&&x.member===q.owner)?' · le pagas':'')};
+const trTitle=q=>{if(q.owner===meId())return trName(q);return trWho(q)+(TR.p.some(x=>x.owner===meId()&&x.member===q.owner)?' · le pagas':'')};
 const trLogo=q=>{const id=q.owner===meId()?q.member:q.member===meId()?q.owner:'';if(id&&mem(id))return avH(mem(id),'sm');if(q.owner!==meId())return '';const c=cVis().find(c=>c.name.toLowerCase()===trName(q).toLowerCase());return c&&c.photo?kPic(c):''};
 const trOrd=()=>[...TR.p].sort((a,b)=>{const k=q=>q.owner===meId()?0:q.member===meId()?1:2;return k(a)-k(b)||(a.created_at<b.created_at?-1:1)});
 const nES=n=>String(r2(n)).replace('.',','),pES=v=>{const n=parseFloat(String(v||'').trim().replace(',','.'));return isFinite(n)&&n>=0?n:NaN};
 async function trLoad(){if(!CL.on||TM)return;const q=['payers','jobs','job_months','job_files'].map(t=>CL.sb.from(t).select('*'));const r=await Promise.all(q);if(r.some(x=>x.error)){TR.err=true;if(UI.tab==='facturas')render();return}
-  TR={p:r[0].data,j:r[1].data,m:r[2].data,f:r[3].data,ok:true,err:false};if(UI.tab==='facturas')render()}
+  const P=r[0].data.filter(q=>q.owner===meId()||q.member===meId()),ok=new Set(P.map(q=>q.id)),of=l=>l.filter(x=>ok.has(x.payer_id));/* privado: solo quien cobra y quien paga */
+  TR={p:P,j:of(r[1].data),m:of(r[2].data),f:of(r[3].data),ok:true,err:false};if(UI.tab==='facturas')render()}
 const trSoon=()=>{clearTimeout(trT);trT=setTimeout(trLoad,400)};
 /* Lo que me toca pagar: meses con trabajos sin pagar de cuentas dirigidas a mí */
 const trOwe=()=>TR.p.filter(q=>q.member===meId()).flatMap(q=>[...new Set(trRows(q.id).map(x=>x.day.slice(0,7)))].map(ym=>({q,ym,t:trSum(trRows(q.id,ym)),paid:trPaid(q.id,ym)}))).filter(x=>x.t>0).sort((a,b)=>a.ym<b.ym?1:-1);
@@ -2251,7 +2252,7 @@ function fInvoice(){
   const nf=!!D.nofac;
   return `<h2>${nf?(D._new?'Nuevo cobro':'Cobro sin factura'):D._new?'Nueva factura':'Factura'}</h2>
   <div class="rad vis" style="margin-bottom:8px"><label><input type="radio" name="inf" data-rd="1" data-f="nofac" value="" ${nf?'':'checked'}><span>Con factura</span></label><label><input type="radio" name="inf" data-rd="1" data-f="nofac" value="1" ${nf?'checked':''}><span>Sin factura</span></label></div>
-  <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="equipo" ${D.scope!=='solo'?'checked':''}><span>Equipo · Lumiret</span></label><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="solo" ${D.scope==='solo'?'checked':''}><span>Individual · solo tú</span></label></div>
+  ${D._new||D.owner===meId()?`<div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="equipo" ${D.scope!=='solo'?'checked':''}><span>Equipo · Lumiret</span></label><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="solo" ${D.scope==='solo'?'checked':''}><span>Individual · solo tú</span></label></div>`:''}
   ${fl('Cliente',`<input class="inp" data-f="cname" data-rd="1" list="invcl" maxlength="120" autocomplete="off" value="${esc(invName(D))}" placeholder="Elige uno o escribe el nombre"><datalist id="invcl">${cVis().filter(c=>c.status==='cliente').map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>`)}
   ${nf?fl('Fecha',inp('date',D.date,'date')):`<div class="g2">${fl('Nº de factura',inp('number',D.number,'text','2026-001'))}${fl('Fecha',inp('date',D.date,'date'))}</div>`}
   ${fl('Concepto',inp('concept',D.concept,'text','Pack redes diciembre'))}
