@@ -2372,7 +2372,12 @@ function fiChk(t,m,l){const T=l.reduce((a,q)=>a+q.a,0),F=l.reduce((a,q)=>a+(q.pa
 function fiM(m,L=fiL()){const p=fiPct(m),x=(fi1(m,'mes')||{d:{}}).d,K=L.filter(q=>q.mes===m),P=K.filter(q=>q.paid),tr=fiR(m,'tra').map(q=>fiTr(q.d)),sum=k=>tr.reduce((a,q)=>a+q[k],0),ks=(l,k)=>l.reduce((a,q)=>a+q[k],0),net=sum('net')+ks(P.filter(q=>q.fac),'net'),sin=ks(P.filter(q=>!q.fac),'net'),tot=fiS(m,'ing')+net+sin,gol=fiS(m,'gol'),gas=fiS(m,'gas')+gol,div=fiS(m,'div'),dv=tot*p.div/100,sv=x.sav!=null?+x.sav:x.adj!=null?+x.adj:null;
   return {p,K,P,net,tot,gol,gas,div,dv,rest:dv-div,inv:tot*p.inv/100,deu:tot*p.deu/100,ahoT:tot*p.aho/100,sv:sv==null?null:sv-fiS(m,'aho'),svB:sv,iv:x.inv!=null?+x.inv:null,gen:x.gen!=null?+x.gen:null,dif:tot-gas-div,iva:sum('iva')+ks(K,'iva'),irpf:sum('irpf')+ks(K,'irpf'),des:fiS(m,'iva')+fiR(m,'gol').reduce((a,q)=>a+fiIvaG(q.d.a),0),tar:fiS(m,'tar'),uso:fiS(m,'tar')-fiR(m,'gas').filter(q=>/^(tarjeta|adelanto de tarjeta)$/i.test((q.d.n||'').trim())).reduce((a,q)=>a+(+q.d.a||0),0),x}}
 async function fiLoad(){if(!CL.on||TM)return;let all=[];for(let i=0;;i+=1000){const {data,error}=await CL.sb.from('finanzas').select('*').order('id').range(i,i+999);if(error){FI.err=true;if(UI.tab==='dinero'||UI.tab==='facturas')render();return}all=all.concat(data);if(data.length<1000)break}
-  FI={r:all.filter(x=>x.owner===meId()),ok:true,err:false};if(UI.tab==='dinero'||UI.tab==='facturas')render()}
+  FI={r:all.filter(x=>x.owner===meId()),ok:true,err:false};fiOpL();if(UI.tab==='dinero'||UI.tab==='facturas')render()}
+/* Cuadros abiertos o cerrados: se recuerdan siempre, en este móvil al momento y en la nube para los demás dispositivos */
+let fiOpT=null;
+function fiOpL(){if(UI.fiop&&UI.fiopU===meId())return;const l=S.settings.fiop,mio=l&&l.u===meId()?l:null,c=(fi1('fijo','cfg')||{d:{}}).d.op;UI.fiop={...(mio&&mio.p?mio.op:c||(mio&&mio.op)||{})};UI.fiopU=meId();if(mio&&mio.p)fiOpS()}
+function fiOpS(){S.settings.fiop={u:meId(),op:{...UI.fiop},p:true};save();clearTimeout(fiOpT);fiOpT=setTimeout(fiOpC,1200)}
+async function fiOpC(){if(!CL.on||TM||!FI.ok||!UI.fiop)return;const u=meId(),x=fi1('fijo','cfg'),d={...(x?x.d:{}),op:{...UI.fiop}},r=x?await CL.sb.from('finanzas').update({d}).eq('id',x.id).select().single():await CL.sb.from('finanzas').insert({mes:'fijo',tipo:'cfg',d}).select().single();if(r.error||u!==meId())return;FI.r=FI.r.filter(y=>y.id!==r.data.id).concat(r.data);const l=S.settings.fiop;if(l&&JSON.stringify(l.op)===JSON.stringify(d.op)){l.p=false;save()}}
 const fiSoon=()=>{clearTimeout(fiT);fiT=setTimeout(fiLoad,500)};
 const fNum=v=>{let s=String(v==null?'':v).replace(/[€\s]/g,'');if(!s)return null;if(s.includes(',')||/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'').replace(',','.');return /^-?\d*\.?\d+$|^-?\d+\.$/.test(s)?r2(+s):NaN};
 const fE=n=>n==null?'—':hid()?'••••':(Math.round((+n+Number.EPSILON)*100)/100||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true});
@@ -2490,7 +2495,7 @@ async function fiAct(a,b,id,v){switch(a){
   case 'fiV':UI.fiv=v;render();break;
   case 'fiMon':UI.fim=mAdd(UI.fim||mKeyNow(),+v);render();fiTraeA();break;
   case 'fiGo':UI.fim=v;UI.fiv='mes';render();scrollTo(0,0);break;
-  case 'fiTog':{UI.fiop=UI.fiop||{};const c=UI.fiop[v]!==undefined?UI.fiop[v]:!!b.dataset.df;UI.fiop[v]=!c;render()}break;
+  case 'fiTog':{UI.fiop=UI.fiop||{};const c=UI.fiop[v]!==undefined?UI.fiop[v]:!!b.dataset.df;UI.fiop[v]=!c;render();fiOpS()}break;
   case 'fiAdd':fiNew(v);break;
   case 'fiType':{fiPull();const o=FIE;fiNew(v,true);FIE.n=o.n||'';FIE.a=o.a;if(o.f)FIE.f=o.f;fiDraw()}break;
   case 'fiEdit':{const x=FI.r.find(q=>q.id===id);if(!x)break;const neg=(x.tipo==='tar'||x.tipo==='iva')&&+x.d.a<0;FIE={...x.d,id,t:x.tipo,mes:x.mes,tj:x.d.t,neg,a:neg?-x.d.a:x.d.a};FIE.t=x.tipo;if(x.tipo==='pag')Object.assign(FIE,fiPg(x.d));fiDraw()}break;
