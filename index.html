@@ -1072,11 +1072,14 @@ const has=(t,id)=>!!id&&(t.assignee===id||(t.with||[]).includes(id));const ppl=t
 const vis=()=>S.tasks.filter(t=>(t.shared||has(t,meId()))&&(tArea(t)===AREA()||((t.with||[]).length&&has(t,meId()))));
 const MKQ=['Subir archivos','Postear reel','Postear carrusel','Stories','Programar publicaciones','Escribir copy','Responder comentarios','Informe del mes'];
 /* Cuando Audiovisual aprueba algo, pasa a Marketing como pendiente de subir/postear */
-function handoff(t,x){if(tArea(t)!=='av')return;const name=x===t?t.title:x.t,c=cli(t.clientId);
+/* Quién publica: la persona de Marketing que ya estaba en esa tarea; si no hay, quien lleva a ese cliente */
+function mkFor(t){const ok=i=>ROLE(i)==='mk'&&S.members.some(m=>m.id===i),a=ppl(t).filter(ok);if(a.length||!t.clientId)return a;
+  const n={};S.tasks.forEach(y=>{if(y.shared&&y.clientId===t.clientId)ppl(y).filter(ok).forEach(i=>n[i]=(n[i]||0)+1)});return Object.keys(n).sort((p,q)=>n[q]-n[p]).slice(0,1)}
+function handoff(t,x){if(tArea(t)!=='av')return;const name=x===t?t.title:x.t,c=cli(t.clientId),who=t.shared?mkFor(t):[t.assignee];
   const step={id:uid(),t:'Subir / postear: '+name,status:'pendiente',done:false,due:'',links:(x.links||[]).filter(y=>y.u).map(y=>({...y})),cnt:{...(x.cnt||{})},up:{},...(x.music?{music:{...x.music}}:{}),...(x.revNote?{revNote:x.revNote}:{}),src:{tid:t.id,sid:x===t?'':x.id}};
-  let mk=S.tasks.find(y=>y.area==='mk'&&y.fromAv&&y.status!=='hecho'&&y.clientId===(t.clientId||'')&&y.projectId===(t.projectId||'')&&!!y.shared===!!t.shared&&(y.shared||y.assignee===t.assignee));
-  if(mk){mk.steps.push(step);syncTask(mk)}
-  else S.tasks.push({...newTask({area:'mk'}),_new:undefined,title:'Subir y postear',clientId:t.clientId||'',projectId:t.projectId||'',shared:!!t.shared,assignee:t.shared?'':t.assignee,start:TODAY(),steps:[step],fromAv:true,srcId:t.id});
+  let mk=S.tasks.find(y=>y.area==='mk'&&y.fromAv&&y.status!=='hecho'&&y.clientId===(t.clientId||'')&&y.projectId===(t.projectId||'')&&!!y.shared===!!t.shared&&(y.shared?(!y.assignee||!who.length||has(y,who[0])):y.assignee===t.assignee));
+  if(mk){if(!mk.assignee&&who.length){mk.assignee=who[0];mk.with=who.slice(1)}mk.steps.push(step);syncTask(mk)}
+  else S.tasks.push({...newTask({area:'mk'}),_new:undefined,title:'Subir y postear',clientId:t.clientId||'',projectId:t.projectId||'',shared:!!t.shared,assignee:who[0]||'',with:who.slice(1),start:TODAY(),steps:[step],fromAv:true,srcId:t.id});
   return c?c.name:''}
 const byDue=(a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0;
 const byDT=(a,b)=>(a.date+(a.time||'99'))<(b.date+(b.time||'99'))?-1:1;
