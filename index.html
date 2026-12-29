@@ -711,6 +711,7 @@ h1,h2,h3,.brand b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",
 .tg input:checked+i{background:#34c759}.tg input:checked+i::after{transform:translateX(18px)}.tg input:focus-visible+i{outline:3px solid var(--sky);outline-offset:2px}
 #tmbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 14px 6px;background:repeating-linear-gradient(135deg,#ffd43b,#ffd43b 12px,#ffc61a 12px,#ffc61a 24px);color:#3a2f00;font-size:13px}
 #tmbar button{border:0;border-radius:8px;background:#3a2f00;color:#ffd43b;font-weight:700;padding:5px 12px;cursor:pointer}
+#tmbar .tmr{display:flex;gap:4px;margin-left:auto}#tmbar .tmr button{background:rgba(58,47,0,.16);color:#3a2f00}#tmbar .tmr button[aria-pressed=true]{background:#fff}
 body.tmode .bar{padding-top:8px}
 /* Para revisar */
 .revbox .bh h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#8f7ae6;margin-right:8px;vertical-align:middle}
@@ -931,6 +932,60 @@ main{padding-top:10px}
 {
 const LOGO=document.querySelector('.bin img').src;
 const KEY='lumiret-v1'; /* Órbita */
+/* ---------- Usuario de prueba: una cuenta completa con su propia nube simulada en este dispositivo ----------
+   Mientras está activo no se conecta a la nube real: no puede leerla ni cambiarla. Solo lo abre el administrador. */
+const TUID='7e570000-0000-4000-8000-000000000001';
+const TM=(()=>{try{return localStorage.getItem('orbita-tm')==='1'&&!!localStorage.getItem('tm:db')}catch(e){return false}})();
+/* Todo lo que la app guarda en el dispositivo va aparte (tm:) para no mezclarse con tu cuenta */
+const LST=TM?{getItem:k=>localStorage.getItem('tm:'+k),setItem:(k,v)=>localStorage.setItem('tm:'+k,v),removeItem:k=>localStorage.removeItem('tm:'+k)}:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)};
+const tmWipe=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('tm:')).forEach(k=>localStorage.removeItem(k));['orbita-tm','orbita-test'].forEach(k=>localStorage.removeItem(k))}catch(e){}};
+function tmSeed(){const me=meId(),day=n=>addD(n),now=new Date().toISOString(),lid=(S.leaders||[])[0]||me,C=S.clients.find(c=>c.scope!=='solo'&&c.status==='cliente'),cid=C?C.id:'';
+  const it=(kind,o,owner)=>({id:o.id,kind,scope:scopeOf(kind,o),owner:owner||o.owner||o.assignee||me,data:o,deleted:false,updated_at:now}),items=[];
+  /* Lo mismo que la nube le daría a un miembro: lo del equipo, sin nada individual ni facturas en las que no participa */
+  Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(!o._pseudo&&!o.del&&k!=='invoice'&&scopeOf(k,o)==='equipo')items.push(it(k,o))}));
+  const T=o=>({area:'av',start:day(0),projectId:'',status:'pendiente',due:'',shared:true,notes:'',clientId:cid,today:false,at:'',fired:false,assignee:TUID,with:[],steps:[],...o});
+  items.push(it('project',{id:'ex_role',t:'role',scope:'equipo',uid:TUID,area:'av',at:Date.now()},TUID),
+   it('task',T({id:'ex_av',title:'Ejemplo · Sesión de fotos y vídeo',due:day(1),steps:[{id:'ex_a1',t:'Fotos',done:false,status:'haciendo'},{id:'ex_a2',t:'Reel',done:false,status:'pendiente'}]}),TUID),
+   it('task',T({id:'ex_mk',area:'mk',title:'Ejemplo · Publicaciones de la semana',due:day(2),steps:[{id:'ex_m1',t:'Postear reel',done:false,status:'pendiente'},{id:'ex_m2',t:'Stories',done:false,status:'pendiente'}]}),TUID),
+   it('event',{id:'ex_ev',owner:TUID,assignee:TUID,with:[],shared:true,title:'Ejemplo · Grabación',type:'grabacion',date:day(2),dateEnd:'',time:'11:00',end:'13:00',place:'',allDay:false,reason:'trabajo',clientId:cid,notes:''},TUID),
+   it('invoice',{id:'ex_f1',owner:TUID,scope:'solo',number:'F260001',cname:'Ejemplo · Cliente propio',clientId:'',date:day(-3),concept:'Sesión de fotos',base:'120',iva:'21',irpf:'7',bote:'0',status:'pendiente',shares:[{m:TUID,pct:100}],fileId:'',fileName:'',link:'',notes:''},TUID),
+   it('invoice',{id:'ex_f2',owner:lid,scope:'equipo',number:'EJEMPLO-1',cname:'Ejemplo · Cliente de Lumiret',clientId:'',date:day(-5),concept:'Pack redes',base:'300',iva:'21',irpf:'0',bote:'0',status:'cobrada',shares:[{m:TUID,pct:50},{m:lid,pct:50}],fileId:'',fileName:'',link:'',notes:''},lid));
+  const pid=crypto.randomUUID(),jb=(d,client,type,units,price)=>({id:crypto.randomUUID(),payer_id:pid,day:day(d),client,type,units,price,created_at:now,enc:null});
+  return {items,members:S.members.filter(m=>m.id!==TUID).map(m=>({user_id:m.id,email:m.email||'',name:m.name,photo:m.photo||'',color:m.color,role:m.role==='admin'?'admin':'member',now:m.id===me?null:m.now||null,busy:m.id===me?S.events.filter(e=>!e._pseudo&&(e.owner||e.assignee)===me&&e.shared===false&&!e.hideTeam).map(e=>({date:e.date,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',allDay:!!e.allDay,type:e.type})):m.busy||[]})).concat([{user_id:TUID,email:'prueba@lumiret.test',name:'Prueba',photo:'',color:'#c3a6ff',role:'member',now:null,busy:[]}]),
+   leaders:(S.leaders||[]).map((u,i)=>({user_id:u,pos:i})),messages:[],finanzas:[],cripto:[],devices:[],allowed:[],job_months:[],job_files:[],
+   payers:[{id:pid,owner:TUID,name:'Ejemplo · Productora',member:null,rates:[{n:'Fotos',p:60},{n:'Vídeo',p:80}],private:false,team:false,viewers:[],enc:null,created_at:now}],jobs:[jb(-2,'Cliente uno','Fotos',1,60),jb(-1,'Cliente dos','Vídeo',2,80)]}}
+async function testOn(){if(TM||!isAdmin())return;
+  if(CL.on)try{clearTimeout(CL.timer);CL.timer=null;for(let i=0;i<40&&CL.pushing;i++)await new Promise(r=>setTimeout(r,100));await push()}catch(e){}
+  try{tmWipe();localStorage.setItem('tm:db',JSON.stringify(tmSeed()));localStorage.setItem('orbita-tm','1')}catch(e){console.warn(e&&e.message);tmWipe();toast('No hay sitio en este dispositivo para el modo prueba.');return}
+  location.hash='#inicio';location.reload()}
+async function testOff(){if(!TM)return;try{await kDel(TUID)}catch(e){}tmWipe();location.hash='#ajustes';location.reload()}
+function testRole(a){if(!TM)return;setRole(meId(),a);save();toast(a==='mk'?'Ahora es de Marketing.':'Ahora es de Audiovisual.')}
+/* Nube simulada: mismas tablas y mismos permisos que la real para un miembro */
+function tmCloud(){const DB=JSON.parse(LST.getItem('db')),ST=new Map(),me=()=>TUID,C=x=>x===undefined?null:JSON.parse(JSON.stringify(x)),keep=()=>{try{LST.setItem('db',JSON.stringify(DB))}catch(e){toast('Se llenó el espacio del modo prueba.')}};let n=0;
+  const ld=u=>DB.leaders.some(l=>l.user_id===u),PC=id=>{const p=DB.payers.find(p=>p.id===id);return p&&see.payers(p)},PO=id=>DB.payers.some(p=>p.id===id&&p.owner===me());
+  const see={items:r=>(r.scope==='equipo'||r.owner===me())&&(r.kind!=='invoice'||r.owner===me()||((r.data&&r.data.shares)||[]).some(x=>x.m===me())),payers:r=>r.owner===me()||(!r.private&&(r.member===me()||(r.viewers||[]).includes(me()))),jobs:r=>PC(r.payer_id),job_months:r=>PC(r.payer_id),job_files:r=>PC(r.payer_id),messages:r=>r.sender===me()||r.recipient===me(),members:()=>true,leaders:()=>true,allowed:()=>false,finanzas:r=>r.owner===me(),cripto:r=>r.owner===me(),devices:r=>r.owner===me()};
+  const mod={items:r=>see.items(r)&&(r.kind!=='invoice'||r.owner===me()),members:r=>r.user_id===me(),messages:r=>r.recipient===me(),jobs:r=>PO(r.payer_id),job_months:r=>PO(r.payer_id),job_files:r=>PO(r.payer_id),payers:r=>r.owner===me(),finanzas:r=>r.owner===me(),cripto:r=>r.owner===me(),devices:()=>false,leaders:()=>false,allowed:()=>false};
+  const def={payers:{name:'',member:null,rates:[],private:false,team:false,viewers:[],enc:null},jobs:{client:'',units:1,price:0,enc:null},job_files:{size:0,enc:null},finanzas:{pos:0,d:{}},messages:{read_at:null},cripto:{saliendo:false}},no={data:null,error:{message:'permiso denegado (modo prueba)'}};
+  const put=(t,x)=>{const r={...(['job_months','items','cripto'].includes(t)?{}:{id:crypto.randomUUID()}),...(['payers','finanzas','cripto','items'].includes(t)?{owner:me()}:t==='messages'?{sender:me()}:{}),...(t==='job_months'?{}:{created_at:new Date(Date.now()+ ++n).toISOString()}),...def[t],...C(x)};
+    if(t==='items'){r.owner=me();r.deleted=false;r.updated_at=new Date().toISOString()}
+    if((r.owner&&r.owner!==me())||(['jobs','job_months','job_files'].includes(t)&&!PO(r.payer_id))||(t==='messages'&&(r.sender!==me()||!ld(r.recipient)))||['members','leaders','allowed','devices'].includes(t))return null;DB[t].push(r);return r};
+  const from=t=>{const f=[];let op='sel',v,one=false,rg=null,ret=false,lim=0,or=null;const o={select:()=>(op==='sel'||(ret=true),o),insert:x=>(op='ins',v=x,o),update:x=>(op='upd',v=x,o),upsert:x=>(op='ups',v=x,o),delete:()=>(op='del',o),eq:(k,x)=>(f.push(r=>r[k]===x),o),neq:(k,x)=>(f.push(r=>r[k]!==x),o),is:(k,x)=>(f.push(r=>(r[k]??null)===x),o),in:(k,l)=>(f.push(r=>l.includes(r[k])),o),order:(k,q)=>(or=[k,q&&q.ascending===false?-1:1],o),range:(a,b)=>(rg=[a,b],o),limit:k=>(lim=k,o),single:()=>(one=true,o),maybeSingle:()=>(one=true,o),
+    then:(a,b)=>Promise.resolve().then(()=>{const T=DB[t]=DB[t]||[],q=r=>(see[t]||(()=>false))(r)&&f.every(g=>g(r)),out=l=>({data:one?C(l[0]):C(l),error:null});
+      if(op==='sel'){let l=T.filter(q);if(or)l=[...l].sort((x,y)=>(x[or[0]]<y[or[0]]?-1:x[or[0]]>y[or[0]]?1:0)*or[1]);if(rg)l=l.slice(rg[0],rg[1]+1);if(lim)l=l.slice(0,lim);return out(l)}
+      if(op==='ins'){const l=[];for(const x of [].concat(v)){const r=put(t,x);if(!r)return no;l.push(r)}keep();return ret?out(l):{data:null,error:null}}
+      if(op==='ups'){for(const x of [].concat(v)){const e=T.find(r=>t==='job_months'?r.payer_id===x.payer_id&&r.month===x.month:t==='cripto'?r.owner===me():r.id===x.id);if(e){if(!mod[t](e))return no;const ow=e.owner;Object.assign(e,C(x));if(ow)e.owner=ow;if(t==='items')e.updated_at=new Date().toISOString()}else if(!put(t,x))return no}keep();return {data:null,error:null}}
+      const l=T.filter(r=>q(r)&&mod[t](r));if(op==='del'){if(t==='items'||t==='messages')return no;if(t==='payers'&&l.some(p=>DB.job_files.some(x=>x.payer_id===p.id)))return {data:null,error:{message:'job_files_payer_id_fkey',code:'23503'}};DB[t]=T.filter(r=>!l.includes(r));if(t==='payers')['jobs','job_months'].forEach(k=>DB[k]=DB[k].filter(r=>!l.some(p=>p.id===r.payer_id)));keep();return {data:null,error:null}}
+      l.forEach(r=>{const ow=r.owner;Object.assign(r,C(v));if(ow)r.owner=ow});keep();return ret?out(l):{data:null,error:null}}).then(a,b)};return o};
+  const js=o=>JSON.stringify(Object.keys(o||{}).sort().map(k=>[k,o[k]])),RPC={join_team:()=>C(DB.members.find(m=>m.user_id===me())),
+    fin_set:a=>{let c=0;a.rows.forEach(r=>{const x=DB.finanzas.find(y=>y.id===r.id&&y.owner===me());if(x&&js(x.d)===js(r.o)){x.d=C(r.d);c++}});return c},
+    cripto_reset:()=>{DB.finanzas=DB.finanzas.filter(r=>!(r.owner===me()&&r.d.z));DB.items=DB.items.filter(r=>!(r.owner===me()&&r.kind==='invoice'&&r.scope==='solo'&&r.data.z));const P=DB.payers.filter(p=>p.owner===me()&&p.enc).map(p=>p.id);['jobs','job_files','job_months'].forEach(k=>DB[k]=DB[k].filter(j=>!P.includes(j.payer_id)));DB.payers=DB.payers.filter(p=>!P.includes(p.id));DB.cripto=DB.cripto.filter(r=>r.owner!==me());return null},
+    device_ping:a=>{const d=DB.devices.find(x=>x.id===a.p_id),t=new Date().toISOString();if(d&&d.revoked)return 'revoked';if(d)Object.assign(d,{name:a.p_name,keyed:a.p_keyed,seen_at:t});else DB.devices.push({id:a.p_id,owner:me(),name:a.p_name,keyed:a.p_keyed,revoked:false,created_at:t,seen_at:t});return 'ok'},
+    device_unlink:a=>{const d=DB.devices.find(x=>x.id===a.p_id);if(d)d.revoked=true;return !!d}};
+  const rpc=(k,a)=>Promise.resolve().then(()=>{if(!RPC[k])return no;const data=RPC[k](a||{});keep();return {data,error:null}}),miss={data:null,error:{message:'no existe'}};
+  /* Los archivos subidos en modo prueba solo viven mientras no recargues */
+  const storage={from:()=>({upload:async(p,b)=>{ST.set(p,b);return {data:{path:p},error:null}},download:async p=>ST.has(p)?{data:ST.get(p),error:null}:miss,remove:async l=>{l.forEach(p=>ST.delete(p));return {data:null,error:null}},list:async d=>({data:[...ST.keys()].filter(p=>p.startsWith(d+'/')).map(p=>({name:p.slice(d.length+1)})),error:null}),createSignedUrl:async p=>ST.has(p)?{data:{signedUrl:URL.createObjectURL(ST.get(p))},error:null}:miss})};
+  const ch={on:()=>ch,subscribe:f=>{if(f)setTimeout(()=>f('SUBSCRIBED'),0);return ch},unsubscribe:()=>{}};
+  return {from,rpc,storage,channel:()=>ch,removeChannel:()=>{},auth:{signOut:async()=>({error:null}),getSession:async()=>({data:{session:null}})}}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -1003,9 +1058,9 @@ const ET={visita:'Visita',grabacion:'Grabación',edicion:'Edición',publicacion:
 const HOL={'2026-01-01':'Año Nuevo','2026-01-06':'Reyes','2026-02-17':'Martes de Carnaval (Gijón)','2026-04-02':'Jueves Santo','2026-04-03':'Viernes Santo','2026-05-01':'Día del Trabajo','2026-06-29':'San Pedro (Gijón)','2026-08-15':'Asunción','2026-09-08':'Día de Asturias','2026-10-12':'Fiesta Nacional','2026-11-02':'Todos los Santos (traslado)','2026-12-07':'Constitución (traslado)','2026-12-08':'Inmaculada','2026-12-25':'Navidad',
 '2027-01-01':'Año Nuevo','2027-01-06':'Reyes','2027-02-09':'Martes de Carnaval (Gijón)','2027-03-25':'Jueves Santo','2027-03-26':'Viernes Santo','2027-05-01':'Día del Trabajo','2027-06-29':'San Pedro (Gijón)','2027-08-16':'Asunción (traslado)','2027-09-08':'Día de Asturias','2027-10-12':'Fiesta Nacional','2027-11-01':'Todos los Santos','2027-12-06':'Constitución','2027-12-08':'Inmaculada','2027-12-25':'Navidad'};
 const HOLY=new Set(['2026','2027']);
-function holLoad(y){if(HOLY.has(y))return;HOLY.add(y);let c;try{c=JSON.parse(localStorage.getItem('orbita-hol-'+y)||'null')}catch(e){}
+function holLoad(y){if(HOLY.has(y))return;HOLY.add(y);let c;try{c=JSON.parse(LST.getItem('orbita-hol-'+y)||'null')}catch(e){}
   const put=a=>{a.forEach(h=>{if(!HOL[h.date])HOL[h.date]=h.localName||h.name})};if(c){put(c);return}
-  fetch('https://date.nager.at/api/v3/PublicHolidays/'+y+'/ES').then(r=>r.json()).then(a=>{a=a.filter(h=>h.global||(h.counties||[]).includes('ES-AS')).map(h=>({date:h.date,localName:h.localName}));try{localStorage.setItem('orbita-hol-'+y,JSON.stringify(a))}catch(e){}put(a);if(UI.tab==='calendario')render()}).catch(()=>{HOLY.delete(y)})}
+  fetch('https://date.nager.at/api/v3/PublicHolidays/'+y+'/ES').then(r=>r.json()).then(a=>{a=a.filter(h=>h.global||(h.counties||[]).includes('ES-AS')).map(h=>({date:h.date,localName:h.localName}));try{LST.setItem('orbita-hol-'+y,JSON.stringify(a))}catch(e){}put(a);if(UI.tab==='calendario')render()}).catch(()=>{HOLY.delete(y)})}
 const inDay=(e,k)=>e.date<=k&&(e.dateEnd||e.date)>=k;
 const evOwner=e=>e.owner||e.assignee;
 const evVis=e=>e.shared!==false||evOwner(e)===S.settings.me;
@@ -1016,25 +1071,16 @@ function seed(){
   members:[{id:'u1',name:'Tú',color:'#99d3f0'}],
   projects:[],tasks:[],clients:[],events:[],gcal:[]};
 }
-let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+let S=null;try{S=JSON.parse(LST.getItem(KEY)||'null')}catch(e){}
 if(!S||!S.v||S.sample)S=seed();
 S.gcal=[];if(!S.trash)S.trash=[];if(!S.invoices)S.invoices=[];S.clients.forEach(c=>{if(!c.scope)c.scope='equipo';if(!c.owner)c.owner=S.settings.me});S.invoices.forEach(i=>{if(!i.scope)i.scope='equipo';if(!i.owner)i.owner=S.settings.me});if(S.settings.bote===undefined)S.settings.bote=10;if(S.settings.gPush===undefined)S.settings.gPush=true;
 if(S.v===6){S.v=7;const keep=new Set([S.settings.me]);S.members=S.members.filter(m=>keep.has(m.id));const m0=S.members[0];if(m0&&!S.settings.gEmail&&m0.name==='Carlos')m0.name='Tú'}
 if(S.v!==7){S.v=7;S.members.forEach(m=>{if(m.name==='Yo')m.name='Carlos'})}
 S.events.forEach(e=>{if(e.type==='vacaciones'){e.type='ocupado';if(e.title==='Vacaciones')e.title='Ocupado'}if(e.shared===undefined)e.shared=true;if(!e.owner)e.owner=e.assignee});
 const UI={trev:false,cscope:'todo',fscope:'todo',ftab:'facturas',fstat:'',fcli:'',fper:'mes',calc:{amount:'',iva:'21',irpf:'0',bote:'10',sel:{}},ctab:'nuestros',cal:'todo',calMem:'',tab:'inicio',scope:'todas',proj:'',cstat:'',q:'',month:TODAY().slice(0,7),day:TODAY()};
-let ac=null,T=null;try{T=JSON.parse(localStorage.getItem('lumiret-timer')||'null')}catch(e){}
+let ac=null,T=null;try{T=JSON.parse(LST.getItem('lumiret-timer')||'null')}catch(e){}
 
-/* ---------- Modo prueba: ver la app como un miembro del equipo, sin tocar la nube ---------- */
-let TM=null;try{const li=document.querySelector('.bin img');if(li)document.documentElement.style.setProperty('--logo','url("'+li.src+'")')}catch(e){}
-function testOn(){if(TM)return;TM={real:JSON.stringify(S)};const t=JSON.parse(TM.real),realMe=meId(),id='test_prueba';
-  const mine=o=>(o.owner||o.assignee)===realMe;
-  t.tasks=t.tasks.filter(x=>x.shared!==false||x.assignee!==realMe);t.events=t.events.filter(x=>x.shared!==false||!mine(x));
-  t.clients=t.clients.filter(x=>x.scope!=='solo'||!mine(x));t.invoices=t.invoices.filter(x=>x.scope!=='solo'||!mine(x));
-  t.members=t.members.filter(m=>m.id!==id).concat([{id,name:'Prueba',color:'#c3a6ff',role:'member',email:'prueba@lumiret.test'}]);
-  t.settings={...t.settings,me:id,dev:false};t.trash=[];S=t;try{localStorage.setItem('orbita-tm','1')}catch(e){}UI.tab='inicio';location.hash='#inicio';save();toast('Modo prueba: ahora eres «Prueba». Nada se guarda en la nube.')}
-function testOff(){if(!TM)return;S=JSON.parse(TM.real);TM=null;try{localStorage.removeItem('orbita-test');localStorage.removeItem('orbita-tm')}catch(e){}UI.tab='ajustes';location.hash='#ajustes';render();if(CL.on)pull();toast('Has vuelto a tu cuenta.')}
-(function(){try{if(localStorage.getItem('orbita-tm')==='1'){const t=JSON.parse(localStorage.getItem('orbita-test')||'null');if(t&&S){TM={real:JSON.stringify(S)};S=t}else localStorage.removeItem('orbita-tm')}}catch(e){}})();
+try{const li=document.querySelector('.bin img');if(li)document.documentElement.style.setProperty('--logo','url("'+li.src+'")')}catch(e){}
 /* registro: quién hizo cada cambio */
 const ago=at=>{const m=Math.round((Date.now()-at)/60000);if(m<1)return'ahora';if(m<60)return'hace '+m+' min';const h=Math.round(m/60);if(h<24)return'hace '+h+' h';const d=new Date(at);return d.getDate()+' '+d.toLocaleDateString('es-ES',{month:'short'}).replace('.','')};
 const LOGA=(n,p)=>n==='revision'?'Enviado a revisión':n==='aprobada'||n==='hecho'?(p==='revision'?'Aprobado':'Terminado'):n==='haciendo'?(p==='revision'?'Cambios pedidos':'Empezado'):n==='pendiente'?'Vuelto a pendiente':n;
@@ -1045,7 +1091,7 @@ function trackLog(){const me=meId(),now=Date.now();if(!me)return;S.tasks.forEach
   if(x._ll!==ll){add(x._ll&&x._ll!=='[]'?'Enlaces cambiados':'Enlaces añadidos');x._ll=ll}})})}
 function recCoins(){const me=meId(),td=TODAY(),now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes());if(!me)return;S.events.forEach(e=>{if(e.type!=='grabacion'||!(e.assignee===me||(e.with||[]).includes(me)))return;const d=e.dateEnd||e.date;if(!d||d>td||(d===td&&(e.end||e.time||'23:59')>hm))return;e.cg=e.cg||{};if(e.cg[me])return;e.cg[me]=1;coinAdd(3)})}
 const lastLog=x=>{const l=(x.log||[]).slice(-1)[0];if(!l)return'';const m=mem(l.w);return `<small class="lg">${esc(l.a)} · ${esc(m?m.name:'—')} · ${esc(ago(l.at))}</small>`};
-function save(){trackLog();try{diaChk()}catch(e){}try{recCoins()}catch(e){}if(TM){try{localStorage.setItem('orbita-test',JSON.stringify(S))}catch(e){}render();return}if(CL.on)queuePush();S.tasks.forEach(t=>{if(t.status==='hecho'){if(!t.doneAt)t.doneAt=Date.now()}else delete t.doneAt;(t.steps||[]).forEach(x=>{if(stS(x)==='hecho'){if(!x.doneAt)x.doneAt=Date.now()}else delete x.doneAt})});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+function save(){trackLog();try{diaChk()}catch(e){}try{recCoins()}catch(e){}if(CL.on)queuePush();S.tasks.forEach(t=>{if(t.status==='hecho'){if(!t.doneAt)t.doneAt=Date.now()}else delete t.doneAt;(t.steps||[]).forEach(x=>{if(stS(x)==='hecho'){if(!x.doneAt)x.doneAt=Date.now()}else delete x.doneAt})});try{LST.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
 const meId=()=>S.settings.me;
 const me=()=>S.members.find(m=>m.id===meId())||S.members[0];
 const mem=id=>S.members.find(m=>m.id===id);
@@ -1149,15 +1195,15 @@ const allD=e=>e.allDay||!e.time;
 const endS=e=>e.end||pad(Math.floor(endM(e)/60)%24)+':'+pad(endM(e)%60);
 const seenEv=e=>!e.del&&(evVis(e)||e._pseudo);
 /* ---------- LÍDERES y CHAT ---------- */
-const isLead=id=>(S.leaders||[]).includes(id),lead=()=>!TM&&(isAdmin()||isLead(meId()));
+const isLead=id=>(S.leaders||[]).includes(id),lead=()=>isAdmin()||isLead(meId());
 const teamOrd=()=>{const L=S.leaders||[],k=m=>{const i=L.indexOf(m.id);return i<0?99:i};return [...S.members].sort((a,b)=>k(a)-k(b))};
 /* Estado que se enseña de otra persona: los líderes ven en qué está; el resto, solo si está libre, ocupada o de vacaciones */
 const seenAs=m=>{const d=doing(m);if(lead()||m.id===meId()||d.st==='vac')return d;return d.st==='free'?{st:'free',txt:'Disponible',sub:''}:{st:'occ',txt:'Ocupado',sub:''}};
 let MSG=[],CHO=null,CHN=0;
-const canChat=id=>CL.on&&!TM&&id!==meId()&&(isLead(meId())||isLead(id));
+const canChat=id=>CL.on&&id!==meId()&&(isLead(meId())||isLead(id));
 const unread=id=>MSG.filter(x=>x.recipient===meId()&&!x.read_at&&(!id||x.sender===id)).length;
 const chMsgs=id=>MSG.filter(x=>x.sender===id||x.recipient===id).sort((a,b)=>a.created_at<b.created_at?-1:1);
-async function chLoad(){if(!CL.on||TM)return;const {data,error}=await CL.sb.from('messages').select('*').order('created_at',{ascending:false}).limit(1000);if(error)return;MSG=data||[];render();chDraw();chRead()}
+async function chLoad(){if(!CL.on)return;const {data,error}=await CL.sb.from('messages').select('*').order('created_at',{ascending:false}).limit(1000);if(error)return;MSG=data||[];render();chDraw();chRead()}
 function chGot(m){if(!m||!m.id)return;const i=MSG.findIndex(x=>x.id===m.id),nw=i<0;if(nw)MSG.push(m);else MSG[i]={...MSG[i],...m};
   if(nw&&m.recipient===meId()&&!m.read_at&&!(CHO===m.sender&&!document.hidden)){const w=mem(m.sender);notify('💬 '+(w?w.name:'Mensaje')+': '+m.body.slice(0,90))}
   render();chDraw();chRead()}
@@ -1235,9 +1281,9 @@ function pickMsg(cat){const r=Math.random(),d=DAYS[TODAY().slice(5)];
   return {s:rnd(pool)}}
 /* El mensaje se queda unas horas: no cambia al abrir ni al refrescar */
 const MSG_H=3;
-function curMsg(cat){let m=null;try{m=JSON.parse(localStorage.getItem('orbita-msg')||'null')}catch(e){}
+function curMsg(cat){let m=null;try{m=JSON.parse(LST.getItem('orbita-msg')||'null')}catch(e){}
   if(m&&m.cat===cat&&m.day===TODAY()&&Date.now()-m.at<MSG_H*3600e3)return m.o;
-  const o=pickMsg(cat);try{localStorage.setItem('orbita-msg',JSON.stringify({cat,day:TODAY(),at:Date.now(),o}))}catch(e){}return o}
+  const o=pickMsg(cat);try{LST.setItem('orbita-msg',JSON.stringify({cat,day:TODAY(),at:Date.now(),o}))}catch(e){}return o}
 function msgHTML(o){return `<span class="splash ${o.egg?'long':''}" id="moti" role="status">${esc(o.egg||o.s)}</span>`}
 setInterval(()=>{const el=$('#moti');if(!el||UI.tab!=='inicio'||D)return;const g=el.closest('.greet');if(!g)return;el.classList.add('out');setTimeout(()=>{const n=document.createElement('div');n.innerHTML=msgHTML(curMsg(g.dataset.cat));el.replaceWith(n.firstChild)},400)},MSG_H*3600e3+5000);
 
@@ -1440,7 +1486,7 @@ const MGL=(()=>{
   return {parse,list,read,_:{expand,dec}}})();
 
 /* Carpetas del mes: del enlace del mes o, si no hay, buscándolo en la carpeta general (Entregas / 2026 / 12. Diciembre) */
-let MGC={};try{MGC=JSON.parse(localStorage.getItem('orbita-mega')||'{}')||{}}catch(e){MGC={}}
+let MGC={};try{MGC=JSON.parse(LST.getItem('orbita-mega')||'{}')||{}}catch(e){MGC={}}
 const MGB={};
 function megaSrc(c,m){const a=c&&c.megaM&&c.megaM[m];if(okU(a))return MGL.parse(a)?{u:a}:null;return c&&MGL.parse(c.megaAll)?{u:c.megaAll,ym:m}:null}
 const megaKey=(s,c,m)=>c.id+'|'+m+'|'+s.u;
@@ -1448,7 +1494,7 @@ const megaDir=(c,m)=>{const s=megaSrc(c,m);return (s&&MGC[megaKey(s,c,m)])||{u:'
 async function megaLoad(m){const L=S.clients.filter(c=>c.status==='cliente'&&megaSrc(c,m));let ch=false;
   await Promise.all(L.map(async c=>{const s=megaSrc(c,m),k=megaKey(s,c,m),o=MGC[k];if(MGB[k]&&Date.now()-MGB[k]<3e5)return;MGB[k]=Date.now();
     try{const r=await MGL.list(s.u,s.ym);if(!r)return;if(!o||JSON.stringify([o.u,o.l])!==JSON.stringify([r.u,r.l])){MGC[k]={...r,at:Date.now()};ch=true}}catch(e){MGB[k]=Date.now()-24e4}}));
-  if(ch){const ks=Object.keys(MGC).sort((a,b)=>MGC[b].at-MGC[a].at).slice(0,60);MGC=Object.fromEntries(ks.map(k=>[k,MGC[k]]));try{localStorage.setItem('orbita-mega',JSON.stringify(MGC))}catch(e){}if(UI.tab==='contenido'&&!D)render()}}
+  if(ch){const ks=Object.keys(MGC).sort((a,b)=>MGC[b].at-MGC[a].at).slice(0,60);MGC=Object.fromEntries(ks.map(k=>[k,MGC[k]]));try{LST.setItem('orbita-mega',JSON.stringify(MGC))}catch(e){}if(UI.tab==='contenido'&&!D)render()}}
 const megaMes=(c,m)=>c&&c.megaM&&okU(c.megaM[m])?c.megaM[m]:c?megaDir(c,m).u:'';
 function ourRow(c){const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho').length,iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada').length,mm=megaMes(c,mKeyNow());
   return `<button type="button" class="kr2 cr2" data-a="cOpen" data-id="${esc(c.id)}"><span class="crav">${kPic(c)}</span><span class="krt"><b>${esc(c.name)}</b><small>${esc(c.type||zoneTxt(c)||'Cliente')}${c.scope==='solo'?' · individual':''}</small></span><span class="crb">${jobs?`<i class="crj">⚡${jobs}</i>`:''}${iv?`<i class="cri">€${iv}</i>`:''}</span><span class="kchev">›</span></button>`}
@@ -1841,9 +1887,9 @@ function kOpen(tid,sid){const t=byId('tasks',tid);if(!t)return;const x=sid?(t.st
   ${lg.length?`<p class="kcap">Historial</p><ul class="klog">${lg.map(g=>{const m=mem(g.w);return `<li>${esc(g.a)} · ${esc(m?m.name:'—')} · ${esc(ago(g.at))}</li>`}).join('')}</ul>`:''}</div>`}
 function kClose(){const el=document.getElementById('kov');if(el)el.remove();KO=null}
 /* ---------- PROPULSOR 🚀 (modo enfoque para TDAH) ---------- */
-let PB=(()=>{try{return JSON.parse(localStorage.getItem('orbita-boost')||'null')}catch(e){return null}})()||{};
+let PB=(()=>{try{return JSON.parse(LST.getItem('orbita-boost')||'null')}catch(e){return null}})()||{};
 PB={mission:null,steps:[],parked:[],xp:0,days:[],min:{},reward:'',block:'',...PB};
-function pbSave(){try{localStorage.setItem('orbita-boost',JSON.stringify(PB))}catch(e){}}
+function pbSave(){try{LST.setItem('orbita-boost',JSON.stringify(PB))}catch(e){}}
 const STEPS_AV=['Abrir Premiere y el proyecto','Importar los brutos','Ver los brutos 5 minutos, sin cortar','Corte rápido: quitar lo que sobra','Ordenar la historia','Poner la música','Color y sonido','Subtítulos / textos','Exportar','Mandarlo a revisión'];
 const STEPS_FOTO=['Abrir Lightroom y la carpeta','Descartar las malas (rápido)','Elegir las mejores','Ajuste básico a una','Copiar ajustes al resto','Exportar','Subir a MEGA y mandar a revisión'];
 const STEPS_MK=['Abrir la carpeta de Trabajos hechos','Elegir qué publicar','Escribir el copy (versión fea vale)','Hashtags y mención al cliente','Programar o publicar','Comprobar que se ve bien','Mandarlo a revisión'];
@@ -1938,7 +1984,7 @@ function vAjustes(){
    ${row('⏏️','Cuenta conectada','<button type="button" class="b sm" data-a="gOut">Desconectar</button>',esc(G))}`
    :row(gsvg,'Conectar Google','<button type="button" class="b sm pri" data-a="gIn">Entrar</button>','Nombre, foto y calendario')}
   </section>
-  ${isAdmin()?`<section class="grp" style="margin-top:18px">${row('🛠️','Modo desarrollador',sw('dev'),'Borrar, equipo, copias, papelera')}${dev()?row('🧪','Entrar como invitado','<button type="button" class="b sm pri" data-a="testOn">Entrar</button>','Ves la app como un miembro. No toca la nube'):''}</section>`:''}
+  ${isAdmin()?`<section class="grp" style="margin-top:18px">${row('🛠️','Modo desarrollador',sw('dev'),'Borrar, equipo, copias, papelera')}${dev()?row('🧪','Usuario de prueba','<button type="button" class="b sm pri" data-a="testOn">Entrar</button>','Ves la app como una persona del equipo que no es líder. No toca nada real'):''}</section>`:''}
   ${dev()?`<p class="grt">Desarrollador</p>
   <section class="grp">
    <div class="gblk"><b class="gbt">Equipo</b>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre"><button type="button" class="b sm" data-a="roleOf" data-id="${esc(m.id)}" title="Cambiar rol">${ROLE(m.id)==='mk'?'📣 Mkt':'🎬 AV'}</button>${m.id===meId()?'<span></span>':`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`}</div>`).join('')}
@@ -2073,7 +2119,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==='light'||t==='dark')r.dataset.theme=t;else if(r.dataset.theme&&applyTheme.set)delete r.dataset.theme;applyTheme.set=t!=='system'}
 function drawMenu(){const m=$('#tmenu');if(!m||m.hidden)return;
   m.innerHTML=`<div class="tmh">${avH(me(),'lg')}<span><b>${esc(me().name)}</b><small>${esc(CL.email||S.settings.gEmail||'')}</small></span></div>
-  ${S.settings.ayuda?`<button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:''}</button>`:''}${dev()?'<button type="button" class="tml" data-a="testOn">🧪 Entrar como invitado</button>'+dbBar():''}<a class="tml" href="#facturas" data-a="tmenu">🧾 Facturación</a><a class="tml" href="#partes" data-a="tmenu">🎬 Parte de grabación${recPend().length?`<i class="tmn">${recPend().length}</i>`:''}</a><a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
+  ${S.settings.ayuda?`<button type="button" class="tml" data-a="pbOpen">🚀 Propulsor${T&&T.endAt>Date.now()?` <small class="tmrun">· ${T.kind==='break'?'descanso':'en vuelo'} ${mmss(T.endAt-Date.now())}</small>`:''}</button>`:''}${dev()?'<button type="button" class="tml" data-a="testOn">🧪 Usuario de prueba</button>'+dbBar():''}<a class="tml" href="#facturas" data-a="tmenu">🧾 Facturación</a><a class="tml" href="#partes" data-a="tmenu">🎬 Parte de grabación${recPend().length?`<i class="tmn">${recPend().length}</i>`:''}</a><a class="tml" href="#ajustes" data-a="tmenu">⚙️ Ajustes</a>`}
 function render(){if(meId())S.settings.area=ROLE(meId());if(S.settings.snd===undefined)S.settings.snd=true;document.documentElement.classList.toggle('peq',!S.settings.big);if(DUEN===null)try{DUEN=dueN()}catch(e){}
   applyTheme();
   $('#tabs').innerHTML=TABS.filter(t=>t[0]!=='ayuda').map(([k,l,p])=>`<a class="tab" href="#${k}" ${UI.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}${k==='inicio'&&unread()?`<i class="tbn">${unread()}</i>`:''}</a>`).join('');
@@ -2083,9 +2129,9 @@ function render(){if(meId())S.settings.area=ROLE(meId());if(S.settings.snd===und
   {const n=recPend().length,d=$('#meDot');if(d){d.hidden=!n;d.textContent=n}}
   $('#meBtn').innerHTML=okU(me().photo)?`<img src="${esc(me().photo)}" alt="" referrerpolicy="no-referrer" data-i="${esc(ini(me().name))}" onerror="this.replaceWith(this.dataset.i)">`:esc(ini(me().name));
   $('#view').innerHTML=VIEWS[UI.tab]();
-  $('#fab').hidden=(UI.tab==='dinero'&&(encL()||!FI.ok||!CL.on||!!TM||UI.fiv==='año'))||UI.tab==='ajustes'||UI.tab==='contenido'||(UI.tab==='facturas'&&UI.ftab==='calc');
+  $('#fab').hidden=(UI.tab==='dinero'&&(encL()||!FI.ok||!CL.on||UI.fiv==='año'))||UI.tab==='ajustes'||UI.tab==='contenido'||(UI.tab==='facturas'&&UI.ftab==='calc');
   const sc=document.querySelector('.mch [aria-pressed=true]');if(sc&&sc.parentNode)sc.parentNode.scrollLeft=sc.offsetLeft-16;
-  let tb=$('#tmbar');if(TM){if(!tb){tb=document.createElement('div');tb.id='tmbar';document.body.prepend(tb)}tb.innerHTML='<span>🧪 <b>Modo prueba</b> · eres «Prueba»</span><button type="button" data-a="testOff">Salir</button>'}else if(tb)tb.remove();document.body.classList.toggle('tmode',!!TM);
+  let tb=$('#tmbar');if(TM){if(!tb){tb=document.createElement('div');tb.id='tmbar';document.body.prepend(tb)}tb.innerHTML=`<span>🧪 <b>Prueba</b></span><div class="tmr" role="group" aria-label="Rol de la prueba">${[['av','🎬 AV'],['mk','📣 Marketing']].map(([k,l])=>`<button type="button" data-a="testRole" data-v="${k}" aria-pressed="${ROLE(meId())===k}">${l}</button>`).join('')}</div><button type="button" data-a="testOff">Salir</button>`}else if(tb)tb.remove();document.body.classList.toggle('tmode',!!TM);
   const po=$('#pov');if(UI.pov){po.hidden=false;po.innerHTML=`<div class="povi"><button type="button" class="povx" data-a="pbClose" aria-label="Cerrar propulsor">✕</button>${vAyuda()}</div>`;document.body.classList.add('lock')}else if(!po.hidden){po.hidden=true;po.innerHTML='';if($('#sheet').hidden)document.body.classList.remove('lock')}
   permUI();
   setTimeout(lkCheck,0);
@@ -2124,7 +2170,7 @@ const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 /* Lo de hoy (y lo atrasado) que me queda: al llegar a 0 suena la melodía grande, una vez al día */
 let WINAT=0,DUEN=null;
 const dueN=()=>tRows(myTasks().filter(t=>t.status!=='hecho'),meId()).filter(r=>r.due&&r.due<=TODAY()).length;
-function diaChk(){if(!meId())return;const n=dueN(),was=DUEN;DUEN=n;if(!was||n||Date.now()-WINAT>3000)return;let d='';try{d=localStorage.getItem('orbita-dia')}catch(e){}if(d===TODAY())return;try{localStorage.setItem('orbita-dia',TODAY())}catch(e){}setTimeout(()=>{sfx('dia');confe(70);buzz([40,60,40,60,120]);toast('🏆 ¡Todo lo de hoy, hecho!')},1300)}
+function diaChk(){if(!meId())return;const n=dueN(),was=DUEN;DUEN=n;if(!was||n||Date.now()-WINAT>3000)return;let d='';try{d=LST.getItem('orbita-dia')}catch(e){}if(d===TODAY())return;try{LST.setItem('orbita-dia',TODAY())}catch(e){}setTimeout(()=>{sfx('dia');confe(70);buzz([40,60,40,60,120]);toast('🏆 ¡Todo lo de hoy, hecho!')},1300)}
 function win(k,n){WINAT=Date.now();sfx(k);confe(n);buzz(k==='subtarea'?30:[40,50,80])}
 function beep(){try{unlock();const t0=ac.currentTime;[0,.3,.6].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[659,784,1046][i];o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.35,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.28);o.start(t0+d);o.stop(t0+d+.3)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}
 const quiet=()=>{const h=new Date().getHours();return h>=23||h<9};
@@ -2140,12 +2186,12 @@ function ask(t,sub,yes){if(ASKB)return Promise.resolve(false);ASKB=true;return n
 function sure(b,key,txt='¿Seguro? Toca otra vez'){const now=Date.now();if(SURE&&SURE.key===key&&now-SURE.at<4000){if(now-SURE.at<350)return false;SURE=null;return true}
   SURE={key,at:now};const old=b.textContent;b.classList.add('sure');b.textContent=txt;buzz(15);setTimeout(()=>{if(SURE&&SURE.key===key&&SURE.at===now)SURE=null;if(b.isConnected){b.classList.remove('sure');b.textContent=old}},4000);return false}
 function cheer(k='tarea'){toast(CHEERS[Math.floor(Math.random()*CHEERS.length)]);win(k,k==='subtarea'?12:46)}
-function setT(v){T=v;try{localStorage.setItem('lumiret-timer',JSON.stringify(v))}catch(e){}try{publishMe()}catch(e){}render()}
+function setT(v){T=v;try{LST.setItem('lumiret-timer',JSON.stringify(v))}catch(e){}try{publishMe()}catch(e){}render()}
 function pbLog(mins){if(mins<1)return;const k=TODAY();PB.min[k]=(PB.min[k]||0)+mins;if(!PB.days.includes(k))PB.days.push(k);PB.days=PB.days.slice(-60);PB.xp=(PB.xp||0)+mins;pbSave()}
 function permUI(){const p=$('#perm');if(!p)return;if(!('Notification' in window)){p.textContent='No disponible';p.disabled=true;return}const s=Notification.permission;p.textContent=s==='granted'?'Activadas ✓':s==='denied'?'Bloqueadas':'Activar';if(s==='denied')p.title='Actívalas en los ajustes del móvil';p.disabled=s!=='default'}
 function checkAt(){let ch=false;S.tasks.forEach(t=>{if(t.at&&!t.fired&&t.status!=='hecho'&&has(t,meId())&&new Date(t.at).getTime()<=Date.now()){t.fired=true;ch=true;const st=(t.steps||[]).find(s=>!s.done);notify('Aviso: '+t.title+(st?' → '+st.t:''))}});if(ch)save()}
 function checkT(){if(T&&T.endAt<=Date.now()){const k=T.kind,m=Math.round(T.dur/60000);if(k==='break'){PB.after=0;pbSave();setT(null);notify('Fin del descanso. ¡A los mandos! 🚀');return}pbLog(m);PB.after=m;pbSave();setT(null);notify('¡Tiempo! +'+m+' min de vuelo.'+(PB.reward?' Premio: '+PB.reward:''));if(UI.pov)blast('+'+m+' min')}
-  else if(T&&T.kind!=='break'&&!T.half&&T.dur>=15*60000&&T.endAt-Date.now()<=T.dur/2){T.half=true;try{localStorage.setItem('lumiret-timer',JSON.stringify(T))}catch(e){}notify('Vas por la mitad. Sigue así 💪')}}
+  else if(T&&T.kind!=='break'&&!T.half&&T.dur>=15*60000&&T.endAt-Date.now()<=T.dur/2){T.half=true;try{LST.setItem('lumiret-timer',JSON.stringify(T))}catch(e){}notify('Vas por la mitad. Sigue así 💪')}}
 setInterval(()=>{if(!T)return;const l=T.endAt-Date.now();if(l<=0)return checkT();checkT();const c=$('#clk'),b=$('#pb'),r=$('#rg');if(c)c.textContent=mmss(l);if(b)b.style.width=(100-100*l/T.dur)+'%';if(r){const C=2*Math.PI*88;r.setAttribute('stroke-dashoffset',C*(1-l/T.dur))}},250);
 setInterval(checkAt,20000);setInterval(()=>{try{recCheck()}catch(e){}},60000);setTimeout(()=>{try{recCheck()}catch(e){}},4000);
 setInterval(()=>{if(UI.tab==='inicio'&&!D)render()},60000);
@@ -2154,7 +2200,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkT();
 /* ---------- Nube (Supabase) ---------- */
 const SB_URL='https://apcjefdgaadgpdjkastu.supabase.co',SB_KEY='sb_publishable_etmzB0p7ucaUDJYDquB1Zg_avHEuXpE';
 const KL={task:'tasks',client:'clients',event:'events',invoice:'invoices',project:'projects'};
-var CL={on:false,sb:null,me:null,email:'',snap:(()=>{try{return JSON.parse(localStorage.getItem('orbita-snap')||'{}')}catch(e){return {}}})(),timer:null,pushing:false,again:false,allowed:[]};
+var CL={on:false,sb:null,me:null,email:'',snap:(()=>{try{return JSON.parse(LST.getItem('orbita-snap')||'{}')}catch(e){return {}}})(),timer:null,pushing:false,again:false,allowed:[]};
 function loadJS(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function gate(html){let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';document.body.appendChild(g)}g.innerHTML=html;g.hidden=!html;document.body.classList.toggle('lock',!!html)}
@@ -2163,6 +2209,7 @@ async function renderGBtn(){try{await gLoad();const raw=uid()+uid()+uid()+uid(),
   google.accounts.id.initialize({client_id:gId(),nonce:h,auto_select:false,itp_support:true,callback:async r=>{const m=$('#gmsg');if(m)m.textContent='Entrando…';const {data,error}=await CL.sb.auth.signInWithIdToken({provider:'google',token:r.credential,nonce:raw});if(error){if(m)m.textContent='No se pudo entrar: '+error.message;renderGBtn();return}afterLogin(data.user)}});
   const el=$('#gbtn');if(el)google.accounts.id.renderButton(el,{theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',locale:'es',width:260})}catch(e){const m=$('#gmsg');if(m)m.textContent='No se pudo cargar Google. Revisa la conexión.'}}
 async function cloudInit(){
+  if(TM){CL.sb=encWrap(tmCloud());afterLogin({id:TUID,email:'prueba@lumiret.test',user_metadata:{}});return}
   if(!/^https:/.test(location.protocol)||location.hostname==='localhost'&&!window.__forceCloud)return;
   try{await loadJS('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js')}catch(e){toast('Sin conexión: trabajando con los datos de este dispositivo.');return}
   CL.sb=encWrap(supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'orbita-auth'}}));
@@ -2177,8 +2224,7 @@ async function afterLogin(u){
   CL.me=m;CL.email=u.email||'';CL.on=true;
   const hadLocal=!TM&&(S.tasks.length+S.clients.length+S.events.length+(S.invoices||[]).length)>0&&!S.cloudSeen;
   if(hadLocal){try{const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));x.download='orbita-copia-antes-de-la-nube-'+TODAY()+'.json';document.body.appendChild(x);x.click();x.remove()}catch(e){}}
-  if(TM){const r=JSON.parse(TM.real);r.settings.me=m.user_id;r.settings.gEmail=CL.email;r.cloudSeen=true;TM.real=JSON.stringify(r);gate('');render()}
-  else{S.settings.me=m.user_id;S.settings.gEmail=CL.email;S.cloudSeen=true;
+  {S.settings.me=m.user_id;S.settings.gEmail=CL.email;S.cloudSeen=true;
   await encInit();await pull();gate('');}
   if(hadLocal)toast('Guardé una copia de lo que había en este dispositivo antes de pasar a la nube.');
   CL.sb.channel('orbita').on('postgres_changes',{event:'*',schema:'public',table:'items'},()=>schedPull()).on('postgres_changes',{event:'*',schema:'public',table:'members'},()=>schedPull()).on('postgres_changes',{event:'*',schema:'public',table:'messages'},p=>chGot(p.new)).on('postgres_changes',{event:'*',schema:'public',table:'payers'},trSoon).on('postgres_changes',{event:'*',schema:'public',table:'jobs'},trSoon).on('postgres_changes',{event:'*',schema:'public',table:'job_months'},trSoon).on('postgres_changes',{event:'*',schema:'public',table:'job_files'},trSoon).on('postgres_changes',{event:'*',schema:'public',table:'finanzas'},fiSoon).on('postgres_changes',{event:'*',schema:'public',table:'cripto'},encSoon).on('postgres_changes',{event:'UPDATE',schema:'public',table:'devices'},p=>{if(p.new&&p.new.revoked&&p.new.id===devId())devOut();else if(ENE&&ENE.t==='dev')devLoad()}).subscribe(st=>{if(st==='SUBSCRIBED')chLoad()});
@@ -2189,7 +2235,7 @@ async function afterLogin(u){
 let pullT=null;function schedPull(){clearTimeout(pullT);pullT=setTimeout(()=>{if(CL.pushing||CL.timer){schedPull();return}pull()},700)}
 async function pullAllowed(){if(!isAdmin())return;const {data}=await CL.sb.from('allowed').select('*');CL.allowed=data||[]}
 function dbBar(){const b=CL.bytes||0,cap=500*1024*1024,pc=Math.min(100,100*b/cap),f=n=>n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';return `<div class="dbb"><div class="dbh"><span>🗄️ Base de datos</span><b>${f(b)} / 500 MB</b></div><i><b style="width:${Math.max(.8,pc)}%;background:${pc>80?'#e5484d':pc>50?'#f5a524':'#2fcf8a'}"></b></i><small>${pc<0.1?'<0,1':pc.toFixed(1)}% usado · ${CL.rows||0} registros${CL.bytes?'':' · conéctate para medir'}</small></div>`}
-async function pull(){if(TM)return;
+async function pull(){
   const [a,b,ld]=await Promise.all([CL.sb.from('members').select('*'),CL.sb.from('items').select('*'),CL.sb.from('leaders').select('*').order('pos')]);
   if(a.error||b.error){toast('No se pudieron cargar los datos de la nube.');return}
   try{CL.rows=b.data.length;CL.bytes=b.data.reduce((a,r)=>a+JSON.stringify(r).length+120,0)+JSON.stringify(a.data).length}catch(e){}
@@ -2197,7 +2243,7 @@ async function pull(){if(TM)return;
   S.members=a.data.map((r,i)=>({id:r.user_id,name:fname(r.name||r.email.split('@')[0]),email:r.email,role:r.role,color:r.color&&r.color!=='#99d3f0'?r.color:cols[i%cols.length],photo:r.photo||'',now:r.now,busy:r.busy}));
   if(!ld.error)S.leaders=ld.data.map(r=>r.user_id);
   const me0=a.data.find(r=>r.user_id===meId());if(me0)CL.me=me0;
-  const old=CL.snap||{},dirty=[];if(localStorage.getItem('orbita-snap')||Object.keys(old).length)Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;if(old[o.id]!==JSON.stringify(o))dirty.push([k,o])}));
+  const old=CL.snap||{},dirty=[];if(LST.getItem('orbita-snap')||Object.keys(old).length)Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;if(old[o.id]!==JSON.stringify(o))dirty.push([k,o])}));
   const by={task:[],client:[],event:[],invoice:[],project:[]};S.trash=[];CL.snap={};
   b.data.forEach(r=>{if(r.data&&r.data.del&&(KL[r.kind]==='events'||KL[r.kind]==='invoices')){CL.snap[r.id]=JSON.stringify(r.data);return}if(r.deleted){if(isAdmin())S.trash.push({kind:KL[r.kind],item:r.data,at:Date.parse(r.updated_at),cloud:true});return}if(by[r.kind]){by[r.kind].push(r.data);CL.snap[r.id]=JSON.stringify(r.data)}});
   dirty.forEach(([k,o])=>{const l=by[k];if(!l)return;const i=l.findIndex(x=>x&&x.id===o.id);if(i>=0)l[i]=o;else l.push(o)});
@@ -2205,31 +2251,31 @@ async function pull(){if(TM)return;
   S.events=by.event.concat(...S.members.filter(m=>m.id!==meId()&&Array.isArray(m.busy)).map(m=>m.busy.map((x,k)=>({...x,id:'busy_'+m.id+'_'+k,_pseudo:true,title:'',type:x.type||'reunion',shared:false,owner:m.id,assignee:m.id,busyTeam:true}))));
   S.trash.sort((x,y)=>y.at-x.at);
   await pullAllowed();
-  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem('orbita-snap',JSON.stringify(CL.snap))}catch(e){}
+  try{LST.setItem(KEY,JSON.stringify(S));LST.setItem('orbita-snap',JSON.stringify(CL.snap))}catch(e){}
   if(!D)render();publishMe();if(dirty.length)queuePush();
 }
 const scopeOf=(k,o)=>k==='task'||k==='event'?(o.shared===false?'solo':'equipo'):k==='project'?(o.scope==='solo'?'solo':'equipo'):(o.scope==='solo'?'solo':'equipo');
 function queuePush(){clearTimeout(CL.timer);CL.timer=setTimeout(()=>{CL.timer=null;push()},500)}
 async function push(){
-  if(!CL.on||TM)return;if(CL.pushing){CL.again=true;return}CL.pushing=true;
+  if(!CL.on)return;if(CL.pushing){CL.again=true;return}CL.pushing=true;
   try{const rows=[],seen=new Set();
     Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;seen.add(o.id);const j=JSON.stringify(o);if(CL.snap[o.id]!==j){const r={id:o.id,kind:k,scope:scopeOf(k,o),data:o};if(isAdmin())r.deleted=false;rows.push(r)}}));
     if(rows.length){const {error}=await CL.sb.from('items').upsert(rows);if(error){toast('No se pudo guardar en la nube: '+error.message);return}rows.forEach(r=>CL.snap[r.id]=JSON.stringify(r.data));if(S.events.some(e=>e.del)){S.events=S.events.filter(e=>!e.del);rows.forEach(r=>{if(r.data&&r.data.del)seen.delete(r.id)});render()}}
     const gone=Object.keys(CL.snap).filter(id=>!seen.has(id));
     for(const id of gone){if(isAdmin()){await CL.sb.from('items').update({deleted:true}).eq('id',id)}delete CL.snap[id]}
-    try{localStorage.setItem('orbita-snap',JSON.stringify(CL.snap))}catch(e){}
+    try{LST.setItem('orbita-snap',JSON.stringify(CL.snap))}catch(e){}
     publishMe();
   }finally{CL.pushing=false;if(CL.again){CL.again=false;push()}}
 }
 let lastPub='';
-function publishMe(){if(!CL.on||TM)return;const me_=meId();
+function publishMe(){if(!CL.on)return;const me_=meId();
   const pv=S.tasks.some(t=>t.assignee===me_&&t.shared===false&&t.status==='haciendo'),fc=T&&T.kind!=='break'&&T.endAt>Date.now()?T.endAt:0;
   const now=pv||fc?{priv:pv,at:Date.now(),focus:fc}:null;
   const busy=S.events.filter(e=>!e._pseudo&&(e.owner||e.assignee)===me_&&e.shared===false&&!e.hideTeam).map(e=>({date:e.date,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',allDay:!!e.allDay,type:e.type}));
   const k=JSON.stringify([now&&now.priv,now&&now.focus,busy]);if(k===lastPub)return;lastPub=k;
   CL.sb.from('members').update({now,busy}).eq('user_id',me_).then(()=>{});
 }
-async function cloudSignOut(){try{await kDel(meId());localStorage.removeItem('orbita-enc');if(CL.on&&ENC.raw)await ENC.raw.rpc('device_unlink',{p_id:devId()});localStorage.removeItem('orbita-dev')}catch(e){}try{await CL.sb.auth.signOut()}catch(e){}try{google.accounts.id.disableAutoSelect()}catch(e){}CL.on=false;CL.me=null;localStorage.removeItem(KEY);localStorage.removeItem('orbita-snap');location.reload()}
+async function cloudSignOut(){if(TM){testOff();return}try{await kDel(meId());LST.removeItem('orbita-enc');if(CL.on&&ENC.raw)await ENC.raw.rpc('device_unlink',{p_id:devId()});LST.removeItem('orbita-dev')}catch(e){}try{await CL.sb.auth.signOut()}catch(e){}try{google.accounts.id.disableAutoSelect()}catch(e){}CL.on=false;CL.me=null;LST.removeItem(KEY);LST.removeItem('orbita-snap');location.reload()}
 function importBackup(d){
   if(!d||!Array.isArray(d.tasks))throw 0;const me_=meId(),map={};(d.members||[]).forEach(m=>map[m.id]=me_);
   const fx=v=>map[v]||v;let n=0;
@@ -2254,7 +2300,7 @@ function split(inv){const base=+inv.base||0,irpf=r2(base*(+inv.irpf||0)/100),bot
 const eqP=n=>{if(!n)return[];const b=Math.floor(10000/n)/100,a=Array(n).fill(b);a[0]=r2(100-b*(n-1));return a};
 const workedOn=cid=>{const ids=new Set();S.tasks.forEach(t=>{if(t.clientId===cid)ids.add(t.assignee)});S.events.forEach(e=>{if(e.clientId===cid)ids.add(e.assignee)});return S.members.filter(m=>ids.has(m.id)).map(m=>m.id)};
 /* Facturación: los líderes ven lo de todos; el resto, solo sus facturas y su parte */
-const seeAll=()=>lead()||(!CL.on&&!TM&&!S.settings.gEmail);
+const seeAll=()=>lead()||(!CL.on&&!S.settings.gEmail);
 const invMine=i=>i.owner===meId()||(i.shares||[]).some(x=>x.m===meId());
 const invVis=()=>(S.invoices||[]).filter(i=>i.del?false:i.scope==='solo'?i.owner===meId():seeAll()||invMine(i));
 const myAmt=i=>(split(i).shares.find(x=>x.m===meId())||{}).amt||0;
@@ -2400,7 +2446,7 @@ function vCalc(){const c=UI.calc,n=calcN(),sg=(k,l)=>`<div class="seg cseg cas">
   <div class="cac" id="cresw">${calcRes()}</div>`}
 function vFact(){HIDR=(UI.ftab==='facturas'||UI.ftab==='ganancias')&&!UI.ver;try{return vFact0()}finally{HIDR=false}}
 function vFact0(){
-  const ft=UI.ftab,sum=(a,f)=>a.reduce((x,i)=>x+f(i),0),eq=seeAll()&&UI.fscope==='equipo',now=mKeyNow(),yr=now.slice(0,4),wait=CL.on&&!TM&&(!FI.ok||!TR.ok);
+  const ft=UI.ftab,sum=(a,f)=>a.reduce((x,i)=>x+f(i),0),eq=seeAll()&&UI.fscope==='equipo',now=mKeyNow(),yr=now.slice(0,4),wait=CL.on&&(!FI.ok||!TR.ok);
   let body='',seg='';
   if(ft==='trabajos')body=(encL()&&TR.ok?encLock():'')+vTrab();else if(ft==='calc')body=vCalc();
   else{
@@ -2476,14 +2522,14 @@ function encQ(t){const ops=[];let run=null;const p=new Proxy({},{get(_,k){if(k==
 function encWrap(raw){ENC.raw=raw;return new Proxy(raw,{get(o,k){if(k==='from')return t=>ENT.has(t)?encQ(t):o.from(t);const v=o[k];return typeof v==='function'?v.bind(o):v}})}
 /* Al entrar: ¿lo tengo activado? ¿está la clave en este dispositivo? */
 async function encInit(){const u=meId();ENC.uid=u;const {data,error}=await ENC.raw.from('cripto').select('*');
-  if(error){if(ENC.on)return;let c='';try{c=localStorage.getItem('orbita-enc')||''}catch(e){}ENC.on=c===u;if(ENC.on&&!ENC.key)ENC.key=await kGet(u).catch(()=>null)||null;return}
-  const r=(data||[]).find(x=>x.owner===u);ENC.on=!!r;ENC.off=false;try{r?localStorage.setItem('orbita-enc',u):localStorage.removeItem('orbita-enc')}catch(e){}
+  if(error){if(ENC.on)return;let c='';try{c=LST.getItem('orbita-enc')||''}catch(e){}ENC.on=c===u;if(ENC.on&&!ENC.key)ENC.key=await kGet(u).catch(()=>null)||null;return}
+  const r=(data||[]).find(x=>x.owner===u);ENC.on=!!r;ENC.off=false;try{r?LST.setItem('orbita-enc',u):LST.removeItem('orbita-enc')}catch(e){}
   if(!r){ENC.key=null;await kDel(u).catch(()=>{});return}
   const k=await kGet(u).catch(()=>null);ENC.key=k&&await encTry(r.chk,k)?k:null;
   /* Se está quitando el cifrado: con la clave a mano se deja de cifrar y se termina */
   ENC.off=!!r.saliendo;if(ENC.off&&ENC.key)ENC.on=false}
 const encTry=(chk,k)=>decS(chk,'chk',k).then(x=>x==='orbita',()=>false);
-let encT=null;const encSoon=()=>{clearTimeout(encT);encT=setTimeout(async()=>{if(ENC.run||ENC.busy||TM)return;const a=ENC.on+'|'+!!ENC.key;await encInit();if(a!==ENC.on+'|'+!!ENC.key)await encRe()},500)};
+let encT=null;const encSoon=()=>{clearTimeout(encT);encT=setTimeout(async()=>{if(ENC.run||ENC.busy)return;const a=ENC.on+'|'+!!ENC.key;await encInit();if(a!==ENC.on+'|'+!!ENC.key)await encRe()},500)};
 async function encRe(){await pull();await trLoad();await fiLoad();if(!D)render()}
 /* Archivos */
 async function encF(f){return new Blob([await encB(new Uint8Array(await f.arrayBuffer()),'archivo')],{type:'application/pdf'})}
@@ -2494,7 +2540,7 @@ async function encDl(p,n){if(!ENC.key){toast('Pon tu clave de cifrado para abrir
 async function encMv(p,on){const b=await encRd(p),base=p.replace(/\.enc$/,'').replace(/[^/]+$/,''),x=p.replace(/\.enc$/,'').split('.').pop(),n=base+crypto.randomUUID()+'.'+x+(on?'.enc':''),r=await ENC.raw.storage.from('facturas').upload(n,on?await encF(b):b,{contentType:on?'application/pdf':encMime(p)});if(r.error)throw r.error;return n}
 const encRm=p=>ENC.raw.storage.from('facturas').remove([p]);
 /* Facturas con archivo: cifrado solo si es individual */
-async function encFacs(){if(encL()||!CL.on||TM)return;for(const i of S.invoices||[]){if(!i.filePath||i.owner!==meId()||!i.filePath.startsWith('f/'+meId()+'/'))continue;const w=ENC.on&&i.scope==='solo',o=i.filePath;if(w===o.endsWith('.enc'))continue;const n=await encMv(o,w);i.filePath=n;await push();if((CL.snap[i.id]||'').includes(n))await encRm(o);else save()}}
+async function encFacs(){if(encL()||!CL.on)return;for(const i of S.invoices||[]){if(!i.filePath||i.owner!==meId()||!i.filePath.startsWith('f/'+meId()+'/'))continue;const w=ENC.on&&i.scope==='solo',o=i.filePath;if(w===o.endsWith('.enc'))continue;const n=await encMv(o,w);i.filePath=n;await push();if((CL.snap[i.id]||'').includes(n))await encRm(o);else save()}}
 /* Convierte todo lo guardado. Se puede cortar a medias: al volver a entrar sigue donde iba */
 async function encRun(on,say=()=>{}){if(ENC.run||!ENC.key)return false;ENC.run=true;const R=ENC.raw,u=ENC.uid,must=r=>{if(r.error)throw new Error(r.error.message);return r.data};
   try{
@@ -2514,12 +2560,12 @@ async function encTab(id,on){const R=ENC.raw,must=r=>{if(r.error)throw new Error
   for(const x of must(await R.from('job_files').select('*').eq('payer_id',id)))if(!!x.enc!==on||x.path.endsWith('.enc')!==on){const n=x.path.endsWith('.enc')===on?x.path:await encMv(x.path,on),nm=x.enc?await decS(x.enc,'job_files'):{name:x.name};must(await R.from('job_files').update(on?{path:n,name:'🔒',enc:await encV(nm,'job_files')}:{path:n,...nm,enc:null}).eq('id',x.id));if(n!==x.path)await encRm(x.path)}}
 async function encPens(){for(const x of FI.r.filter(x=>x.tipo==='pen'&&x.d.fp)){const o=x.d.fp;if(o.endsWith('.enc')===ENC.on)continue;const n=await encMv(o,ENC.on),{data,error}=await CL.sb.from('finanzas').update({d:{...x.d,fp:n}}).eq('id',x.id).select().single();if(error)throw new Error(error.message);FI.r=FI.r.map(r=>r.id===x.id?data:r);await encRm(o)}}
 /* Si algo se guardó sin cifrar (por ejemplo, desde otro dispositivo sin actualizar), se cifra solo */
-async function encHeal(){if(ENC.busy)return;if(ENC.off&&ENC.key&&!ENC.run&&!TM){try{await encOff();render()}catch(e){console.warn(e&&e.message)}return}if(!ENC.on||!ENC.key||ENC.run||!ENC.plain||TM)return;ENC.plain=false;try{await encRun(true);await encFacs();await encPens()}catch(e){console.warn(e&&e.message)}}
+async function encHeal(){if(ENC.busy)return;if(ENC.off&&ENC.key&&!ENC.run){try{await encOff();render()}catch(e){console.warn(e&&e.message)}return}if(!ENC.on||!ENC.key||ENC.run||!ENC.plain)return;ENC.plain=false;try{await encRun(true);await encFacs();await encPens()}catch(e){console.warn(e&&e.message)}}
 async function encOn(code){ENC.busy=true;try{await encOn0(code)}finally{ENC.busy=false}}
 async function encOn0(code){const E=ENE,u=meId();ENC.uid=u;const k=await encKey(code,u),chk=await encS('orbita','chk',k);if(!await encTry(chk,k))throw new Error('clave');
   await kPut(u,k);const kk=await kGet(u);if(!kk||!await encTry(chk,kk))throw new Error('Este navegador no deja guardar la clave.');
   const {error}=await ENC.raw.from('cripto').insert({chk});if(error){await kDel(u);throw new Error(error.message)}
-  ENC.key=k;ENC.on=true;try{localStorage.setItem('orbita-enc',u)}catch(e){}
+  ENC.key=k;ENC.on=true;try{LST.setItem('orbita-enc',u)}catch(e){}
   const say=(a,b,w)=>{const p=document.getElementById('enpr');if(p&&ENE===E)p.textContent='Cifrando '+w+': '+a+' de '+b};
   await push();await encRun(true,say);await encRe();await encFacs();await encPens();ENC.plain=false;devPing(true)}
 async function encOff(){if(ENC.busy)return;ENC.busy=true;try{await encOff0()}finally{ENC.busy=false}}
@@ -2527,20 +2573,20 @@ async function encOff0(){const E=ENE,u=meId();if(!ENC.key)return;const say=(a,b,
   {const r=await ENC.raw.from('cripto').update({saliendo:true}).eq('owner',u);if(r.error)throw new Error(r.error.message)}
   ENC.on=false;ENC.off=true;try{await encRun(false,say);await encRe();await encFacs();await encPens();await encRe();
     const {error}=await ENC.raw.from('cripto').delete().eq('owner',u);if(error)throw new Error(error.message)}catch(e){throw e}
-  ENC.key=null;ENC.off=false;await kDel(u).catch(()=>{});try{localStorage.removeItem('orbita-enc')}catch(e){}devPing(true)}
+  ENC.key=null;ENC.off=false;await kDel(u).catch(()=>{});try{LST.removeItem('orbita-enc')}catch(e){}devPing(true)}
 async function encOpen(code){const u=meId(),{data,error}=await ENC.raw.from('cripto').select('*');if(error){toast('Sin conexión.');return false}const r=(data||[]).find(x=>x.owner===u);if(!r){await encInit();await encRe();return true}
   const k=await encKey(code,u);if(!await encTry(r.chk,k))return false;await kPut(u,k).catch(()=>toast('Este navegador no deja guardar la clave: te la pedirá otra vez.'));ENC.key=k;ENC.on=true;await encRe();devPing(true);return true}
 async function encReset(){const u=meId();try{const l=await ENC.raw.storage.from('facturas').list('f/'+u,{limit:1000});const p=(l.data||[]).filter(x=>x.name.endsWith('.enc')).map(x=>'f/'+u+'/'+x.name);if(p.length)await ENC.raw.storage.from('facturas').remove(p)}catch(e){}
   const {error}=await ENC.raw.rpc('cripto_reset');if(error){toast('No se pudo. Revisa la conexión.');return}await encInit();await encRe();toast('Listo: empiezas de cero, sin cifrado.')}
 /* Dispositivos */
 function devName(){const a=navigator.userAgent,t=navigator.maxTouchPoints||0,d=/iPhone/.test(a)?'iPhone':/iPad/.test(a)||(/Macintosh/.test(a)&&t>1)?'iPad':/Android/.test(a)?'Android':/Macintosh/.test(a)?'Mac':/Windows/.test(a)?'Windows':/Linux/.test(a)?'Linux':'Dispositivo',ap=(navigator.standalone===true)||matchMedia('(display-mode: standalone)').matches,n=/EdgiOS|Edg\//.test(a)?'Edge':/OPR\//.test(a)?'Opera':/CriOS|Chrome\//.test(a)?'Chrome':/FxiOS|Firefox\//.test(a)?'Firefox':/Safari\//.test(a)?'Safari':'navegador';return d+' · '+(ap?'app instalada':n)}
-const devId=()=>{let i='';try{i=localStorage.getItem('orbita-dev')||'';if(!i){i=crypto.randomUUID();localStorage.setItem('orbita-dev',i)}}catch(e){}return i};let devAt=0;
-async function devPing(f){if(!CL.on||TM||(!f&&Date.now()-devAt<300000))return;const id=devId();if(!id)return;devAt=Date.now();const {data,error}=await ENC.raw.rpc('device_ping',{p_id:id,p_name:devName(),p_keyed:!!ENC.key});if(error)return;if(data==='revoked')await devOut();else if(data==='otro'){try{localStorage.removeItem('orbita-dev')}catch(e){}devAt=0;if(!f)devPing(true)}}
-async function devOut(){await kDel(meId()).catch(()=>{});try{['orbita-dev','orbita-enc'].forEach(k=>localStorage.removeItem(k))}catch(e){}ENC.key=null;await cloudSignOut()}
+const devId=()=>{let i='';try{i=LST.getItem('orbita-dev')||'';if(!i){i=crypto.randomUUID();LST.setItem('orbita-dev',i)}}catch(e){}return i};let devAt=0;
+async function devPing(f){if(!CL.on||(!f&&Date.now()-devAt<300000))return;const id=devId();if(!id)return;devAt=Date.now();const {data,error}=await ENC.raw.rpc('device_ping',{p_id:id,p_name:devName(),p_keyed:!!ENC.key});if(error)return;if(data==='revoked')await devOut();else if(data==='otro'){try{LST.removeItem('orbita-dev')}catch(e){}devAt=0;if(!f)devPing(true)}}
+async function devOut(){await kDel(meId()).catch(()=>{});try{['orbita-dev','orbita-enc'].forEach(k=>LST.removeItem(k))}catch(e){}ENC.key=null;await cloudSignOut()}
 async function devLoad(){const {data,error}=await ENC.raw.from('devices').select('id,owner,name,keyed,revoked,created_at,seen_at').order('seen_at',{ascending:false});DEVS=error?'err':data.filter(d=>d.owner===meId()&&!d.revoked);if(ENE&&ENE.t==='dev')encDraw()}
 /* Pantallas */
 const encLock=()=>`<section class="enlk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.500" y="10.500" width="15" height="10" rx="3"/><path d="M8 10.500V7a4 4 0 0 1 8 0v3.500M12 14.500v2.500"/></svg><h2>Tus datos están cifrados</h2><p>Pega tu clave para verlos en este dispositivo. Solo hace falta una vez.</p><input class="inp" id="enk" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-…" aria-label="Clave de cifrado"><button type="button" class="b pri" data-a="enOpen">Abrir mis datos</button><button type="button" class="lnk" data-a="enLost">He perdido la clave</button></section>`;
-const encSet=row=>!CL.on||TM?'':`<p class="grt">Seguridad</p><section class="grp">${row(ENC.on?'🔐':'🔓','Cifrar mi dinero',`<span class="enst ${ENC.on?'on':''}">${ENC.on?'Activado':'Desactivado'}</span><button type="button" class="isw" role="switch" data-a="enTog" aria-checked="${ENC.on}" aria-label="Cifrar mi dinero"><i></i></button>`,ENC.on?(ENC.key?'Solo se abre con tu clave':'Falta tu clave en este dispositivo'):'Nadie más podría leerlo, ni desde la base de datos')}${row('📱','Dispositivos vinculados','<button type="button" class="b sm" data-a="dvOpen">Ver</button>','Dónde tienes abierta ÓRBITA')}</section>`;
+const encSet=row=>!CL.on?'':`<p class="grt">Seguridad</p><section class="grp">${row(ENC.on?'🔐':'🔓','Cifrar mi dinero',`<span class="enst ${ENC.on?'on':''}">${ENC.on?'Activado':'Desactivado'}</span><button type="button" class="isw" role="switch" data-a="enTog" aria-checked="${ENC.on}" aria-label="Cifrar mi dinero"><i></i></button>`,ENC.on?(ENC.key?'Solo se abre con tu clave':'Falta tu clave en este dispositivo'):'Nadie más podría leerlo, ni desde la base de datos')}${row('📱','Dispositivos vinculados','<button type="button" class="b sm" data-a="dvOpen">Ver</button>','Dónde tienes abierta ÓRBITA')}</section>`;
 function encClose(){const el=document.getElementById('enov');if(el)el.remove();ENE=null}
 function encDraw(){let el=document.getElementById('enov');if(!ENE){if(el)el.remove();return}if(!el){el=document.createElement('div');el.id='enov';document.body.appendChild(el)}const E=ENE,t=E.t;let h='';
   if(t==='on1')h=`<h2>Cifrar mi dinero</h2><ul class="enul"><li><b>Qué se cifra:</b> Mi dinero, tus facturas individuales y los trabajos que solo ves tú, con sus archivos.</li><li><b>Qué no:</b> las facturas de Lumiret y los trabajos que compartes, porque los ven más personas.</li><li><b>Tu clave la guardas tú.</b> Si la pierdes, nadie puede recuperar los datos: ni Lumiret ni nadie.</li><li>Te la pedirá una vez en cada móvil u ordenador nuevo.</li></ul><div class="btns"><button type="button" class="b pri" data-a="enNew">Crear mi clave</button><button type="button" class="b" data-a="enX">Cancelar</button></div>`;
@@ -2604,7 +2650,7 @@ function fiChk(t,m,l){const T=l.reduce((a,q)=>a+q.a,0),F=l.reduce((a,q)=>a+(q.pa
   return fiBox(t,m,{rows:[],n:l.length,total:fE(F),trae:t==='pag'&&fiTrae(m),top:(l.length?`<div class="fidv"><span><small>${t==='pag'?'Total del mes':'Total'}</small><b>${fE(T)}</b></span><span><small>Falta por pagar</small><b class="${F>.004?'neg':'pos'}">${fE(F)}</b></span></div>`:'')+l.map(q=>`<div class="fck ${q.paid?'ok':''}"><button type="button" class="fcb" data-a="fiChk" data-id="${esc(q.x.id)}" aria-pressed="${q.paid}" aria-label="${esc(q.n)}: ${q.paid?'pagado':'marcar como pagado'}">${q.paid?'✓':''}</button><button type="button" class="fcn" data-a="fiEdit" data-id="${esc(q.x.id)}"><span class="${t==='pag'?'un':''}"><b>${esc(q.n)}</b>${t==='pag'?`<small>${q.dia?'día '+q.dia:'sin día'}</small>`:q.x.d.f?`<small>${esc(fDay(q.x.d.f))}</small>`:q.old?`<small>de ${esc(MES(q.x.mes).toLocaleDateString('es-ES',{month:'short'}).replace('.',''))}</small>`:''}</span><em>${fE(q.a)}</em></button></div>`).join('')})}
 function fiM(m,L=fiL()){const p=fiPct(m),x=(fi1(m,'mes')||{d:{}}).d,K=L.filter(q=>q.mes===m),P=K.filter(q=>q.paid),tr=fiR(m,'tra').map(q=>fiTr(q.d)),sum=k=>tr.reduce((a,q)=>a+q[k],0),ks=(l,k)=>l.reduce((a,q)=>a+q[k],0),net=sum('net')+ks(P.filter(q=>q.fac),'net'),sin=ks(P.filter(q=>!q.fac),'net'),tot=fiS(m,'ing')+net+sin,gol=fiS(m,'gol'),gas=fiS(m,'gas')+gol,div=fiS(m,'div'),dv=tot*p.div/100,sv=x.sav!=null?+x.sav:x.adj!=null?+x.adj:null;
   return {p,K,P,net,tot,gol,gas,div,dv,rest:dv-div,inv:tot*p.inv/100,deu:tot*p.deu/100,ahoT:tot*p.aho/100,sv:sv==null?null:sv-fiS(m,'aho'),svB:sv,iv:x.inv!=null?+x.inv:null,gen:x.gen!=null?+x.gen:null,dif:tot-gas-div,iva:sum('iva')+ks(K,'iva'),irpf:sum('irpf')+ks(K,'irpf'),des:fiS(m,'iva')+fiR(m,'gol').reduce((a,q)=>a+fiIvaG(q.d.a),0),tar:fiS(m,'tar'),uso:fiS(m,'tar')-fiR(m,'gas').filter(q=>/^(tarjeta|adelanto de tarjeta)$/i.test((q.d.n||'').trim())).reduce((a,q)=>a+(+q.d.a||0),0),x}}
-async function fiLoad(){if(!CL.on||TM)return;let all=[];for(let i=0;;i+=1000){const {data,error}=await CL.sb.from('finanzas').select('*').order('id').range(i,i+999);if(error){FI.err=true;if(UI.tab==='dinero'||UI.tab==='facturas')render();return}all=all.concat(data);if(data.length<1000)break}
+async function fiLoad(){if(!CL.on)return;let all=[];for(let i=0;;i+=1000){const {data,error}=await CL.sb.from('finanzas').select('*').order('id').range(i,i+999);if(error){FI.err=true;if(UI.tab==='dinero'||UI.tab==='facturas')render();return}all=all.concat(data);if(data.length<1000)break}
   FI={r:all.filter(x=>x.owner===meId()),ok:true,err:false};fiOpL();setTimeout(encHeal,1500);if(UI.tab==='dinero'||UI.tab==='facturas')render()}
 /* Cuadros abiertos o cerrados: se recuerdan siempre, en este móvil al momento y en la nube para los demás dispositivos */
 let fiOpT=null;
@@ -2622,7 +2668,7 @@ const fiRow=(x,c)=>`<button type="button" class="fir c${c.length}" data-a="fiEdi
 function fiBox(t,m,o={}){const T=FIT[t],l=o.rows||fiR(m,t),k=t+(o.sub||''),df=['ing','gas','gol','div','fij','fut','pen','pag','deb'].includes(t),op=UI.fiop&&UI.fiop[k]!==undefined?UI.fiop[k]:df;
   return `<section class="fib f-${T[1]} ${t==='pag'?'ios':''}"><button type="button" class="fih" data-a="fiTog" data-v="${k}" data-df="${df?1:''}" aria-expanded="${op}"><b>${esc(o.title||T[0])}</b><i>${o.n!==undefined?o.n||'':l.length||''}</i><em>${o.total!==undefined?o.total:fE(l.reduce((a,x)=>a+(+x.d.a||0),0))}</em><u>›</u></button>${op?`<div class="fic">${o.head?`<div class="fir fihd c${o.head.length}">${o.head.map(h=>`<span>${h}</span>`).join('')}</div>`:''}${o.top||''}${l.map(o.row||(x=>fiRow(x,[fiNm(x),fE(x.d.a)]))).join('')}${o.extra||''}<div class="fia"><button type="button" data-a="${o.add||'fiAdd'}" data-v="${t}" aria-label="Añadir ${esc(T[2])}">+ Añadir</button>${o.trae?`<button type="button" data-a="fiTrae">Traer de ${esc(MES(o.trae.pr).toLocaleDateString('es-ES',{month:'short'}).replace('.',''))}</button>`:''}${o.copy&&!l.length&&!o.n&&fiR(mAdd(m,-1),t).length?`<button type="button" data-a="fiCopy" data-v="${t}">Copiar mes anterior</button>`:''}</div></div>`:''}</section>`}
 const fiAuto=(n,v,s='')=>`<div class="fir c2 fiau"><span>${n}${s?`<small>${s}</small>`:''}</span><span>${v}</span></div>`;
-function vDin(){const top=`<button type="button" class="fibk" data-a="fiBack">‹ Facturación</button><div class="vh"><h1>Mi dinero</h1><span class="filk">🔒 Solo lo ves tú</span></div>`;if(!CL.on||TM)return top+empty('Entra con tu cuenta para ver tus finanzas.');
+function vDin(){const top=`<button type="button" class="fibk" data-a="fiBack">‹ Facturación</button><div class="vh"><h1>Mi dinero</h1><span class="filk">🔒 Solo lo ves tú</span></div>`;if(!CL.on)return top+empty('Entra con tu cuenta para ver tus finanzas.');
   if(!FI.ok||!TR.ok)return top+empty(FI.err||TR.err?'No se han podido cargar. Revisa la conexión.':'Cargando…');
   if(encL())return top+encLock();
   const m=UI.fim||mKeyNow(),yr=UI.fiv==='año',seg=`<div class="seg cseg" style="margin-bottom:8px">${[['mes','Mes'],['año','Año']].map(([k,l])=>`<button type="button" data-a="fiV" data-v="${k}" aria-pressed="${(UI.fiv||'mes')===k}">${l}</button>`).join('')}</div>`;
@@ -2779,7 +2825,7 @@ const trTitle=q=>q.owner===meId()?trName(q):q.member===meId()?trWho(q):trWho(q)+
 const trLogo=q=>{const id=q.owner===meId()?q.member:q.owner;if(id&&mem(id))return avH(mem(id),'sm');if(q.owner!==meId())return '';const c=cVis().find(c=>c.name.toLowerCase()===trName(q).toLowerCase());return c&&c.photo?kPic(c):''};
 const trOrd=()=>[...TR.p].sort((a,b)=>{const k=q=>q.owner===meId()?0:q.member===meId()?1:2;return k(a)-k(b)||(a.created_at<b.created_at?-1:1)});
 const nES=n=>String(r2(n)).replace('.',','),pES=v=>{const n=parseFloat(String(v||'').trim().replace(',','.'));return isFinite(n)&&n>=0?n:NaN};
-async function trLoad(){if(!CL.on||TM)return;const q=['payers','jobs','job_months','job_files'].map(t=>CL.sb.from(t).select('*'));const r=await Promise.all(q);if(r.some(x=>x.error)){TR.err=true;if(UI.tab==='facturas'||UI.tab==='dinero')render();return}
+async function trLoad(){if(!CL.on)return;const q=['payers','jobs','job_months','job_files'].map(t=>CL.sb.from(t).select('*'));const r=await Promise.all(q);if(r.some(x=>x.error)){TR.err=true;if(UI.tab==='facturas'||UI.tab==='dinero')render();return}
   const P=r[0].data.filter(q=>q.owner===meId()||(!q.private&&(q.member===meId()||(q.viewers||[]).includes(meId())||(q.team&&lead())))),ok=new Set(P.map(q=>q.id)),of=l=>l.filter(x=>ok.has(x.payer_id));/* mías, las que me toca pagar y las que han compartido conmigo; las privadas de otros nunca */
   TR={p:P,j:of(r[1].data),m:of(r[2].data),f:of(r[3].data),ok:true,err:false};if(UI.tab==='facturas'||UI.tab==='dinero')render()}
 const trSoon=()=>{clearTimeout(trT);trT=setTimeout(trLoad,400)};
@@ -2787,7 +2833,7 @@ const trSoon=()=>{clearTimeout(trT);trT=setTimeout(trLoad,400)};
 const trOwe=()=>TR.p.filter(q=>q.member===meId()).flatMap(q=>[...new Set(trRows(q.id).map(x=>x.day.slice(0,7)))].map(ym=>({q,ym,t:trSum(trRows(q.id,ym)),paid:trPaid(q.id,ym)}))).filter(x=>x.t>0).sort((a,b)=>a.ym<b.ym?1:-1);
 function trOweBox(){const l=trOwe(),p=l.filter(x=>!x.paid);if(!l.length)return '';
   return `<h2 class="sh">Tienes que pagar<span>${eur(p.reduce((a,x)=>a+x.t,0))}</span></h2><div class="tlist" style="margin-bottom:14px">${(p.length?p:l.slice(0,1)).map(x=>`<button type="button" class="kr2" data-a="trGo" data-id="${esc(x.q.id)}" data-v="${esc(x.ym)}">${avH(mem(x.q.owner),'sm')}<span class="krt"><b>${esc(trWho(x.q))}</b><small>${esc(MESL(x.ym))}</small></span><span class="krd"><b>${eur(x.t)}</b> · ${x.paid?'Pagado':'Pendiente'}</span><span class="kchev">›</span></button>`).join('')}</div>`}
-function vTrab(){if(!CL.on||TM)return empty('Entra con tu cuenta para ver los trabajos.');if(!TR.ok)return empty(TR.err?'No se han podido cargar. Revisa la conexión.':'Cargando…');
+function vTrab(){if(!CL.on)return empty('Entra con tu cuenta para ver los trabajos.');if(!TR.ok)return empty(TR.err?'No se han podido cargar. Revisa la conexión.':'Cargando…');
   const A=trOrd(),O=A.filter(x=>x.owner!==meId()),L=UI.trot?A:A.filter(x=>x.owner===meId()),q=L.find(x=>x.id===UI.trp)||L[0],now=mKeyNow(),ym=UI.trm||now;
   const chips=`${O.length?`<label class="trvt"><span>Ver tablas de trabajos de otros<small>${O.length} compartida${O.length===1?'':'s'} contigo · solo lectura</small></span><button type="button" class="isw" role="switch" data-a="trVt" aria-checked="${!!UI.trot}" aria-label="Ver tablas de trabajos de otros"><i></i></button></label>`:''}<div class="chips trch">${L.map(x=>`<button type="button" class="chip" data-a="trPick" data-id="${esc(x.id)}" aria-pressed="${q&&x.id===q.id}">${trLogo(x)}${esc(trTitle(x))}${x.owner===meId()&&x.private?' 🔒':''}</button>`).join('')}<button type="button" class="chip" data-a="trNew">+ Añadir</button></div>`;
   if(!q)return chips+empty('Añade primero para quién trabajas: alguien del equipo o una agencia. Ahí pones el precio de cada tipo de trabajo.');
@@ -2869,6 +2915,7 @@ const G_DEFAULT='597807189643-4u4m1hi02ahi2msecj2mdegoankrh605.apps.googleuserco
 const gId=()=>(S.settings.gClientId||G_DEFAULT).trim();
 function gLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>res();sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)})}
 async function gToken(prompt){
+  if(TM)throw new Error('prueba');
   if(G.tok&&Date.now()<G.exp-60000)return G.tok;
   if(!gId())throw new Error('noid');
   await gLoad();
@@ -2887,7 +2934,7 @@ async function gSignIn(){
   catch(e){toast(gErr(e))}
 }
 let gBusy=false;
-async function gSync(quiet){
+async function gSync(quiet){if(TM){if(!quiet)toast('En modo prueba no se conecta con Google.');return}
   if(!S.settings.gEmail||gBusy)return;gBusy=true;
   try{const a=new Date();a.setDate(1);a.setMonth(a.getMonth()-3);const z=new Date(a);z.setMonth(z.getMonth()+9);
     const r=await gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&maxResults=500&privateExtendedProperty='+encodeURIComponent('orbita=1')+'&timeMin='+encodeURIComponent(a.toISOString())+'&timeMax='+encodeURIComponent(z.toISOString()));
@@ -3044,14 +3091,14 @@ document.addEventListener('click',async e=>{
   case 'eqSplit':{collect();const p=eqP(D.shares.length);D.shares.forEach((x,i)=>x.pct=p[i]);D._touched=true;drawS()}break;
   case 'calcEq':{const ids=Object.keys(UI.calc.sel),p=eqP(ids.length);ids.forEach((k,i)=>UI.calc.sel[k]=p[i]);render()}break;
   case 'openFile':{if(D&&D.filePath){await facGet(D.filePath,D.fileName);break}const bl=await fGet(v).catch(()=>null);if(!bl){toast('Este archivo no está en este dispositivo.');break}const u=URL.createObjectURL(bl);const w=window.open(u,'_blank');if(!w)location.href=u}break;
-  case 'gIn':gSignIn();break;
+  case 'gIn':if(TM){toast('En modo prueba no se conecta con Google.');break}gSignIn();break;
   case 'gSync':gSync();break;
   case 'gOut':gOut();break;
   case 'saveS':{const isEv=DK==='event',isC=DK==='client',eid=D&&D.id,nw=DK!=='sub'&&LISTS[DK]&&!S[LISTS[DK]].some(x=>x.id===eid);if(commit()){if(nw){sfx('apuntar');buzz(20)}if(isC){const c=byId('clients',eid);if(c&&c.status==='cliente'&&!c.since)c.since=TODAY();remSync(c)}save();closeS();if(isEv)gPush(S.events.find(x=>x.id===eid))}}break;
   case 'delS':if(DK==='invoice'){const it=(S.invoices||[]).find(x=>x.id===D.id),d0=D;if(!it||it.owner!==meId()){toast('Solo la puede borrar quien la creó.');break}
     if(!await ask(it.nofac?'¿Borrar este cobro?':'¿Borrar esta factura?',[invName(it),fmtD(it.date),eur(+it.base||0)].filter(Boolean).join(' · '),'Sí, borrar')||D!==d0)break;
-    if(CL.on&&!TM&&!isAdmin()){it.del=true;it.base='0';it.concept='';it.notes=''}else{S.invoices=S.invoices.filter(x=>x!==it);(S.trash=S.trash||[]).unshift({kind:'invoices',item:it,at:Date.now()})}save();closeS();toast('Borrado.');break}
-    if(!dev()&&DK!=='event')break;if(DK==='event'&&!dev()&&b.dataset.sure){const it=S.events.find(x=>x.id===D.id);if(it){if(it.gid&&S.settings.gEmail&&S.settings.gPush)gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(it.gid),{method:'DELETE'}).catch(()=>{});if(CL.on&&!TM){it.del=true;it.title='';it.notes=''}else S.events=S.events.filter(x=>x!==it)}save();closeS();toast('Cita eliminada.');break}if(b.dataset.sure){const l=LISTS[DK],it=S[l].find(x=>x.id===D.id);if(DK==='event'&&D.gid&&S.settings.gEmail&&S.settings.gPush)gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(D.gid),{method:'DELETE'}).catch(()=>{});S[l]=S[l].filter(x=>x.id!==D.id);if(it){if(it.gid)delete it.gid;(S.trash=S.trash||[]).unshift({kind:l,item:it,at:Date.now()})}save();closeS();toast('Movido a la papelera.')}else{b.dataset.sure=1;b.textContent=DK==='event'?'¿Seguro? Pulsa otra vez para eliminar':'Pulsa otra vez: a la papelera';b.classList.add('sure')}break;
+    if(CL.on&&!isAdmin()){it.del=true;it.base='0';it.concept='';it.notes=''}else{S.invoices=S.invoices.filter(x=>x!==it);(S.trash=S.trash||[]).unshift({kind:'invoices',item:it,at:Date.now()})}save();closeS();toast('Borrado.');break}
+    if(!dev()&&DK!=='event')break;if(DK==='event'&&!dev()&&b.dataset.sure){const it=S.events.find(x=>x.id===D.id);if(it){if(it.gid&&S.settings.gEmail&&S.settings.gPush)gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(it.gid),{method:'DELETE'}).catch(()=>{});if(CL.on){it.del=true;it.title='';it.notes=''}else S.events=S.events.filter(x=>x!==it)}save();closeS();toast('Cita eliminada.');break}if(b.dataset.sure){const l=LISTS[DK],it=S[l].find(x=>x.id===D.id);if(DK==='event'&&D.gid&&S.settings.gEmail&&S.settings.gPush)gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(D.gid),{method:'DELETE'}).catch(()=>{});S[l]=S[l].filter(x=>x.id!==D.id);if(it){if(it.gid)delete it.gid;(S.trash=S.trash||[]).unshift({kind:l,item:it,at:Date.now()})}save();closeS();toast('Movido a la papelera.')}else{b.dataset.sure=1;b.textContent=DK==='event'?'¿Seguro? Pulsa otra vez para eliminar':'Pulsa otra vez: a la papelera';b.classList.add('sure')}break;
   case 'restore':{const i=+b.dataset.v,tr=(S.trash||[])[i];if(tr){S[tr.kind].unshift(tr.item);S.trash.splice(i,1);save();toast('Restaurado.');if(tr.kind==='events')gPush(tr.item)}}break;
   case 'purge':if(b.dataset.sure){const ids=(S.trash||[]).map(x=>x.item&&x.item.id).filter(Boolean);if(CL.on&&ids.length){const {error}=await CL.sb.from('items').delete().in('id',ids);if(error){toast('No se pudo vaciar: '+error.message);break}}S.trash=[];save();toast('Papelera vaciada.')}else{b.dataset.sure=1;b.textContent='Pulsa otra vez: se borra para siempre'}break;
   case 'trashX':{const i=+v,tr=(S.trash||[])[i];if(!tr)break;if(CL.on&&tr.item&&tr.item.id){const {error}=await CL.sb.from('items').delete().eq('id',tr.item.id);if(error){toast('No se pudo borrar: '+error.message);break}}S.trash.splice(i,1);save();toast('Borrado para siempre.')}break;
@@ -3072,8 +3119,8 @@ document.addEventListener('click',async e=>{
   case 'editEvent':openS('event',byId('events',id));D._view=1;drawS();break;
   case 'evEdit':delete D._view;drawS();break;
   case 'advance':{const t=byId('tasks',id);if(t.status==='pendiente'){t.status='haciendo';if(!t.assignee)t.assignee=meId();toast('Ahora estás en ello: sale en el inicio.')}else if(t.status==='haciendo'){t.status='pendiente';toast('Vuelve a pendientes.')}save()}break;
-  case 'stepDone':{const t=byId('tasks',id),s=t.steps.find(x=>x.id===b.dataset.s);s.done=true;if(T)T=null,localStorage.removeItem('lumiret-timer');if(t.steps.every(x=>x.done)){t.status='hecho';t.today=false;toast('¡Misión cumplida! «'+t.title+'»');win('tarea',46)}else{if(t.status==='pendiente')t.status='haciendo';cheer('subtarea')}save()}break;
-  case 'taskDone':{const t=byId('tasks',id);t.status='hecho';t.today=false;T=null;try{localStorage.removeItem('lumiret-timer')}catch(e){}cheer();save()}break;
+  case 'stepDone':{const t=byId('tasks',id),s=t.steps.find(x=>x.id===b.dataset.s);s.done=true;if(T)T=null,LST.removeItem('lumiret-timer');if(t.steps.every(x=>x.done)){t.status='hecho';t.today=false;toast('¡Misión cumplida! «'+t.title+'»');win('tarea',46)}else{if(t.status==='pendiente')t.status='haciendo';cheer('subtarea')}save()}break;
+  case 'taskDone':{const t=byId('tasks',id);t.status='hecho';t.today=false;T=null;try{LST.removeItem('lumiret-timer')}catch(e){}cheer();save()}break;
   case 'pbGo':PB.after=0;pbSave();setT({kind:'focus',endAt:Date.now()+(+b.dataset.m)*60000,dur:(+b.dataset.m)*60000});toast(rnd(['3, 2, 1… ¡despegue! 🚀','Motores en marcha 🔥','Rumbo fijado 🛰️']));break;
   case 'pbBreak':PB.after=0;pbSave();setT({kind:'break',endAt:Date.now()+5*60000,dur:5*60000});break;
   case 'pbMore':if(T){T.endAt+=5*60000;T.dur+=5*60000;setT(T)}break;
@@ -3105,7 +3152,8 @@ document.addEventListener('click',async e=>{
   case 'mon':{const [y,m]=UI.month.split('-').map(Number),d=new Date(y,m-1+(+v),1);UI.month=d.getFullYear()+'-'+pad(d.getMonth()+1);render()}break;
   case 'theme':S.settings.theme=v;save();break;
   case 'tam':S.settings.big=!!v;save();break;
-  case 'testOn':{const m=$('#tmenu');if(m)m.hidden=true;testOn()}break;
+  case 'testOn':{const m=$('#tmenu');if(m)m.hidden=true;await testOn()}break;
+  case 'testRole':testRole(v);break;
   case 'testOff':testOff();break;
   case 'pbOpen':{const m=$('#tmenu');m.hidden=true;UI.pov=true;render()}break;
   case 'pbClose':UI.pov=false;render();break;
@@ -3138,7 +3186,7 @@ document.addEventListener('change',e=>{const i=e.target;
   if(i.dataset.fig&&FIE&&FIE.t==='pago'){if(i.value)fiAct('fiPgOk',i,i.value,'').catch(()=>toast('No se pudo guardar.'));return}
   if(i.dataset.fif!==undefined&&FIE){fiPull();FIE.fac=!!i.dataset.fif;fiDraw();return}
   if(i.dataset.fir&&FIE&&FIE.t==='cobro'){fiPull();setTimeout(()=>{if(FIE&&FIE.t==='cobro'&&!FIE.busy&&!(document.activeElement&&document.activeElement.closest('#fiov .inp')))fiDraw()},150);return}
-  if(D&&i.id==='invFile'&&i.files[0]&&CL.on&&!TM){const f=i.files[0],d0=D;collect();FLE={d:d0,busy:true};drawS();facRead(f,d0).then(()=>{if(D===d0){if(FLE&&FLE.no)collect();drawS()}});facUp(f,D.scope==='solo').then(p=>{if(p&&D===d0){collect();D.filePath=p;D.fileName=f.name.slice(0,200);D.fileId='';drawS()}});return}
+  if(D&&i.id==='invFile'&&i.files[0]&&CL.on){const f=i.files[0],d0=D;collect();FLE={d:d0,busy:true};drawS();facRead(f,d0).then(()=>{if(D===d0){if(FLE&&FLE.no)collect();drawS()}});facUp(f,D.scope==='solo').then(p=>{if(p&&D===d0){collect();D.filePath=p;D.fileName=f.name.slice(0,200);D.fileId='';drawS()}});return}
   if(D&&i.id==='invFile'&&i.files[0]){const f=i.files[0];if(f.size>20e6){toast('El archivo pesa más de 20 MB.');return}const fid=uid();collect();fPut(fid,f).then(()=>{D.fileId=fid;D.fileName=f.name;drawS()}).catch(()=>toast('No se pudo guardar el archivo.'));return}
   if(i.dataset.calc){UI.calc[i.dataset.calc]=i.value;calcUp();return}
   if(i.dataset.set){S.settings[i.dataset.set]=i.type==='checkbox'?i.checked:i.value;if(i.dataset.set==='me'){UI.scope='todas'}save()}
