@@ -1107,6 +1107,7 @@ const meId=()=>S.settings.me;
 const me=()=>S.members.find(m=>m.id===meId())||S.members[0];
 const mem=id=>S.members.find(m=>m.id===id)||(S.bot&&S.bot.id===id?S.bot:undefined);
 /* Lumi: ve lo del equipo, crea tareas y citas y no borra. No sale en las listas para asignar trabajo ni repartir */
+const PEO=()=>S.members.filter(m=>m.role!=='agent');
 const isBot=()=>!!(CL.me&&CL.me.role==='agent');
 const proj=id=>S.projects.find(p=>p.id===id);
 const cli=id=>S.clients.find(c=>c.id===id);
@@ -1246,7 +1247,7 @@ function roOpen(id){const t=byId('tasks',id),o=t||byId('events',id);if(!o)return
   el.innerHTML=`<div class="scrim" data-a="roClose"></div><div class="sheet" role="dialog" aria-label="Solo lectura"><p class="rotg">👁 Solo ver</p><h2>${esc(o.title||'')}</h2><div class="kgrp">${li('Cliente',c?esc(c.name):'')}${li('Quién',ppl(o).map(i=>esc((mem(i)||{}).name||'')).filter(Boolean).join(', '))}${t?li('Entrega',t.due?esc(fmtD(t.due)):''):li('Cuándo',esc([fmtD(o.date),allD(o)?'todo el día':o.time+(o.end?' – '+o.end:'')].join(' · ')))}${t&&!(t.steps||[]).length?li('Estado',esc(TS[t.status]||'En revisión')):''}${li('Lugar',o.place?esc(o.place):'')}</div>${t&&(t.steps||[]).length?`<p class="kcap">Partes</p><div class="kgrp">${t.steps.map(x=>`<div class="kli"><span class="vtx"><b>${esc(x.t)}</b><small>${esc(TS[stS(x)]||'En revisión')}</small>${lkChips(x,t,x.id)}</span></div>`).join('')}</div>`:t?lkChips(t,t,''):''}${o.notes?`<p class="kcap">Notas</p><p class="ronot">${esc(o.notes)}</p>`:''}<div class="btns"><button type="button" class="b" data-a="roClose">Cerrar</button></div></div>`;document.body.appendChild(el)}
 /* ---------- LÍDERES y CHAT ---------- */
 const isLead=id=>(S.leaders||[]).includes(id),lead=()=>isAdmin()||isLead(meId());
-const teamOrd=()=>{const L=S.leaders||[],k=m=>{const i=L.indexOf(m.id);return i<0?99:i};return [...S.members].sort((a,b)=>k(a)-k(b))};
+const teamOrd=()=>{const L=S.leaders||[],k=m=>{const i=L.indexOf(m.id);return i<0?99:i};return PEO().sort((a,b)=>k(a)-k(b))};
 /* Estado que se enseña de otra persona: los líderes ven en qué está; el resto, solo si está disponible u ocupada */
 const seenAs=m=>{const d=doing(m),rl=ROLE(m.id)==='mk'?'Marketing':'Audiovisual';if(lead()||m.id===meId())return d;return (m.oc!==undefined?!m.oc:d.st==='free')?{st:'free',txt:rl,sub:''}:{st:'occ',txt:rl,sub:''}};
 let MSG=[],CHO=null,CHN=0;
@@ -2056,7 +2057,7 @@ let D=null,DK='';
 const opts=(l,v,none)=>(none?`<option value="">${none}</option>`:'')+l.map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
 const fl=(l,h)=>`<label class="fl"><span>${l}</span>${h}</label>`;
 const inp=(f,v,t='text',ph='')=>`<input class="inp" type="${t}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}">`;
-const MEM=()=>S.members.map(m=>[m.id,m.name]),PRJ=()=>S.projects.filter(p=>!p.t).map(p=>[p.id,p.name]),CLI=()=>cVis().filter(c=>c.status==='cliente'||(D&&c.id===D.clientId)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>[c.id,c.name+(c.scope==='solo'?' (individual)':'')]);
+const MEM=()=>PEO().map(m=>[m.id,m.name]),PRJ=()=>S.projects.filter(p=>!p.t).map(p=>[p.id,p.name]),CLI=()=>cVis().filter(c=>c.status==='cliente'||(D&&c.id===D.clientId)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>[c.id,c.name+(c.scope==='solo'?' (individual)':'')]);
 const foot=(d0)=>{const del=d0&&!isBot()&&(DK==='invoice'?D.owner===meId():dev()||DK==='event');return `<div class="btns" style="margin-top:6px"><button type="button" class="b pri" data-a="saveS">Guardar</button><button type="button" class="b" data-a="close">Cancelar</button>${del?'<button type="button" class="b warn" data-a="delS">Borrar</button>':''}</div>`};
 function fTask(){
   const st=D.steps||[];
@@ -2067,7 +2068,7 @@ function fTask(){
   ${(D.steps||[]).length?'':`<div class="rad" style="margin-bottom:12px">${STO(D.tvis!=='solo',D.status).map(([s,l])=>`<label><input type="radio" name="st" data-f="status" value="${s}" ${D.status===s?'checked':''}><span>${l}</span></label>`).join('')}</div>`}
   <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="tv" data-rd="1" data-f="tvis" value="equipo" ${D.tvis!=='solo'?'checked':''}><span>Equipo</span></label><label><input type="radio" name="tv" data-rd="1" data-f="tvis" value="solo" ${D.tvis==='solo'?'checked':''}><span>Individual · privado</span></label></div>
   <div class="g2">${fl(D.area==='mk'?'Fecha de inicio':'Fecha de grabación / inicio',inp('start',D.start||'','date'))}${fl('Fecha límite',inp('due',D.due,'date'))}</div>
-  ${D.tvis==='solo'?'':fl('Quién lo hace · puedes marcar varios',`<div class="wpick">${S.members.map(m=>`<button type="button" class="wp ${has(D,m.id)?'on':''}" data-a="wPick" data-v="${esc(m.id)}" aria-pressed="${has(D,m.id)}">${avH(m)}<span>${esc(fname?fname(m.name):m.name)}</span></button>`).join('')}</div>`)}
+  ${D.tvis==='solo'?'':fl('Quién lo hace · puedes marcar varios',`<div class="wpick">${PEO().map(m=>`<button type="button" class="wp ${has(D,m.id)?'on':''}" data-a="wPick" data-v="${esc(m.id)}" aria-pressed="${has(D,m.id)}">${avH(m)}<span>${esc(fname?fname(m.name):m.name)}</span></button>`).join('')}</div>`)}
   <div class="helpbox"><h3>Subtareas</h3>
    ${st.map(s=>`<div class="stpf"><select class="sel2 ss" data-stp="${esc(s.id)}" aria-label="Estado de ${esc(s.t)}">${opts(STO(D.tvis!=='solo',stS(s)),stS(s))}</select><span>${esc(s.t)}</span><button type="button" class="x" data-a="dDel" data-s="${esc(s.id)}" aria-label="Borrar subtarea">×</button></div>`).join('')}
    <div class="g2" style="grid-template-columns:minmax(0,1fr) auto;margin:8px 0 2px"><input class="inp" id="stepIn" placeholder="${D.area==='mk'?'Postear reel, stories…':'Editar fotos, editar reel…'}"><button type="button" class="b" data-a="dAdd">+</button></div></div>
@@ -2128,13 +2129,13 @@ function fEvent(){if(D._view)return eView();
   <label class="sw" style="margin-bottom:10px"><span>Todo el día</span><input type="checkbox" data-f="allDay" data-rd="1" ${D.allDay?'checked':''}></label>
   ${D.allDay?'':`<div class="g2">${fl('Hora de inicio',inp('time',D.time,'time'))}${fl('Hora de final',inp('end',D.end||'','time'))}</div>`}
   ${fl('Lugar · ubicación',inp('place',D.place||'','text','Dirección o pega lo que copias de Maps'))}${evWaze(D)?`<div class="navr" style="padding:0;margin:-6px 0 12px">${evWaze(D)}</div>`:''}
-  ${D.vis==='solo'?fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`):`${fl('Quién va · puedes marcar varios',`<div class="wpick">${S.members.map(m=>`<button type="button" class="wp ${has(D,m.id)?'on':''}" data-a="wPick" data-v="${esc(m.id)}" aria-pressed="${has(D,m.id)}">${avH(m)}<span>${esc(m.name)}</span></button>`).join('')}</div>`)}<div class="g2">${fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`)}</div>`}
+  ${D.vis==='solo'?fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`):`${fl('Quién va · puedes marcar varios',`<div class="wpick">${PEO().map(m=>`<button type="button" class="wp ${has(D,m.id)?'on':''}" data-a="wPick" data-v="${esc(m.id)}" aria-pressed="${has(D,m.id)}">${avH(m)}<span>${esc(m.name)}</span></button>`).join('')}</div>`)}<div class="g2">${fl('Cliente',`<select class="sel2" data-f="clientId">${opts(CLI(),D.clientId,'Ninguno')}</select>`)}</div>`}
   ${D.vis==='solo'&&D.type!=='ocupado'?`<label class="sw" style="margin-bottom:10px"><span>No mostrarme como ocupado al equipo<br><small style="color:var(--mut)">Por defecto los demás ven «Ocupado» ese rato, sin detalles</small></span><input type="checkbox" data-f="hideTeam" ${D.hideTeam?'checked':''}></label>`:''}
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}${foot(!D._new)}`;
 }
-const newTask=o=>({area:AREA(),start:TODAY(),id:uid(),title:'',projectId:'',assignee:meId(),status:'pendiente',due:'',shared:true,notes:'',clientId:'',today:false,at:'',fired:false,steps:[],_new:true,...o});
+const newTask=o=>({area:AREA(),start:TODAY(),id:uid(),title:'',projectId:'',assignee:isBot()?'':meId(),status:'pendiente',due:'',shared:true,notes:'',clientId:'',today:false,at:'',fired:false,steps:[],_new:true,...o});
 const newCli=()=>({scope:UI.cscope==='individual'?'solo':'equipo',owner:meId(),id:uid(),name:'',type:'',zone:'',status:'visitar',contact:'',phone:'',next:'',notes:'',_new:true});
-const newEv=o=>({owner:meId(),shared:true,id:uid(),title:'',type:'visita',date:UI.day,dateEnd:'',time:'',end:'',place:'',allDay:false,reason:'trabajo',hideTeam:false,assignee:meId(),clientId:'',notes:'',_new:true,...o});
+const newEv=o=>({owner:meId(),shared:true,id:uid(),title:'',type:'visita',date:UI.day,dateEnd:'',time:'',end:'',place:'',allDay:false,reason:'trabajo',hideTeam:false,assignee:isBot()?'':meId(),clientId:'',notes:'',_new:true,...o});
 const LISTS={task:'tasks',client:'clients',event:'events',invoice:'invoices'};
 function openS(k,o){DK=k;D=JSON.parse(JSON.stringify(o));if(k==='task')D.tvis=D.shared===false?'solo':'equipo';if(k==='event'){D.vis=D.shared===false?'solo':'equipo';D.multi=!!(D.dateEnd&&D.dateEnd>D.date)}FLE=null;if(k==='invoice'&&D._new){D._sg={number:D.number,date:D.date,iva:D.iva,irpf:D.irpf};numRe()}drawS();$('#sheet').hidden=false;document.body.classList.add('lock');if(D._new&&matchMedia('(pointer:fine)').matches)setTimeout(()=>{const f=$('#sb input[data-f]');f&&f.focus()},60)}
 function drawS(){$('#sb').innerHTML=DK==='chg'?`<h2>Pedir cambios</h2>${fl('¿Qué hay que cambiar?',`<textarea class="inp" data-f="note" placeholder="Ej. Subir el volumen de la música y cambiar la portada"></textarea>`)}<div class="btns"><button type="button" class="b pri" data-a="chgSave">Devolver con cambios</button><button type="button" class="b" data-a="close">Cancelar</button></div>`:DK==='sub'?fSub():DK==='task'?fTask():DK==='client'?fClient():DK==='invoice'?fInvoice():fEvent();const sf=solFicha();if(sf)$('#sb').insertAdjacentHTML('beforeend',sf)}
@@ -2354,7 +2355,7 @@ function split(inv){const base=+inv.base||0,irpf=r2(base*(+inv.irpf||0)/100),bot
 const eqP=n=>{if(!n)return[];const b=Math.floor(10000/n)/100,a=Array(n).fill(b);a[0]=r2(100-b*(n-1));return a};
 const workedOn=cid=>{const ids=new Set();S.tasks.forEach(t=>{if(t.clientId===cid)ids.add(t.assignee)});S.events.forEach(e=>{if(e.clientId===cid)ids.add(e.assignee)});return S.members.filter(m=>ids.has(m.id)).map(m=>m.id)};
 /* Facturación: los líderes ven lo de todos; el resto, solo sus facturas y su parte */
-const seeAll=()=>lead()||(!CL.on&&!S.settings.gEmail);
+const seeAll=()=>lead()||isBot()||(!CL.on&&!S.settings.gEmail);
 const invMine=i=>i.owner===meId()||(i.shares||[]).some(x=>x.m===meId());
 const invVis=()=>(S.invoices||[]).filter(i=>i.del?false:i.scope==='solo'?i.owner===meId():seeAll()||invMine(i));
 const myAmt=i=>(split(i).shares.find(x=>x.m===meId())||{}).amt||0;
@@ -2437,7 +2438,7 @@ const nextNum=(s,d)=>numSug(s||(D&&DK==='invoice'?D.scope:seeAll()&&UI.fscope===
 const numHint=()=>{if(!D._new)return '';const g=numSug(D.scope,D.date);return g.a&&g.n===D.number?`<small class="numh">Siguiente a ${esc(g.a)}. Puedes cambiarlo.</small>`:''};
 /* Si no has tocado el número propuesto, se ajusta al cambiar de cuenta o de año */
 function numRe(){if(!D._new||D.nofac)return false;const g=D._sg||(D._sg={}),c=(D.number||'').trim();if(c&&c!==g.number)return false;const n=nextNum(D.scope,D.date);if(n===c)return false;g.number=D.number=n;return true}
-const newInv=()=>({scope:seeAll()&&UI.fscope==='equipo'?'equipo':'solo',owner:meId(),id:uid(),number:nextNum(),clientId:UI.fcli||'',date:TODAY(),concept:'',base:'',iva:'21',status:'pendiente',irpf:String(S.settings.irpf||'0'),bote:dev()?String(S.settings.bote):'0',shares:[],fileId:'',fileName:'',link:'',notes:'',_new:true});
+const newInv=()=>({scope:isBot()||seeAll()&&UI.fscope==='equipo'?'equipo':'solo',owner:meId(),id:uid(),number:nextNum(),clientId:UI.fcli||'',date:TODAY(),concept:'',base:'',iva:'21',status:'pendiente',irpf:String(S.settings.irpf||'0'),bote:dev()?String(S.settings.bote):'0',shares:[],fileId:'',fileName:'',link:'',notes:'',_new:true});
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('orbita-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function fPut(id,blob){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('f','readwrite');tx.objectStore('f').put(blob,id);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function fGet(id){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('f').objectStore('f').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
@@ -2500,11 +2501,11 @@ function vCalc(){const c=UI.calc,n=calcN(),sg=(k,l)=>`<div class="seg cseg cas">
   <div class="cac" id="cresw">${calcRes()}</div>`}
 function vFact(){HIDR=(UI.ftab==='facturas'||UI.ftab==='ganancias')&&!UI.ver;try{return vFact0()}finally{HIDR=false}}
 function vFact0(){
-  const ft=UI.ftab,sum=(a,f)=>a.reduce((x,i)=>x+f(i),0),eq=seeAll()&&UI.fscope==='equipo',now=mKeyNow(),yr=now.slice(0,4),wait=CL.on&&(!FI.ok||!TR.ok);
+  const ft=UI.ftab,sum=(a,f)=>a.reduce((x,i)=>x+f(i),0),eq=isBot()||seeAll()&&UI.fscope==='equipo',now=mKeyNow(),yr=now.slice(0,4),wait=CL.on&&(!FI.ok||!TR.ok);
   let body='',seg='';
   if(ft==='trabajos')body=(encL()&&TR.ok?encLock():'')+vTrab();else if(ft==='calc')body=vCalc();
   else{
-    if(seeAll())seg=`<div class="seg cseg fse2">${[['mias','Lo mío'],['equipo','Lumiret']].map(([k,l])=>`<button type="button" data-a="fscope" data-v="${k}" aria-pressed="${(eq?'equipo':'mias')===k}"><i class="cdot ${k==='equipo'?'equipo':'individual'}"></i>${l}</button>`).join('')}</div>`;
+    if(seeAll()&&!isBot())seg=`<div class="seg cseg fse2">${[['mias','Lo mío'],['equipo','Lumiret']].map(([k,l])=>`<button type="button" data-a="fscope" data-v="${k}" aria-pressed="${(eq?'equipo':'mias')===k}"><i class="cdot ${k==='equipo'?'equipo':'individual'}"></i>${l}</button>`).join('')}</div>`;
     const G=gaL(),paid=G.filter(q=>q.paid),pend=G.filter(q=>!q.paid),mes=paid.filter(q=>q.mes===now),E=seeAll()?invVis().filter(i=>i.scope!=='solo'):[],ok=q=>!UI.fstat||(UI.fstat==='cobrada')===q.paid;
     const err=FI.err||TR.err,load=empty(err?'No se han podido cargar. Revisa la conexión.':'Cargando…');
     if(ft==='facturas'){
@@ -2935,13 +2936,13 @@ async function trUp(fs,pid,pym){const id=pid||UI.trp||(trOrd()[0]||{}).id,ym=pym
   if(ok)sfx('apuntar');toast((ok?ok+(ok===1?' factura subida.':' facturas subidas.'):'')+(bad.length?' No se pudo subir: '+bad.join(', ')+'.':''));await trLoad()}
 async function trGet(id){const f=TR.f.find(x=>x.id===id);if(!f)return;if(f.path.endsWith('.enc')){await encDl(f.path,f.name);return}const {data,error}=await CL.sb.storage.from('facturas').createSignedUrl(f.path,120,{download:f.name});if(error){toast('No se pudo descargar.');return}const a=document.createElement('a');a.href=data.signedUrl;a.download=f.name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 function fInvoice(){
-  if(!seeAll()&&!D._new&&D.owner!==meId()){const c={name:invName(D)||'—'},x=split(D).shares.find(y=>y.m===meId());
-    return `<h2>${D.nofac?'Cobro sin factura':'Factura'}</h2><div class="kgrp" style="margin-bottom:12px">${[['Cliente',c?c.name:'—'],...(D.nofac||!D.number?[]:[['Nº',D.number]]),['Fecha',fmtD(D.date)],['Concepto',D.concept||'—'],['Tu parte',eur(x?x.amt:0)],['Estado',D.status==='cobrada'?'Cobrada':'Pendiente de cobro']].map(([l,v])=>`<div class="kli"><em>${l}</em><b class="kfree" style="text-align:end">${esc(v)}</b></div>`).join('')}</div><div class="btns"><button type="button" class="b" data-a="close">Cerrar</button></div>`}
+  if((!seeAll()||isBot())&&!D._new&&D.owner!==meId()){const c={name:invName(D)||'—'},x=split(D).shares.find(y=>y.m===meId());
+    return `<h2>${D.nofac?'Cobro sin factura':'Factura'}</h2><div class="kgrp" style="margin-bottom:12px">${[['Cliente',c?c.name:'—'],...(D.nofac||!D.number?[]:[['Nº',D.number]]),['Fecha',fmtD(D.date)],['Concepto',D.concept||'—'],isBot()?['Importe',eur(+D.base||0)]:['Tu parte',eur(x?x.amt:0)],['Estado',D.status==='cobrada'?'Cobrada':'Pendiente de cobro']].map(([l,v])=>`<div class="kli"><em>${l}</em><b class="kfree" style="text-align:end">${esc(v)}</b></div>`).join('')}</div><div class="btns"><button type="button" class="b" data-a="close">Cerrar</button></div>`}
   const sp=split(D),su=(D.shares||[]).reduce((a,x)=>a+(+x.pct||0),0),w=D.clientId?workedOn(D.clientId):[];
   const nf=!!D.nofac;
   return `<h2>${nf?(D._new?'Nuevo cobro':'Cobro sin factura'):D._new?'Nueva factura':'Factura'}</h2>
   <div class="rad vis" style="margin-bottom:8px"><label><input type="radio" name="inf" data-rd="1" data-f="nofac" value="" ${nf?'':'checked'}><span>Con factura</span></label><label><input type="radio" name="inf" data-rd="1" data-f="nofac" value="1" ${nf?'checked':''}><span>Sin factura</span></label></div>
-  ${seeAll()&&(D._new||D.owner===meId())?`<div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="equipo" ${D.scope!=='solo'?'checked':''}><span>Equipo · Lumiret</span></label><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="solo" ${D.scope==='solo'?'checked':''}><span>Individual · solo tú</span></label></div>`:''}
+  ${seeAll()&&!isBot()&&(D._new||D.owner===meId())?`<div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="equipo" ${D.scope!=='solo'?'checked':''}><span>Equipo · Lumiret</span></label><label><input type="radio" name="isc" data-rd="1" data-f="scope" value="solo" ${D.scope==='solo'?'checked':''}><span>Individual · solo tú</span></label></div>`:''}
   ${fl('Cliente',`<input class="inp" data-f="cname" data-rd="1" list="invcl" maxlength="120" autocomplete="off" value="${esc(invName(D))}" placeholder="Elige uno o escribe el nombre"><datalist id="invcl">${cVis().filter(c=>c.status==='cliente').map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>`)}
   ${nf?fl('Fecha',inp('date',D.date,'date')):`<div class="g2">${fl('Nº de factura',inp('number',D.number,'text','2026-001')+numHint())}${fl('Fecha',inp('date',D.date,'date'))}</div>`}
   ${fl('Concepto',inp('concept',D.concept,'text','Pack redes diciembre'))}
@@ -2953,7 +2954,7 @@ function fInvoice(){
   ${D.scope==='solo'?'<div class="helpbox"><h3>Reparto</h3><p class="emp" style="margin:0">Factura individual: no lleva reparto. Cuenta entera en tus ganancias y solo la ves tú.</p></div>':!seeAll()?`<div class="helpbox"><h3>Tu parte</h3><p class="emp" style="margin:0">${(()=>{const x=sp.shares.find(y=>y.m===meId());return D._new?eur(sp.rem):eur(x?x.amt:0)})()}</p></div>`:`<div class="helpbox"><h3>Reparto</h3>${w.length?`<p class="emp" style="margin:0 0 8px">Trabajaron en este cliente: <b>${w.map(id=>esc(mem(id).name)).join(', ')}</b></p>`:''}
   ${dev()?`${fl('Bote de la empresa (%)',`<input class="inp" type="number" min="0" max="100" data-f="bote" data-rd="1" value="${esc(D.bote)}">`)}
   <p class="botel">Bote: <b>${eur(sp.bote)}</b> · Para repartir: <b>${eur(sp.rem)}</b></p>`:''}
-  ${S.members.map(m=>{const x=(D.shares||[]).find(y=>y.m===m.id),a=x&&sp.shares.find(y=>y.m===m.id);return `<div class="shr ${x?'on':''}"><label class="shc"><input type="checkbox" data-sh="${esc(m.id)}" ${x?'checked':''}>${avH(m)}<span>${esc(m.name)}</span></label>${x?`<input class="inp pct" type="number" min="0" max="100" step="0.01" data-shp="${esc(m.id)}" value="${esc(x.pct)}" aria-label="Porcentaje de ${esc(m.name)}"><span class="amt">${eur(a.amt)}</span>`:'<span></span><span></span>'}</div>`}).join('')}
+  ${PEO().map(m=>{const x=(D.shares||[]).find(y=>y.m===m.id),a=x&&sp.shares.find(y=>y.m===m.id);return `<div class="shr ${x?'on':''}"><label class="shc"><input type="checkbox" data-sh="${esc(m.id)}" ${x?'checked':''}>${avH(m)}<span>${esc(m.name)}</span></label>${x?`<input class="inp pct" type="number" min="0" max="100" step="0.01" data-shp="${esc(m.id)}" value="${esc(x.pct)}" aria-label="Porcentaje de ${esc(m.name)}"><span class="amt">${eur(a.amt)}</span>`:'<span></span><span></span>'}</div>`}).join('')}
   <div class="btns"><button type="button" class="b" data-a="eqSplit">Repartir a partes iguales</button></div>
   ${(D.shares||[]).length&&Math.abs(su-100)>0.05?`<p class="late">Los porcentajes suman ${r2(su)} %: deben sumar 100 %.</p>`:''}</div>`}
   ${fl('Notas',`<textarea class="inp" data-f="notes">${esc(D.notes)}</textarea>`)}${foot(!D._new)}`;
