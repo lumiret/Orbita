@@ -1307,7 +1307,7 @@ function doing(m){
   const cur=evs.find(e=>mins>=toM(e.time)&&mins<endM(e));
   if(cur&&!evVis(cur))return {st:'occ',id:'',k:'ev',txt:'Ocupado · Personal',sub:'Hasta las '+endS(cur)};
   if(cur){const c=cli(cur.clientId),cn=c?c.name:(cur.place||'');
-    const tx={publicacion:'Publicando'+(cn?' para '+cn:''),edicion:'Editando '+(cn?'para '+cn:'«'+cur.title+'»'),grabacion:'Grabando '+(cn?'en '+cn:'«'+cur.title+'»'),visita:'Visitando '+(cn||'«'+cur.title+'»'),reunion:'En una reunión'+(cn?' con '+cn:''),entrega:'Preparando una entrega'+(cn?' para '+cn:''),ocio:'De '+cur.title.toLowerCase()}[cur.type]||'En «'+cur.title+'»';
+    const tx=cur.title||{publicacion:'Publicando'+(cn?' para '+cn:''),edicion:'Editando '+(cn?'para '+cn:'«'+cur.title+'»'),grabacion:'Grabando '+(cn?'en '+cn:'«'+cur.title+'»'),visita:'Visitando '+(cn||'«'+cur.title+'»'),reunion:'En una reunión'+(cn?' con '+cn:''),entrega:'Preparando una entrega'+(cn?' para '+cn:''),ocio:'De '+cur.title.toLowerCase()}[cur.type]||'En «'+cur.title+'»';
     return {st:cur.type,id:cur.id,k:'ev',txt:tx,sub:'Hasta las '+endS(cur)}}
   const mine2=(x,y)=>y.doBy?y.doBy===m.id:(x.assignee===m.id||(!x.assignee&&has(x,m.id)))&&tArea(x)===ROLE(m.id);let sxD=null;
   const tk=S.tasks.find(x=>{const st=x.steps||[];if(st.length){sxD=st.find(y=>stS(y)==='haciendo'&&mine2(x,y));return !!sxD}return x.status==='haciendo'&&mine2(x,x)});
@@ -1485,7 +1485,7 @@ function repSave(){repCollect();const e=byId('events',RP.id);if(!e)return;const 
 function repClose(){const el=document.getElementById('rpov');if(el)el.remove();RP=null}
 function sumBox(){const me=meId(),td=TODAY(),d=new Date(),tm=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)),hm=pad(d.getHours())+':'+pad(d.getMinutes()),out=[];
   const where=e=>{const c=cli(e.clientId);return c?c.name:(e.place&&!/^https?:/i.test(e.place)?e.place.split(',')[0]:'')},vb={grabacion:'Grabar',visita:'Ir a',reunion:'Reunión con',entrega:'Entregar a',publicacion:'Publicar',edicion:'Editar'};
-  const evTxt=(e,dia)=>{const w=where(e),t=e.type==='aviso'?esc(e.title||'Recordatorio'):(vb[e.type]&&w?esc(vb[e.type]+' '+w):esc(e.title||'Cita'));return t+`<small>${dia}${!allD(e)&&e.time&&e.type!=='aviso'?' '+e.time:''}</small>`};
+  const evTxt=(e,dia)=>{const w=where(e),t=esc(e.title||(e.type==='aviso'?'Recordatorio':vb[e.type]&&w?vb[e.type]+' '+w:'Cita'));return t+`<small>${dia}${!allD(e)&&e.time&&e.type!=='aviso'?' '+e.time:''}</small>`};
   const mine=S.events.filter(e=>!e.del&&has(e,me)&&!['ocupado','ocio'].includes(e.type)).sort(byDT);
   mine.filter(e=>e.date===td&&(allD(e)||e.type==='aviso'||(e.time||'00:00')>=hm)).slice(0,2).forEach(e=>out.push(evTxt(e,'hoy')));
   mine.filter(e=>e.date===tm).slice(0,2).forEach(e=>out.push(evTxt(e,'mañana')));
