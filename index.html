@@ -1114,7 +1114,8 @@ const mem=id=>S.members.find(m=>m.id===id)||(S.bot&&S.bot.id===id?S.bot:undefine
 /* Lumi: ve lo del equipo, crea tareas y citas y no borra. No sale en las listas para asignar trabajo ni repartir */
 const PEO=()=>S.members.filter(m=>m.role!=='agent');
 const isBot=()=>!!(CL.me&&CL.me.role==='agent');
-/* Lumi ve como un líder, pero solo puede añadir */
+/* Lumi ve como un líder, pero solo puede añadir. La excepción son las citas del equipo, que también las edita (nunca las borra) */
+const botEv=(k,o)=>k==='event'&&o.shared!==false;
 const verT=()=>lead()||isBot();
 const proj=id=>S.projects.find(p=>p.id===id);
 const cli=id=>S.clients.find(c=>c.id===id);
@@ -2169,7 +2170,7 @@ function eView(){const e=D,c=cli(e.clientId),z=(e.place||'').trim()||(c&&c.zone)
 function fEvent(){if(D._view)return eView();
   return `<h2>${D._new?'Nueva cita':'Cita'}</h2>${fl('Título',inp('title',D.title,'text','Ej. Grabación en el bar'))}
   <div class="rad typ" style="margin-bottom:12px">${Object.keys(ET).map(s=>`<label><input type="radio" name="et" data-rd="1" data-f="type" value="${s}" ${D.type===s?'checked':''}><span>${ET[s]}</span></label>`).join('')}</div>
-  <div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="ev" data-rd="1" data-f="vis" value="equipo" ${D.vis!=='solo'?'checked':''}><span>Equipo</span></label><label><input type="radio" name="ev" data-rd="1" data-f="vis" value="solo" ${D.vis==='solo'?'checked':''}><span>Individual · privado</span></label></div>
+  ${isBot()&&!D._new?'':`<div class="rad vis" style="margin-bottom:12px"><label><input type="radio" name="ev" data-rd="1" data-f="vis" value="equipo" ${D.vis!=='solo'?'checked':''}><span>Equipo</span></label><label><input type="radio" name="ev" data-rd="1" data-f="vis" value="solo" ${D.vis==='solo'?'checked':''}><span>Individual · privado</span></label></div>`}
   ${D.type==='ocupado'?`<div class="rad" style="margin-bottom:12px">${Object.entries(RS).map(([k,l])=>`<label><input type="radio" name="rs" data-f="reason" value="${k}" ${D.reason===k?'checked':''}><span>${l}</span></label>`).join('')}</div>`:''}
   <label class="sw" style="margin-bottom:10px"><span>Posible, sin confirmar<br><small style="color:var(--mut)">Sale en gris y no avisa a nadie</small></span><input type="checkbox" data-f="maybe" data-rd="1" ${D.maybe?'checked':''}></label>
   ${fl(D.multi?'Primer día':'Día',inp('date',D.date,'date'))}
@@ -2347,8 +2348,9 @@ async function pull(){
   if(!ld.error)S.leaders=ld.data.map(r=>r.user_id);
   const me0=a.data.find(r=>r.user_id===meId());if(me0)CL.me=me0;
   veilSet(vq.error?null:vq.data);veilT=Date.now();if(!sq.error){SOL=sq.data;SOLB=new Set(SOL.filter(q=>q.user_id===meId()&&q.estado==='pedida').map(q=>q.item_id))}
-  CL.ro=new Set(lead()?[]:b.data.filter(r=>(r.scope==='equipo'||isBot())&&(r.kind==='task'||r.kind==='event')&&(isBot()||r.libre===false&&r.owner!==meId()&&!(r.ppl||[]).includes(meId()))).map(r=>r.id));
-  const old=CL.snap||{},dirty=[];if(LST.getItem('orbita-snap')||Object.keys(old).length)Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;if(old[o.id]!==JSON.stringify(o)&&!CL.ro.has(o.id)&&!(isBot()&&old[o.id])&&(isAdmin()||!old[o.id]||b.data.some(r=>r.id===o.id)))dirty.push([k,o])}));
+  CL.ro=new Set(lead()?[]:b.data.filter(r=>(r.scope==='equipo'||isBot())&&(r.kind==='task'||r.kind==='event')&&(isBot()?!(r.kind==='event'&&r.scope==='equipo'):r.libre===false&&r.owner!==meId()&&!(r.ppl||[]).includes(meId()))).map(r=>r.id));
+  const old=CL.snap||{},dirty=[];if(LST.getItem('orbita-snap')||Object.keys(old).length)Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;if(old[o.id]!==JSON.stringify(o)&&!CL.ro.has(o.id)&&!(isBot()&&old[o.id]&&!botEv(k,o))&&(isAdmin()||!old[o.id]||b.data.some(r=>r.id===o.id)))dirty.push([k,o])}));
+  b.data.forEach(r=>{const d=r.data;if(r.kind==='event'&&d&&d.gid&&!d.del&&!r.deleted&&d.assignee===meId()&&r.updated_by&&r.updated_by!==meId()&&old[r.id]&&old[r.id]!==JSON.stringify(d)&&!(S.gdirty||[]).includes(r.id))(S.gdirty=S.gdirty||[]).push(r.id)});
   const by={task:[],client:[],event:[],invoice:[],project:[]};S.trash=[];CL.snap={};
   b.data.forEach(r=>{if(r.data&&r.data.del&&(KL[r.kind]==='events'||KL[r.kind]==='invoices')){CL.snap[r.id]=JSON.stringify(r.data);return}if(r.deleted){if(isAdmin())S.trash.push({kind:KL[r.kind],item:r.data,at:Date.parse(r.updated_at),cloud:true});return}if(by[r.kind]){by[r.kind].push(r.data);CL.snap[r.id]=JSON.stringify(r.data)}});
   dirty.forEach(([k,o])=>{const l=by[k];if(!l)return;const i=l.findIndex(x=>x&&x.id===o.id);if(i>=0)l[i]=o;else l.push(o)});
@@ -2364,7 +2366,7 @@ function queuePush(){clearTimeout(CL.timer);CL.timer=setTimeout(()=>{CL.timer=nu
 async function push(){
   if(!CL.on)return;if(CL.pushing){CL.again=true;return}CL.pushing=true;
   try{const rows=[],seen=new Set();
-    Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;seen.add(o.id);if(CL.ro.has(o.id)||(isBot()&&CL.snap[o.id]))return;const j=JSON.stringify(o);if(CL.snap[o.id]!==j){const r={id:o.id,kind:k,scope:scopeOf(k,o),data:o};if(isAdmin())r.deleted=false;rows.push(r)}}));
+    Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;seen.add(o.id);if(CL.ro.has(o.id)||(isBot()&&CL.snap[o.id]&&!botEv(k,o)))return;const j=JSON.stringify(o);if(CL.snap[o.id]!==j){const r={id:o.id,kind:k,scope:scopeOf(k,o),data:o};if(isAdmin())r.deleted=false;rows.push(r)}}));
     if(rows.length){let {error}=await CL.sb.from('items').upsert(rows);if(error&&/row-level security/i.test(error.message)&&!isAdmin()){error=null;for(const r of [...rows]){const q=await CL.sb.from('items').upsert([r]);if(q.error){rows.splice(rows.indexOf(r),1);if(!/row-level security/i.test(q.error.message)){error=q.error;break}delete CL.snap[r.id];seen.delete(r.id);S[KL[r.kind]]=S[KL[r.kind]].filter(o=>o.id!==r.id);schedPull()}}}if(error){toast('No se pudo guardar en la nube: '+error.message);return}rows.forEach(r=>CL.snap[r.id]=JSON.stringify(r.data));if(S.events.some(e=>e.del)){S.events=S.events.filter(e=>!e.del);rows.forEach(r=>{if(r.data&&r.data.del)seen.delete(r.id)});render()}}
     const gone=Object.keys(CL.snap).filter(id=>!seen.has(id));
     for(const id of gone){if(isAdmin()){await CL.sb.from('items').update({deleted:true}).eq('id',id)}delete CL.snap[id]}
@@ -3042,7 +3044,8 @@ async function gSignIn(){
 let gBusy=false;
 async function gSync(quiet){if(TM){if(!quiet)toast('En modo prueba no se conecta con Google.');return}
   if(!S.settings.gEmail||gBusy)return;gBusy=true;
-  try{const a=new Date();a.setDate(1);a.setMonth(a.getMonth()-3);const z=new Date(a);z.setMonth(z.getMonth()+9);
+  try{if(S.settings.gPush)for(const id of [...(S.gdirty||[])]){const e=S.events.find(x=>x.id===id);if(!e||!e.gid||e.assignee!==meId()||await gPush(e))S.gdirty=S.gdirty.filter(x=>x!==id)}
+    const a=new Date();a.setDate(1);a.setMonth(a.getMonth()-3);const z=new Date(a);z.setMonth(z.getMonth()+9);
     const r=await gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&maxResults=500&privateExtendedProperty='+encodeURIComponent('orbita=1')+'&timeMin='+encodeURIComponent(a.toISOString())+'&timeMax='+encodeURIComponent(z.toISOString()));
     let added=0,upd=0;
     (r.items||[]).forEach(x=>{if(!x.start)return;let od={};try{od=JSON.parse(((x.extendedProperties||{}).private||{}).od||'{}')}catch(e){}
@@ -3051,6 +3054,7 @@ async function gSync(quiet){if(TM){if(!quiet)toast('En modo prueba no se conecta
       const ex=S.events.find(e=>e.gid===x.id||(od.id&&e.id===od.id));
       if(x.status==='cancelled'){if(ex&&ex.gid===x.id&&!ex.maybe){S.events=S.events.filter(e=>e!==ex);upd++}return}
       const f={gid:x.id,title:gStrip(x.summary)||od.title||'(Sin título)',date:d0,dateEnd:d1&&d1>d0?d1:'',time:sd?pad(sd.getHours())+':'+pad(sd.getMinutes()):'',end:ed?pad(ed.getHours())+':'+pad(ed.getMinutes()):'',allDay:!sd,place:x.location||od.place||''};
+      if(ex&&(S.gdirty||[]).includes(ex.id))return;
       if(ex){Object.assign(ex,f);upd++}
       else{S.events.push({id:od.id||uid(),type:od.type||'visita',shared:od.shared!==false,owner:od.owner||meId(),assignee:meId(),clientId:od.clientId||'',reason:od.reason||'',busyTeam:!!od.busyTeam,notes:od.notes||'',...f});added++}});
     S.gcal=[];S.gsync=Date.now();S.gerr='';save();
@@ -3061,7 +3065,7 @@ const GEM={aviso:'🔔',grabacion:'🎥',reunion:'🤝',visita:'📍',edicion:'�
 const gStrip=t=>(t||'').replace(/^❌ Cancelada · /u,'').replace(/^(?:🔔|🎥|🤝|📍|✂️|✂|📣|📦)\s*/u,'');
 async function gPush(e){if(TM)return;
   if(!e||!S.settings.gEmail||!S.settings.gPush||e.assignee!==meId())return;
-  if(e.maybe){if(e.gid){const g=e.gid;delete e.gid;save();gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(g),{method:'DELETE'}).catch(()=>{})}return}
+  if(e.maybe){if(e.gid){const g=e.gid;delete e.gid;save();gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(g),{method:'DELETE'}).catch(()=>{})}return true}
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,last=e.dateEnd||e.date;
   const nx=d=>{const x=parseD(d);x.setDate(x.getDate()+1);return ymd(x)};
   const ttl=gStrip(e.title),cx=e.rep&&e.rep.done===false,body={summary:(cx?'❌ Cancelada · ':GEM[e.type]?GEM[e.type]+' ':'')+ttl,...(cx?{colorId:'8'}:GCOL[e.type]?{colorId:GCOL[e.type]}:{}),reminders:e.type==='grabacion'?{useDefault:false,overrides:[{method:'popup',minutes:90}]}:e.type==='aviso'?{useDefault:false,overrides:[{method:'popup',minutes:0}]}:{useDefault:true},location:e.place||'',description:(e.notes?e.notes+'\n':'')+'Creado desde ÓRBITA',
@@ -3070,7 +3074,7 @@ async function gPush(e){if(TM)return;
     extendedProperties:{private:{orbita:'1',od:JSON.stringify({id:e.id,title:e.title,type:e.type,shared:e.shared!==false,owner:e.owner||meId(),clientId:e.clientId||'',place:e.place||'',reason:e.reason||'',busyTeam:!!e.busyTeam,allDay:!!e.allDay,dateEnd:e.dateEnd||'',time:e.time||'',end:e.end||'',notes:(e.notes||'').slice(0,300)})}}};
   try{const base='https://www.googleapis.com/calendar/v3/calendars/primary/events';
     const r=e.gid?await gFetch(base+'/'+encodeURIComponent(e.gid),{method:'PATCH',body:JSON.stringify(body)}):await gFetch(base,{method:'POST',body:JSON.stringify(body)});
-    if(r&&r.id&&!e.gid){const x=S.events.find(y=>y.id===e.id);if(x){x.gid=r.id;save()}}
+    if(r&&r.id&&!e.gid){const x=S.events.find(y=>y.id===e.id);if(x){x.gid=r.id;save()}}return true
   }catch(err){toast('No se guardó en Google: '+gErr(err))}
 }
 function gOut(){try{if(G.tok&&window.google)google.accounts.oauth2.revoke(G.tok,()=>{})}catch(e){}G.tok='';const m=me();delete m.photo;S.settings.gEmail='';S.gcal=[];S.gsync=0;save();toast('Cuenta de Google desconectada.')}
@@ -3080,7 +3084,7 @@ function gRow(g){return `${g.link?`<a class="row" href="${esc(g.link)}" target="
 const byId=(l,id)=>S[l].find(x=>x.id===id);
 document.addEventListener('click',e=>{const m=$('#tmenu');if(m&&!m.hidden&&!e.target.closest('#tmenu,#meBtn')){m.hidden=true;$('#meBtn').setAttribute('aria-expanded','false')}});
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;unlock();if(id&&CL.ro.has(id)){roOpen(id);return}if(isBot()&&['homeGo','stStart','advance','goRev','approve','changes','finish','cEdit','cMegaSave','cMegaAll','cMegaEd','cMegaMon','repOpen','evOk','trCob','fiPaid'].includes(a)){toast('Lumi solo puede añadir, no cambiar nada.');return}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;unlock();if(id&&CL.ro.has(id)){roOpen(id);return}if(isBot()&&['homeGo','stStart','advance','goRev','approve','changes','finish','cEdit','cMegaSave','cMegaAll','cMegaEd','cMegaMon','repOpen','trCob','fiPaid'].includes(a)){toast('Lumi solo puede cambiar citas del equipo. Lo demás, solo añadirlo.');return}
   switch(a){
   case 'close':closeS();break;
   case 'kcli':UI.kcli=v||'';render();break;
@@ -3210,7 +3214,7 @@ document.addEventListener('click',async e=>{
   case 'timbre':await timbre();break;
   case 'timbreN':if(await ask('¿Cambiar la dirección del aviso?','La de ahora dejará de funcionar y tendrás que darle la nueva al asistente.','Sí, cambiar'))await timbre(true);break;
   case 'botPara':collect();D._para=v;drawS();break;
-  case 'saveS':{if(botPriv()){await botSave(b);break}if(isBot()&&D&&LISTS[DK]&&S[LISTS[DK]].some(x=>x.id===D.id)){toast('Lumi solo puede añadir, no cambiar nada.');break}const isEv=DK==='event',isC=DK==='client',eid=D&&D.id,nw=DK!=='sub'&&LISTS[DK]&&!S[LISTS[DK]].some(x=>x.id===eid);if(commit()){if(nw){sfx('apuntar');buzz(20)}if(isC){const c=byId('clients',eid);if(c&&c.status==='cliente'&&!c.since)c.since=TODAY();remSync(c)}save();closeS();if(isEv)gPush(S.events.find(x=>x.id===eid))}}break;
+  case 'saveS':{if(botPriv()){await botSave(b);break}if(isBot()&&D&&!(DK==='event'&&D.vis!=='solo')&&LISTS[DK]&&S[LISTS[DK]].some(x=>x.id===D.id)){toast('Lumi solo puede cambiar citas del equipo. Lo demás, solo añadirlo.');break}const isEv=DK==='event',isC=DK==='client',eid=D&&D.id,nw=DK!=='sub'&&LISTS[DK]&&!S[LISTS[DK]].some(x=>x.id===eid);if(commit()){if(nw){sfx('apuntar');buzz(20)}if(isC){const c=byId('clients',eid);if(c&&c.status==='cliente'&&!c.since)c.since=TODAY();remSync(c)}save();closeS();if(isEv)gPush(S.events.find(x=>x.id===eid))}}break;
   case 'delS':if(isBot()){toast('Lumi no puede borrar.');break}if(DK==='invoice'){const it=(S.invoices||[]).find(x=>x.id===D.id),d0=D;if(!it||it.owner!==meId()){toast('Solo la puede borrar quien la creó.');break}
     if(!await ask(it.nofac?'¿Borrar este cobro?':'¿Borrar esta factura?',[invName(it),fmtD(it.date),eur(+it.base||0)].filter(Boolean).join(' · '),'Sí, borrar')||D!==d0)break;
     if(CL.on&&!isAdmin()){it.del=true;it.base='0';it.concept='';it.notes=''}else{S.invoices=S.invoices.filter(x=>x!==it);(S.trash=S.trash||[]).unshift({kind:'invoices',item:it,at:Date.now()})}save();closeS();toast('Borrado.');break}
