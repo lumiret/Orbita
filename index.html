@@ -1077,7 +1077,7 @@ function holLoad(y){if(HOLY.has(y))return;HOLY.add(y);let c;try{c=JSON.parse(LST
   fetch('https://date.nager.at/api/v3/PublicHolidays/'+y+'/ES').then(r=>r.json()).then(a=>{a=a.filter(h=>h.global||(h.counties||[]).includes('ES-AS')).map(h=>({date:h.date,localName:h.localName}));try{LST.setItem('orbita-hol-'+y,JSON.stringify(a))}catch(e){}put(a);if(UI.tab==='calendario')render()}).catch(()=>{HOLY.delete(y)})}
 const inDay=(e,k)=>e.date<=k&&(e.dateEnd||e.date)>=k;
 const evOwner=e=>e.owner||e.assignee;
-const evVis=e=>e.shared!==false||evOwner(e)===S.settings.me;
+const evVis=e=>e.shared!==false||(isBot()&&!e._pseudo)||evOwner(e)===S.settings.me;
 const COLORS=['#99d3f0','#f4b740','#b9a7f2','#8fd6b4','#f29e9e','#c9d4de'];
 
 function seed(){
@@ -1112,6 +1112,8 @@ const mem=id=>S.members.find(m=>m.id===id)||(S.bot&&S.bot.id===id?S.bot:undefine
 /* Lumi: ve lo del equipo, crea tareas y citas y no borra. No sale en las listas para asignar trabajo ni repartir */
 const PEO=()=>S.members.filter(m=>m.role!=='agent');
 const isBot=()=>!!(CL.me&&CL.me.role==='agent');
+/* Lumi ve como un líder, pero solo puede añadir */
+const verT=()=>lead()||isBot();
 const proj=id=>S.projects.find(p=>p.id===id);
 const cli=id=>S.clients.find(c=>c.id===id);
 const ini=n=>String(n||'?').replace(/[^\p{L}\p{N}\s]/gu,'').trim().split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -1219,7 +1221,7 @@ const veiled=()=>!lead()&&VEIL&&!VEIL.todo?VEIL:null;
 const RO=id=>CL.ro.has(id);
 function veilSet(v){VEIL=v||null;const T=Object.fromEntries(((v&&v.team)||[]).map(x=>[x.u,x])),B=v&&v.todo?T:Object.fromEntries(((v&&v.busy)||[]).map(x=>[x.u,x]));
   S.members.forEach(m=>{const t=T[m.id];m.now=t&&t.now||null;m.busy=B[m.id]&&Array.isArray(B[m.id].busy)?B[m.id].busy:[];m.oc=t&&t.oc!==undefined?!!t.oc:undefined})}
-const veilBusy=()=>S.members.filter(m=>m.id!==meId()&&Array.isArray(m.busy)).flatMap(m=>m.busy.map((x,k)=>({...x,id:'busy_'+m.id+'_'+k,_pseudo:true,title:'',type:VEIL&&VEIL.todo?x.type||'reunion':'ocupado',shared:false,owner:m.id,assignee:m.id,busyTeam:true})));
+const veilBusy=()=>S.members.filter(m=>m.id!==meId()&&!(isBot()&&m.lv)&&Array.isArray(m.busy)).flatMap(m=>m.busy.map((x,k)=>({...x,id:'busy_'+m.id+'_'+k,_pseudo:true,title:'',type:VEIL&&VEIL.todo?x.type||'reunion':'ocupado',shared:false,owner:m.id,assignee:m.id,busyTeam:true})));
 /* De una factura de Lumiret, a quien no es líder solo le llega lo que gana */
 const veilInv=()=>((VEIL&&VEIL.inv)||[]).map(i=>({id:i.id,_pseudo:true,scope:'equipo',owner:'',clientId:'',cname:i.cname,number:'',date:i.date,concept:i.concept,status:i.status,...(i.pagado?{pagado:i.pagado}:{}),...(i.nofac?{nofac:i.nofac}:{}),base:String(i.amt),iva:'0',irpf:'0',bote:'0',shares:[{m:meId(),pct:100}],fileId:'',fileName:'',link:'',notes:''}));
 let veilT=0;async function veilLoad(){if(!CL.on||lead()||document.hidden||Date.now()-veilT<60000)return;veilT=Date.now();const {data,error}=await CL.sb.rpc('vista_equipo');if(error||!data||lead())return;
@@ -1252,7 +1254,7 @@ function roOpen(id){const t=byId('tasks',id),o=t||byId('events',id);if(!o)return
 const isLead=id=>(S.leaders||[]).includes(id),lead=()=>isAdmin()||isLead(meId());
 const teamOrd=()=>{const L=S.leaders||[],k=m=>{const i=L.indexOf(m.id);return i<0?99:i};return PEO().sort((a,b)=>k(a)-k(b))};
 /* Estado que se enseña de otra persona: los líderes ven en qué está; el resto, solo si está disponible u ocupada */
-const seenAs=m=>{const d=doing(m),rl=ROLE(m.id)==='mk'?'Marketing':'Audiovisual';if(lead()||m.id===meId())return d;return (m.oc!==undefined?!m.oc:d.st==='free')?{st:'free',txt:rl,sub:''}:{st:'occ',txt:rl,sub:''}};
+const seenAs=m=>{const d=doing(m),rl=ROLE(m.id)==='mk'?'Marketing':'Audiovisual';if(verT()||m.id===meId())return d;return (m.oc!==undefined?!m.oc:d.st==='free')?{st:'free',txt:rl,sub:''}:{st:'occ',txt:rl,sub:''}};
 let MSG=[],CHO=null,CHN=0;
 const canChat=id=>CL.on&&id!==meId()&&(isBot()||(S.bot||{}).id===id||isLead(meId())||isLead(id));
 const unread=id=>MSG.filter(x=>x.recipient===meId()&&!x.read_at&&(!id||x.sender===id)).length;
@@ -1462,7 +1464,7 @@ const recPend=()=>recPendOf(meId());
 function recCheck(){const now=Date.now(),me=meId();if(!me)return;S.events.forEach(e=>{if(!recMine(e)||e.rep)return;const end=recEnd(e);if(now<end+36e5||now>end+864e5)return;e.rpN=e.rpN||{};const n=e.rpN[me]||0;if(n>=2)return;if(n===1&&now<end+2*36e5)return;e.rpN[me]=n+1;notify('🎬 ¿Qué tal la grabación'+(cli(e.clientId)?' de '+cli(e.clientId).name:'')+'? Rellena el parte y sube los archivos.');save()})}
 function partView(){const pid=lead()&&UI.ppm&&mem(UI.ppm)?UI.ppm:meId(),mine=pid===meId(),pend=recPendOf(pid),lim=Date.now()-10*864e5,done=S.events.filter(e=>e.type==='grabacion'&&!e.del&&e.rep&&(has(e,pid)||e.rep.by===pid)&&(e.shared||mine)).sort((a,b)=>b.rep.at-a.rep.at),vis2=done.filter(e=>e.rep.at>=lim),old=done.filter(e=>e.rep.at<lim);
   const pr=e=>{const c=cli(e.clientId),r=e.rep,m=mem(r.by);return `<button type="button" class="prow" data-a="repOpen" data-id="${esc(e.id)}"><span><b>${esc(c?c.name:e.title)}</b><small>${esc(fmtD(e.date))}${m?' · '+esc(m.name):''}${r.note?' · 📝':''}</small></span><em>${r.done?'<i class="pst">'+'★'.repeat(r.stars||0)+'<span>'+'★'.repeat(5-(r.stars||0))+'</span></i>'+(r.video||r.fotos?' 🔗':''):'<i class="pcx">Cancelada</i>'}</em></button>`};
-  const pp=lead()?teamOrd().filter(m=>m.id&&(m.id===meId()||!m.off)):[];
+  const pp=verT()?teamOrd().filter(m=>m.id&&(m.id===meId()||!m.off)):[];
   return `${pp.length>1?`<div class="ppick">${pp.map(m=>{const n=recPendOf(m.id).length;return `<button type="button" class="ppb ${m.id===pid?'on':''}" data-a="ppm" data-id="${esc(m.id)}" aria-pressed="${m.id===pid}">${avH(m,'sm')}<span>${m.id===meId()?'Tú':esc(m.name.split(' ')[0])}</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div>`:''}
   <h2 class="sh">🎬 Por rellenar<span>${pend.length}</span></h2>${pend.length?`<div class="plist">${pend.map(e=>`<button type="button" class="prow" ${mine?`data-a="repOpen" data-id="${esc(e.id)}"`:'style="cursor:default"'}><span><b>${esc(cli(e.clientId)?cli(e.clientId).name:e.title)}</b><small>${esc(fmtD(e.date))}${e.time?' · '+esc(e.time):''} · caduca en 2 días si no se rellena</small></span><em class="pgo">${mine?'Rellenar ›':'Sin rellenar'}</em></button>`).join('')}</div>`:empty(mine?'No hay partes pendientes.':'No tiene partes pendientes.')}
   <h2 class="sh">✅ Partes realizados<span>${vis2.length}</span></h2>${vis2.length?`<div class="plist">${vis2.map(pr).join('')}</div>`:empty('Aún no hay partes de los últimos 10 días.')}
@@ -1519,9 +1521,9 @@ function vTareas(){
   return `${lmHero('lt-t','lista','Tareas',my.length?'te quedan':'¡todo hecho!',my.length?plu(my.length,'tarea','tareas'):'🎉 0',[go?plu(go,'en marcha','en marcha'):'',hy?plu(hy,'para hoy','para hoy'):'',lt?plu(lt,'atrasada','atrasadas'):'',nRev?plu(nRev,'por revisar','por revisar'):''].filter(Boolean).join(' · ')||(my.length?'Ninguna con prisa':'Disfruta del descanso'))}
   <div class="seg cseg tseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${UI.trev!==true&&f===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}<button type="button" data-a="trev" aria-pressed="${UI.trev===true}"><i class="cdot rv"></i>Revisión${nRev?`<i class="cnum">${nRev}</i>`:''}</button></div>
   ${UI.trev===true?revView(revs,rdone):`
-  ${!UI.trev&&f==='equipo'&&lead()?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
+  ${!UI.trev&&f==='equipo'&&verT()?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${PEO().map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
   ${(()=>{const open=ts.filter(t=>t.status!=='hecho'),same=(t,id)=>tArea(t)===ROLE(id)&&(hasS(t,'pendiente')||hasS(t,'haciendo'))&&(has(t,id)||(t.shared&&!t.assignee)),cross=(t,id)=>tArea(t)!==ROLE(id)&&t.shared&&(has(t,id)||!t.assignee)&&hasS(t,'revision'),of=id=>open.filter(t=>same(t,id)||cross(t,id)).map(t=>({t,rv:!same(t,id)})).sort((a,b)=>(hasS(b.t,'haciendo')?1:0)-(hasS(a.t,'haciendo')?1:0)||prio(a.t,b.t)),card=({t,rv})=>jobCard(t,rv?'rev':(t.steps||[]).length?'all':hasS(t,'haciendo')?'doing':'pend');
-    const ppl=[S.members.find(m=>m.id===meId())||{id:meId(),name:'Tú'},...(lead()?S.members.filter(m=>m.id!==meId()):[])].filter(m=>!pm||!lead()||m.id===pm);
+    const ppl=[S.members.find(m=>m.id===meId())||{id:meId(),name:'Tú'},...(verT()?S.members.filter(m=>m.id!==meId()):[])].filter(m=>!pm||!verT()||m.id===pm);
     return ppl.map((m,i)=>{const l=of(m.id);if(i>0&&!l.length)return '';const onT=t=>tRows([t],m.id).some(r=>r.on),wt=l.filter(o=>!o.rv).map(o=>o.t).sort((a,b)=>(onT(b)?1:0)-(onT(a)?1:0)||prio(a,b)),rw=wt.map(t=>tCard(t,m.id,'work')).filter(Boolean),cr=l.filter(o=>o.rv);return `<h2 class="sh tpers">${m.id===meId()?'Tus tareas':`${avH(m,'sm')} ${esc(m.name)} <em class="rolep">${ROLE(m.id)==='mk'?'📣 Marketing':'🎬 Audiovisual'}</em>`}<span>${rw.length+cr.length}</span></h2>${rw.join('')}${cr.map(o=>tCard(o.t,meId(),'rev')).join('')}${rw.length||cr.length?'':empty(i?'Nada pendiente.':'Nada pendiente. ¡Bien!')}`}).join('')})()}
   ${f!=='individual'?veilTasks():''}`}${!UI.trev&&dn.length&&dev()?`<details class="dn"><summary>Hechas (${dn.length}) · modo desarrollador</summary>${dn.map(t=>jobCard(t,'done').replace('</article>',`<div class="jf"><button type="button" class="adv" data-a="reopen" data-id="${esc(t.id)}">Reabrir</button></div></article>`)).join('')}</details>`:''}`;
 }
@@ -1585,7 +1587,7 @@ function ourSq(c){const iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cob
   return `<button type="button" class="cq ${c.scope==='solo'?'solo':''}" data-a="cOpen" data-id="${esc(c.id)}">${iv?`<i class="cqi" title="Facturas pendientes">€${iv}</i>`:''}<span class="cqp">${kPic(c)}</span><b>${esc(c.name)}</b><small>${esc(c.type||zoneTxt(c)||'Cliente')}</small></button>`}
 /* Lo que ve Lumi de cada persona: solo lo de esa persona, desde cuándo la tiene y cuánto se retrasa. No salen los compañeros */
 const dayN=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5),sentD=t=>{const c=t.created?ymd(new Date(t.created)):'';return c||t.start||''};
-function lumiOf(mid){const td=TODAY(),P=[],V=[];S.tasks.filter(t=>t.shared&&has(t,mid)&&t.status!=='hecho').forEach(t=>{const st=t.steps||[];(st.length?st:[t]).forEach(x=>{const s2=x===t?t.status:stS(x);if(s2==='hecho'||(x.doBy&&x.doBy!==mid))return;const due=x.due||t.due||'',d=sentD(t),q={t,n:x===t?t.title:x.t+' · '+t.title,c:(cli(t.clientId)||{}).name||'Sin cliente',s:s2,sent:d,days:d?Math.max(0,dayN(d,td)):null,due,late:due&&due<td?dayN(due,td):0,rev:x.revAt?Math.max(0,dayN(ymd(new Date(x.revAt)),td)):null};(isRev(s2)?V:P).push(q)})});
+function lumiOf(mid){const td=TODAY(),P=[],V=[];S.tasks.filter(t=>has(t,mid)&&t.status!=='hecho').forEach(t=>{const st=t.steps||[];(st.length?st:[t]).forEach(x=>{const s2=x===t?t.status:stS(x);if(s2==='hecho'||(x.doBy&&x.doBy!==mid))return;const due=x.due||t.due||'',d=sentD(t),q={t,n:x===t?t.title:x.t+' · '+t.title,c:(cli(t.clientId)||{}).name||'Sin cliente',s:s2,sent:d,days:d?Math.max(0,dayN(d,td)):null,due,late:due&&due<td?dayN(due,td):0,rev:x.revAt?Math.max(0,dayN(ymd(new Date(x.revAt)),td)):null};(isRev(s2)?V:P).push(q)})});
   P.sort((a,b)=>b.late-a.late||(a.due||'9')<(b.due||'9')?-1:1);P.sort((a,b)=>b.late-a.late);return{P,V}}
 /* Lo privado que crea Lumi es de la persona que elija; él no lo guarda ni lo ve después */
 const botPriv=()=>isBot()&&D&&(DK==='task'?D.tvis==='solo':DK==='event'?D.vis==='solo':DK==='invoice'&&D.scope==='solo');
@@ -1607,7 +1609,7 @@ function pTasks(mid){const m=mem(mid);if(!m||(mid!==meId()&&!lead()&&!isBot()))r
   ${cards.join('')||'<p class="kempty" style="text-align:center">Nada pendiente.</p>'}${revs.length?`<p class="kcap" style="margin-top:6px">En revisión</p>${revs.join('')}`:''}</div>`}
 function cOpen(id){const c=byId('clients',id);if(!c)return;UI.cop=id;let el=document.getElementById('cov');if(!el){el=document.createElement('div');el.id='cov';document.body.appendChild(el)}
   const now=mKeyNow(),ms=[...new Set([now,...Object.keys(c.megaM||{})])].sort().reverse(),g=gmapsHref(c),w=wazeHref(c),tel=(c.phone||'').replace(/[^\d+]/g,''),ed=UI.cmed||'';
-  const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho'&&(lead()||has(t,meId())||!t.assignee)),iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada');
+  const jobs=vis().filter(t=>t.clientId===c.id&&t.status!=='hecho'&&(verT()||has(t,meId())||!t.assignee)),iv=invVis().filter(i=>i.clientId===c.id&&i.status!=='cobrada');
   const mrow=m=>{const u=megaMes(c,m);return ed===m||!u?`<div class="kli cmin"><span>📁</span><em>${esc(monL(m))}</em><input class="inp" type="url" inputmode="url" data-mm="${m}" value="${esc(u)}" placeholder="Pega el enlace de MEGA"><button type="button" class="b pri cms" data-a="cMegaSave" data-v="${m}">OK</button></div>`
     :`<div class="kli"><a class="cml" href="${esc(u)}" target="_blank" rel="noopener"><span>📁</span><em>${esc(monL(m))}</em>${m===now?'<small class="cnow">Este mes</small>':''}<b></b><i class="kch">↗</i></a><button type="button" class="cme" data-a="cMegaEd" data-v="${m}" aria-label="Cambiar enlace de ${esc(monL(m))}">✎</button></div>`};
   const lnk=MEGA.filter(([k])=>okU(c[k]));
@@ -1640,16 +1642,16 @@ function vClientes(){
   <div id="clist" class="${ours?'':intr?'ilist':'kgrid'}">${cliList()}</div>`;
 }
 function calItems(k){
-  const f=UI.cal,pm=f==='equipo'&&lead()?UI.calMem:'',out=[],ok=team=>!(f==='equipo'&&!team||f==='individual'&&team);
+  const f=UI.cal,pm=f==='equipo'&&verT()?UI.calMem:'',out=[],ok=team=>isBot()||!(f==='equipo'&&!team||f==='individual'&&team);
   S.events.filter(e=>seenEv(e)&&inDay(e,k)).sort(byDT).forEach(e=>{
     const who=e.assignee||e.owner;
     const vac=e.type==='ocio'&&e.shared===false;if(!evVis(e)){if(pm&&who===pm)out.push({o:null,ev:true,cls:vac?'t-vac':'t-ocupado',lab:vac?'🌴 Vacaciones':'Ocupado',all:allD(e),e});return}
     const team=e.shared!==false,own=(e.owner||e.assignee)===meId();
     /* En Equipo, lo personal de una persona sale como «Ocupado», igual que lo ven los demás */
-    if(pm&&!team&&e.type!=='ocupado'){if(who===pm&&!e.hideTeam)out.push({o:null,ev:true,cls:vac?'t-vac':'t-ocupado',lab:vac?'🌴 Vacaciones':'Ocupado',all:allD(e),e});return}
+    if(pm&&!team&&e.type!=='ocupado'&&!isBot()){if(who===pm&&!e.hideTeam)out.push({o:null,ev:true,cls:vac?'t-vac':'t-ocupado',lab:vac?'🌴 Vacaciones':'Ocupado',all:allD(e),e});return}
     if(e.type==='ocupado'){
       if(pm){if(who===pm)out.push({o:e,ev:true,cls:'t-ocupado',lab:team?(RS[e.reason]||'Ocupado'):'Ocupado',all:allD(e)});return}
-      if(own&&(f==='todo'||(f==='individual'&&!team)))out.push({o:e,ev:true,cls:'t-ocupado'+(team?'':' priv'),lab:e.title&&e.title!==RS[e.reason]?e.title:(RS[e.reason]||'Ocupado'),all:allD(e)});
+      if((own||isBot())&&(f==='todo'||(f==='individual'&&!team)))out.push({o:e,ev:true,cls:'t-ocupado'+(team?'':' priv'),lab:e.title&&e.title!==RS[e.reason]?e.title:(RS[e.reason]||'Ocupado'),all:allD(e)});
       return}
     if(!ok(team))return;if(pm&&!has(e,pm))return;
     out.push({o:e,ev:true,cls:'t-'+e.type+(e.rep&&e.rep.done===false?' cancel':'')+(team?'':' priv'),lab:e.type==='ocupado'?(RS[e.reason]||'Ocupado'):e.title,all:allD(e)})});
@@ -1675,9 +1677,9 @@ function vCal(){
   const segs=[['todo','Todo'],['equipo','Equipo'],['individual','Individual']],hoy=calItems(TODAY()),hm=new Date().toTimeString().slice(0,5),nx=hoy.filter(x=>x.ev&&!x.all&&((x.o||x.e||{}).time||'')>=hm).sort((a,b)=>(a.o||a.e).time<(b.o||b.e).time?-1:1)[0];
   return `${lmHero('lt-a','cal','Calendario','hoy',hoy.length?plu(hoy.length,'cosa','cosas'):'Día libre',nx?'Lo próximo: '+esc((nx.o||nx.e).time+' · '+nx.lab):hoy.length?'Ya no queda nada con hora':'Nada apuntado para hoy',new Date().getDate())}<div class="calh"><h2>${esc(cap(first.toLocaleDateString('es-ES',{month:'long'})))} <small>${y}</small></h2>${S.settings.gEmail&&!S.gerr?`<button type="button" class="cgs ${S.gsync?'':'no'}" data-a="gSync" aria-label="Sincronizar con Google${S.gsync?', última vez a las '+esc(new Date(S.gsync).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})):''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5"/></svg><i></i></button>`:''}<button type="button" class="ib" data-a="mon" data-v="-1" aria-label="Mes anterior">‹</button><button type="button" class="chy" data-a="day" data-v="${TODAY()}">Hoy</button><button type="button" class="ib" data-a="mon" data-v="1" aria-label="Mes siguiente">›</button></div>
   <div class="seg cseg">${segs.map(([k,l])=>`<button type="button" data-a="calf" data-v="${k}" aria-pressed="${UI.cal===k}"><i class="cdot ${k}"></i>${l}</button>`).join('')}</div>
-  ${UI.cal==='equipo'&&lead()?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${S.members.map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
+  ${UI.cal==='equipo'&&verT()?`<div class="chips mch" style="margin-top:10px"><button type="button" class="chip" data-a="calm" data-v="" aria-pressed="${!UI.calMem}">Todos</button>${PEO().map(x=>`<button type="button" class="chip" data-a="calm" data-v="${esc(x.id)}" aria-pressed="${UI.calMem===x.id}">${avH(x,"sm")}${esc(x.name)}</button>`).join('')}</div>`:''}
   ${!S.settings.gEmail?'<p class="gst">Google Calendar sin conectar · <a href="#ajustes">Entrar con Google</a></p>':S.gerr?`<p class="gst"><span class="late">Google: ${esc(S.gerr)}</span> <button type="button" class="lnk" data-a="gSync">Reintentar</button></p>`:''}
-  <p class="cnote ${UI.cal==='todo'?'lgs':''}">${UI.cal==='individual'?'Solo lo ves tú: es privado.':UI.cal==='equipo'?!lead()?'Las citas en las que no estás salen con 🔒.':(UI.calMem?'Agenda de <b>'+esc((mem(UI.calMem)||{}).name||'')+'</b>, incluidos sus ratos ocupados (en rojo).':'Lo ve todo el equipo. Toca una persona para ver su agenda.'):Object.keys(ET).filter(k=>k!=='ocupado').map(k=>`<span class="lgd t-${k}">${ET[k]}</span>`).join('')+'<span class="lgd priv">Privado</span><span class="lgd tk">Tarea</span>'}</p>
+  <p class="cnote ${UI.cal==='todo'?'lgs':''}">${UI.cal==='individual'?'Solo lo ves tú: es privado.':UI.cal==='equipo'?!verT()?'Las citas en las que no estás salen con 🔒.':(UI.calMem?'Agenda de <b>'+esc((mem(UI.calMem)||{}).name||'')+'</b>, incluidos sus ratos ocupados (en rojo).':'Lo ve todo el equipo. Toca una persona para ver su agenda.'):Object.keys(ET).filter(k=>k!=='ocupado').map(k=>`<span class="lgd t-${k}">${ET[k]}</span>`).join('')+'<span class="lgd priv">Privado</span><span class="lgd tk">Tarea</span>'}</p>
   <div class="cg">${cells}</div>
   <h2 class="sh">${esc(cap(fmtD(UI.day)))}<span>${day.length} cosas</span></h2>${HOL[UI.day]?`<span class="hol-n">Festivo · ${esc(HOL[UI.day])}</span>`:''}${day.map(x=>x.hid?veilRow(x.e,x.hid,allD(x.e)?'Todo el día':x.e.time+(x.e.end?' – '+x.e.end:'')):!x.o?`<div class="row"><span class="time">${allD(x.e)?'<small style="font-size:12px">Todo el día</small>':esc(x.e.time)}</span><span class="rt"><b>Ocupado</b><small>Personal · ${esc((mem(x.e.assignee||x.e.owner)||{}).name||'')}</small></span></div>`:x.g?gRow(x.o):x.ev?evRow(x.o):taskCard(x.o)).join('')||empty('Día libre. Pulsa + para añadir algo.')}`;
 }
@@ -2336,17 +2338,17 @@ let pullT=null;function schedPull(){clearTimeout(pullT);pullT=setTimeout(()=>{if
 async function pullAllowed(){if(!isAdmin())return;const {data}=await CL.sb.from('allowed').select('*');CL.allowed=data||[]}
 function dbBar(){const b=CL.bytes||0,cap=500*1024*1024,pc=Math.min(100,100*b/cap),f=n=>n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';return `<div class="dbb"><div class="dbh"><span>🗄️ Base de datos</span><b>${f(b)} / 500 MB</b></div><i><b style="width:${Math.max(.8,pc)}%;background:${pc>80?'#e5484d':pc>50?'#f5a524':'#2fcf8a'}"></b></i><small>${pc<0.1?'<0,1':pc.toFixed(1)}% usado · ${CL.rows||0} registros${CL.bytes?'':' · conéctate para medir'}</small></div>`}
 async function pull(){
-  const [a,b,ld,vq,sq]=await Promise.all([CL.sb.from('members').select('user_id,email,name,photo,color,role,created_at'),CL.sb.from('items').select('*'),CL.sb.from('leaders').select('*').order('pos'),CL.sb.rpc('vista_equipo'),CL.sb.from('solicitudes').select('*')]);
+  const [a,b,ld,vq,sq]=await Promise.all([CL.sb.from('members').select('user_id,email,name,photo,color,role,created_at,lumi_ve'),CL.sb.from('items').select('*'),CL.sb.from('leaders').select('*').order('pos'),CL.sb.rpc('vista_equipo'),CL.sb.from('solicitudes').select('*')]);
   if(a.error||b.error){toast('No se pudieron cargar los datos de la nube.');return}
   try{CL.rows=b.data.length;CL.bytes=b.data.reduce((a,r)=>a+JSON.stringify(r).length+120,0)+JSON.stringify(a.data).length}catch(e){}
   const cols=COLORS;
-  S.members=a.data.map((r,i)=>({id:r.user_id,name:fname(r.name||r.email.split('@')[0]),email:r.email,role:r.role,color:r.color&&r.color!=='#99d3f0'?r.color:cols[i%cols.length],photo:r.photo||''}));
+  S.members=a.data.map((r,i)=>({id:r.user_id,name:fname(r.name||r.email.split('@')[0]),email:r.email,role:r.role,color:r.color&&r.color!=='#99d3f0'?r.color:cols[i%cols.length],photo:r.photo||'',lv:!!r.lumi_ve}));
   S.bot=S.members.find(m=>m.role==='agent')||null;if(S.bot){Object.assign(S.bot,{name:'Lumi',color:'#a9dcff',photo:LUMIP});if(S.bot.id!==meId())S.members=S.members.filter(m=>m!==S.bot)}
   if(!ld.error)S.leaders=ld.data.map(r=>r.user_id);
   const me0=a.data.find(r=>r.user_id===meId());if(me0)CL.me=me0;
   veilSet(vq.error?null:vq.data);veilT=Date.now();if(!sq.error){SOL=sq.data;SOLB=new Set(SOL.filter(q=>q.user_id===meId()&&q.estado==='pedida').map(q=>q.item_id))}
-  CL.ro=new Set(lead()?[]:b.data.filter(r=>r.scope==='equipo'&&(r.kind==='task'||r.kind==='event')&&(r.libre===false||isBot())&&r.owner!==meId()&&!(r.ppl||[]).includes(meId())).map(r=>r.id));
-  const old=CL.snap||{},dirty=[];if(LST.getItem('orbita-snap')||Object.keys(old).length)Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;if(old[o.id]!==JSON.stringify(o)&&!CL.ro.has(o.id)&&(isAdmin()||!old[o.id]||b.data.some(r=>r.id===o.id)))dirty.push([k,o])}));
+  CL.ro=new Set(lead()?[]:b.data.filter(r=>(r.scope==='equipo'||isBot())&&(r.kind==='task'||r.kind==='event')&&(isBot()||r.libre===false&&r.owner!==meId()&&!(r.ppl||[]).includes(meId()))).map(r=>r.id));
+  const old=CL.snap||{},dirty=[];if(LST.getItem('orbita-snap')||Object.keys(old).length)Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;if(old[o.id]!==JSON.stringify(o)&&!CL.ro.has(o.id)&&!(isBot()&&old[o.id])&&(isAdmin()||!old[o.id]||b.data.some(r=>r.id===o.id)))dirty.push([k,o])}));
   const by={task:[],client:[],event:[],invoice:[],project:[]};S.trash=[];CL.snap={};
   b.data.forEach(r=>{if(r.data&&r.data.del&&(KL[r.kind]==='events'||KL[r.kind]==='invoices')){CL.snap[r.id]=JSON.stringify(r.data);return}if(r.deleted){if(isAdmin())S.trash.push({kind:KL[r.kind],item:r.data,at:Date.parse(r.updated_at),cloud:true});return}if(by[r.kind]){by[r.kind].push(r.data);CL.snap[r.id]=JSON.stringify(r.data)}});
   dirty.forEach(([k,o])=>{const l=by[k];if(!l)return;const i=l.findIndex(x=>x&&x.id===o.id);if(i>=0)l[i]=o;else l.push(o)});
@@ -2362,7 +2364,7 @@ function queuePush(){clearTimeout(CL.timer);CL.timer=setTimeout(()=>{CL.timer=nu
 async function push(){
   if(!CL.on)return;if(CL.pushing){CL.again=true;return}CL.pushing=true;
   try{const rows=[],seen=new Set();
-    Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;seen.add(o.id);if(CL.ro.has(o.id))return;const j=JSON.stringify(o);if(CL.snap[o.id]!==j){const r={id:o.id,kind:k,scope:scopeOf(k,o),data:o};if(isAdmin())r.deleted=false;rows.push(r)}}));
+    Object.keys(KL).forEach(k=>(S[KL[k]]||[]).forEach(o=>{if(o._pseudo)return;seen.add(o.id);if(CL.ro.has(o.id)||(isBot()&&CL.snap[o.id]))return;const j=JSON.stringify(o);if(CL.snap[o.id]!==j){const r={id:o.id,kind:k,scope:scopeOf(k,o),data:o};if(isAdmin())r.deleted=false;rows.push(r)}}));
     if(rows.length){let {error}=await CL.sb.from('items').upsert(rows);if(error&&/row-level security/i.test(error.message)&&!isAdmin()){error=null;for(const r of [...rows]){const q=await CL.sb.from('items').upsert([r]);if(q.error){rows.splice(rows.indexOf(r),1);if(!/row-level security/i.test(q.error.message)){error=q.error;break}delete CL.snap[r.id];seen.delete(r.id);S[KL[r.kind]]=S[KL[r.kind]].filter(o=>o.id!==r.id);schedPull()}}}if(error){toast('No se pudo guardar en la nube: '+error.message);return}rows.forEach(r=>CL.snap[r.id]=JSON.stringify(r.data));if(S.events.some(e=>e.del)){S.events=S.events.filter(e=>!e.del);rows.forEach(r=>{if(r.data&&r.data.del)seen.delete(r.id)});render()}}
     const gone=Object.keys(CL.snap).filter(id=>!seen.has(id));
     for(const id of gone){if(isAdmin()){await CL.sb.from('items').update({deleted:true}).eq('id',id)}delete CL.snap[id]}
@@ -2689,7 +2691,8 @@ async function devOut(){await kDel(meId()).catch(()=>{});try{['orbita-dev','orbi
 async function devLoad(){const {data,error}=await ENC.raw.from('devices').select('id,owner,name,keyed,revoked,created_at,seen_at').order('seen_at',{ascending:false});DEVS=error?'err':data.filter(d=>d.owner===meId()&&!d.revoked);if(ENE&&ENE.t==='dev')encDraw()}
 /* Pantallas */
 const encLock=()=>`<section class="enlk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.500" y="10.500" width="15" height="10" rx="3"/><path d="M8 10.500V7a4 4 0 0 1 8 0v3.500M12 14.500v2.500"/></svg><h2>Tus datos están cifrados</h2><p>Pega tu clave para verlos en este dispositivo. Solo hace falta una vez.</p><input class="inp" id="enk" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-…" aria-label="Clave de cifrado"><button type="button" class="b pri" data-a="enOpen">Abrir mis datos</button><button type="button" class="lnk" data-a="enLost">He perdido la clave</button></section>`;
-const encSet=row=>!CL.on?'':`<p class="grt">Seguridad</p><section class="grp">${row(ENC.on?'🔐':'🔓','Cifrar mi dinero',`<span class="enst ${ENC.on?'on':''}">${ENC.on?'Activado':'Desactivado'}</span><button type="button" class="isw" role="switch" data-a="enTog" aria-checked="${ENC.on}" aria-label="Cifrar mi dinero"><i></i></button>`,ENC.on?(ENC.key?'Solo se abre con tu clave':'Falta tu clave en este dispositivo'):'Nadie más podría leerlo, ni desde la base de datos')}${row('📱','Dispositivos vinculados','<button type="button" class="b sm" data-a="dvOpen">Ver</button>','Dónde tienes abierta ÓRBITA')}</section>`;
+const lvSet=row=>{if(isBot()||TM)return '';const m=me()||{};return row('🤖','Lumi ve mis tareas y citas privadas',`<button type="button" class="isw" role="switch" data-a="lvTog" aria-checked="${!!m.lv}" aria-label="Lumi ve mis tareas y citas privadas"><i></i></button>`,m.lv?'Lumi puede verlas. Tus ganancias y Mi dinero, no':'Ahora solo las ves tú')};
+const encSet=row=>!CL.on?'':`<p class="grt">Seguridad</p><section class="grp">${lvSet(row)}${row(ENC.on?'🔐':'🔓','Cifrar mi dinero',`<span class="enst ${ENC.on?'on':''}">${ENC.on?'Activado':'Desactivado'}</span><button type="button" class="isw" role="switch" data-a="enTog" aria-checked="${ENC.on}" aria-label="Cifrar mi dinero"><i></i></button>`,ENC.on?(ENC.key?'Solo se abre con tu clave':'Falta tu clave en este dispositivo'):'Nadie más podría leerlo, ni desde la base de datos')}${row('📱','Dispositivos vinculados','<button type="button" class="b sm" data-a="dvOpen">Ver</button>','Dónde tienes abierta ÓRBITA')}</section>`;
 function encClose(){const el=document.getElementById('enov');if(el)el.remove();ENE=null}
 function encDraw(){let el=document.getElementById('enov');if(!ENE){if(el)el.remove();return}if(!el){el=document.createElement('div');el.id='enov';document.body.appendChild(el)}const E=ENE,t=E.t;let h='';
   if(t==='on1')h=`<h2>Cifrar mi dinero</h2><ul class="enul"><li><b>Qué se cifra:</b> Mi dinero, tus facturas individuales y los trabajos que solo ves tú, con sus archivos.</li><li><b>Qué no:</b> las facturas de Lumiret y los trabajos que compartes, porque los ven más personas.</li><li><b>Tu clave la guardas tú.</b> Si la pierdes, nadie puede recuperar los datos: ni Lumiret ni nadie.</li><li>Te la pedirá una vez en cada móvil u ordenador nuevo.</li></ul><div class="btns"><button type="button" class="b pri" data-a="enNew">Crear mi clave</button><button type="button" class="b" data-a="enX">Cancelar</button></div>`;
@@ -2929,7 +2932,7 @@ const trLogo=q=>{const id=q.owner===meId()?q.member:q.owner;if(id&&mem(id))retur
 const trOrd=()=>[...TR.p].sort((a,b)=>{const k=q=>q.owner===meId()?0:q.member===meId()?1:2;return k(a)-k(b)||(a.created_at<b.created_at?-1:1)});
 const nES=n=>String(r2(n)).replace('.',','),pES=v=>{const n=parseFloat(String(v||'').trim().replace(',','.'));return isFinite(n)&&n>=0?n:NaN};
 async function trLoad(){if(!CL.on)return;const q=['payers','jobs','job_months','job_files'].map(t=>CL.sb.from(t).select('*'));const r=await Promise.all(q);if(r.some(x=>x.error)){TR.err=true;if(UI.tab==='facturas'||UI.tab==='dinero')render();return}
-  const P=r[0].data.filter(q=>q.owner===meId()||(!q.private&&(q.member===meId()||(q.viewers||[]).includes(meId())||(q.team&&lead())))),ok=new Set(P.map(q=>q.id)),of=l=>l.filter(x=>ok.has(x.payer_id));/* mías, las que me toca pagar y las que han compartido conmigo; las privadas de otros nunca */
+  const P=r[0].data.filter(q=>q.owner===meId()||(!q.private&&(q.member===meId()||(q.viewers||[]).includes(meId())||(q.team&&verT())))),ok=new Set(P.map(q=>q.id)),of=l=>l.filter(x=>ok.has(x.payer_id));/* mías, las que me toca pagar y las que han compartido conmigo; las privadas de otros nunca */
   TR={p:P,j:of(r[1].data),m:of(r[2].data),f:of(r[3].data),ok:true,err:false};if(UI.tab==='facturas'||UI.tab==='dinero')render()}
 const trSoon=()=>{clearTimeout(trT);trT=setTimeout(trLoad,400)};
 /* Lo que me toca pagar: meses con trabajos sin pagar de cuentas dirigidas a mí */
@@ -2984,7 +2987,7 @@ async function trUp(fs,pid,pym){const id=pid||UI.trp||(trOrd()[0]||{}).id,ym=pym
   if(ok)sfx('apuntar');toast((ok?ok+(ok===1?' factura subida.':' facturas subidas.'):'')+(bad.length?' No se pudo subir: '+bad.join(', ')+'.':''));await trLoad()}
 async function trGet(id){const f=TR.f.find(x=>x.id===id);if(!f)return;if(f.path.endsWith('.enc')){await encDl(f.path,f.name);return}const {data,error}=await CL.sb.storage.from('facturas').createSignedUrl(f.path,120,{download:f.name});if(error){toast('No se pudo descargar.');return}const a=document.createElement('a');a.href=data.signedUrl;a.download=f.name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 function fInvoice(){
-  if((!seeAll()||isBot())&&!D._new&&D.owner!==meId()){const c={name:invName(D)||'—'},x=split(D).shares.find(y=>y.m===meId());
+  if(!D._new&&(isBot()||!seeAll()&&D.owner!==meId())){const c={name:invName(D)||'—'},x=split(D).shares.find(y=>y.m===meId());
     return `<h2>${D.nofac?'Cobro sin factura':'Factura'}</h2><div class="kgrp" style="margin-bottom:12px">${[['Cliente',c?c.name:'—'],...(D.nofac||!D.number?[]:[['Nº',D.number]]),['Fecha',fmtD(D.date)],['Concepto',D.concept||'—'],isBot()?['Importe',eur(+D.base||0)]:['Tu parte',eur(x?x.amt:0)],['Estado',D.status==='cobrada'?'Cobrada':'Pendiente de cobro']].map(([l,v])=>`<div class="kli"><em>${l}</em><b class="kfree" style="text-align:end">${esc(v)}</b></div>`).join('')}</div><div class="btns"><button type="button" class="b" data-a="close">Cerrar</button></div>`}
   const sp=split(D),su=(D.shares||[]).reduce((a,x)=>a+(+x.pct||0),0),w=D.clientId?workedOn(D.clientId):[];
   const nf=!!D.nofac;
@@ -3076,7 +3079,7 @@ function gRow(g){return `${g.link?`<a class="row" href="${esc(g.link)}" target="
 const byId=(l,id)=>S[l].find(x=>x.id===id);
 document.addEventListener('click',e=>{const m=$('#tmenu');if(m&&!m.hidden&&!e.target.closest('#tmenu,#meBtn')){m.hidden=true;$('#meBtn').setAttribute('aria-expanded','false')}});
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;unlock();if(id&&CL.ro.has(id)){roOpen(id);return}if(isBot()&&['homeGo','stStart','advance','goRev','approve','changes','finish'].includes(a)){toast('Lumi no hace tareas: elige a quién asignarla.');return}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;unlock();if(id&&CL.ro.has(id)){roOpen(id);return}if(isBot()&&['homeGo','stStart','advance','goRev','approve','changes','finish','cEdit','cMegaSave','cMegaAll','cMegaEd','cMegaMon','repOpen','trCob','fiPaid'].includes(a)){toast('Lumi solo puede añadir, no cambiar nada.');return}
   switch(a){
   case 'close':closeS();break;
   case 'kcli':UI.kcli=v||'';render();break;
@@ -3206,8 +3209,9 @@ document.addEventListener('click',async e=>{
   case 'gIn':if(TM){toast('En modo prueba no se conecta con Google.');break}gSignIn();break;
   case 'gSync':gSync();break;
   case 'gOut':gOut();break;
+  case 'lvTog':{const m=me(),n=!m.lv;if(n&&!await ask('¿Dejar que Lumi vea lo tuyo privado?','Verá tus tareas y citas individuales, con su título y sus notas. También podrá verlas quien entre en la cuenta de Lumi. Puedes quitarlo cuando quieras.','Sí, dejar'))break;m.lv=n;render();const {error}=await CL.sb.rpc('lumi_permiso',{p_si:n});if(error){m.lv=!n;render();toast('No se pudo guardar. Revisa la conexión.')}else toast(n?'Lumi ya puede verlas.':'Lumi ya no las ve.')}break;
   case 'botPara':collect();D._para=v;drawS();break;
-  case 'saveS':{if(botPriv()){await botSave(b);break}const isEv=DK==='event',isC=DK==='client',eid=D&&D.id,nw=DK!=='sub'&&LISTS[DK]&&!S[LISTS[DK]].some(x=>x.id===eid);if(commit()){if(nw){sfx('apuntar');buzz(20)}if(isC){const c=byId('clients',eid);if(c&&c.status==='cliente'&&!c.since)c.since=TODAY();remSync(c)}save();closeS();if(isEv)gPush(S.events.find(x=>x.id===eid))}}break;
+  case 'saveS':{if(botPriv()){await botSave(b);break}if(isBot()&&D&&LISTS[DK]&&S[LISTS[DK]].some(x=>x.id===D.id)){toast('Lumi solo puede añadir, no cambiar nada.');break}const isEv=DK==='event',isC=DK==='client',eid=D&&D.id,nw=DK!=='sub'&&LISTS[DK]&&!S[LISTS[DK]].some(x=>x.id===eid);if(commit()){if(nw){sfx('apuntar');buzz(20)}if(isC){const c=byId('clients',eid);if(c&&c.status==='cliente'&&!c.since)c.since=TODAY();remSync(c)}save();closeS();if(isEv)gPush(S.events.find(x=>x.id===eid))}}break;
   case 'delS':if(isBot()){toast('Lumi no puede borrar.');break}if(DK==='invoice'){const it=(S.invoices||[]).find(x=>x.id===D.id),d0=D;if(!it||it.owner!==meId()){toast('Solo la puede borrar quien la creó.');break}
     if(!await ask(it.nofac?'¿Borrar este cobro?':'¿Borrar esta factura?',[invName(it),fmtD(it.date),eur(+it.base||0)].filter(Boolean).join(' · '),'Sí, borrar')||D!==d0)break;
     if(CL.on&&!isAdmin()){it.del=true;it.base='0';it.concept='';it.notes=''}else{S.invoices=S.invoices.filter(x=>x!==it);(S.trash=S.trash||[]).unshift({kind:'invoices',item:it,at:Date.now()})}save();closeS();toast('Borrado.');break}
