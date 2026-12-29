@@ -1,5 +1,5 @@
 // ÓRBITA (Lumiret) — service worker: funciona sin conexión y muestra los avisos.
-const CACHE = 'orbita-v160';
+const CACHE = 'orbita-v161';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png?v=2', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -14,7 +14,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    // La página se comprueba siempre en el servidor: así las novedades llegan al abrir, sin esperar.
+    (e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request)).then(r => {
       if (r.ok && new URL(e.request.url).origin === location.origin) {
         const copy = r.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
