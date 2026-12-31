@@ -1268,6 +1268,41 @@ function chGot(m){if(!m||!m.id)return;const i=MSG.findIndex(x=>x.id===m.id),nw=i
   if(nw&&m.recipient===meId()&&!m.read_at&&!(CHO===m.sender&&!document.hidden)){const w=mem(m.sender);notify('💬 '+(w?w.name:'Mensaje')+': '+m.body.slice(0,90),PON)}
   render();chDraw();chRead()}
 async function chRead(){if(!CHO||document.hidden)return;pushCierra(CHO);const l=MSG.filter(x=>x.sender===CHO&&x.recipient===meId()&&!x.read_at);if(!l.length)return;const at=new Date().toISOString();l.forEach(x=>x.read_at=at);render();const {error}=await CL.sb.from('messages').update({read_at:at}).in('id',l.map(x=>x.id));if(error)l.forEach(x=>x.read_at=null)}
+/* Respaldo de los domingos: lo hace el servidor; aquí solo se ve si va bien */
+let BK=null,bkT=0,bkB=false,bkE='';const bkA=()=>CL.on&&!TM&&isAdmin()&&!isBot();
+async function bkGet(){bkT=Date.now();try{const {data,error}=await CL.sb.rpc('respaldo_estado');BK=error?false:data||[]}catch(e){BK=false}if((UI.tab==='ajustes'||UI.tab==='inicio')&&!D)render()}
+const bkOld=u=>!u||Date.now()-new Date(u.cuando)>8*864e5,bkDr=()=>(S.settings.bkD||{}).n||'',bkF=n=>/(\d{4}-\d\d-\d\d)/.test(n)?fmtD(RegExp.$1):'';
+function bkRow(row){if(!bkA())return '';if(Date.now()-bkT>6e5)bkGet();
+  const u=BK&&BK[0],mal=BK&&bkOld(u),on=S.settings.gBk,ok=on&&u&&bkDr()===u.nombre,st=(m,t)=>`<span style="font-size:14px;font-weight:600;color:${m?'light-dark(#d0282d,#ff7b7f)':'var(--mut)'}">${t}</span>`;
+  return row('💾','Respaldo de los domingos',st(mal,BK===null?'…':BK===false?'Sin conexión':mal?'Revisar':'Al día ✓'),u?'Último: '+esc(new Date(u.cuando).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'. Se guardan los 2 últimos':'Se guardan los 2 últimos')
+    +row('☁️','Copia en Google Drive',bkB?st(0,'Subiendo…'):ok?st(0,'Al día ✓'):`<button type="button" class="b sm ${on?'':'pri'}" data-a="bkGo">${on?'Subir':'Activar'}</button>`,bkE?esc(bkE):on?(bkDr()?'Última: '+esc(bkF(bkDr())):'Aún no hay ninguna')+'. Carpeta «Respaldos ÓRBITA»':'Para tenerlo aunque ÓRBITA se caiga')}
+function bkBox(){if(!bkA()||!S.settings.gBk||!S.settings.gEmail||bkB)return '';const u=BK&&BK[0];if(!u||u.nombre===bkDr()||Date.now()-new Date(u.cuando)<2*864e5)return '';return `<section class="avb"><div><b>☁️ Falta la copia en Drive</b><p>El último respaldo aún no está en tu Google Drive.</p></div><div class="btns"><button type="button" class="b sm pri" data-a="bkGo">Subir ahora</button></div></section>`}
+/* Automático: aprovecha el permiso de Google ya abierto (al entrar en Calendario) */
+async function bkSoon(){if(!bkA()||!S.settings.gBk)return;if(!BK||Date.now()-bkT>36e5)await bkGet();const u=BK&&BK[0];if(u&&u.nombre!==bkDr()&&G.tok&&Date.now()<G.exp-60000&&(G.sc||'').includes(DSC))bkUp()}
+async function dF(url,o={}){const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+G.tok}});if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(/accessNotConfigured|SERVICE_DISABLED|has not been used/.test(t)?'api':'http '+r.status)}return r.status===204?null:r.json()}
+async function bkUp(){if(bkB)return false;bkB=true;bkE='';if(UI.tab==='ajustes'&&!D)render();const F='https://www.googleapis.com/drive/v3/files';
+  try{const q=x=>encodeURIComponent(x);
+    let c=(await dF(F+'?fields=files(id)&q='+q("name='Respaldos ÓRBITA' and mimeType='application/vnd.google-apps.folder' and trashed=false"))).files[0];
+    if(!c)c=await dF(F+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Respaldos ÓRBITA',mimeType:'application/vnd.google-apps.folder'})});
+    const ls=async()=>((await dF(F+'?pageSize=100&fields=files(id,name,size)&q='+q("'"+c.id+"' in parents and trashed=false"))).files||[]).filter(f=>/^orbita-\d{4}-\d\d-\d\d\.json\.gz$/.test(f.name));
+    let l=await ls();
+    for(const u of BK.slice(0,2)){const y=l.filter(f=>f.name===u.nombre);if(y.some(f=>+f.size===+u.bytes))continue;
+      const {data:b,error}=await CL.sb.storage.from('respaldos').download(u.nombre);if(error||!b)throw new Error('nube');
+      const lim='orb'+Date.now(),r=await dF('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,size',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+lim},body:new Blob(['--'+lim+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:u.nombre,parents:[c.id]})+'\r\n--'+lim+'\r\nContent-Type: application/gzip\r\n\r\n',b,'\r\n--'+lim+'--'])});
+      if(+r.size!==b.size)throw new Error('incompleto');for(const f of y)await dF(F+'/'+f.id,{method:'DELETE'})}
+    l=(await ls()).sort((a,b)=>a.name<b.name?1:-1);if(!l.some(f=>f.name===BK[0].nombre))throw new Error('incompleto');
+    for(const f of l.slice(2))await dF(F+'/'+f.id,{method:'DELETE'});
+    S.settings.bkD={n:BK[0].nombre,at:Date.now()};save();return true}
+  catch(e){const m=e&&e.message;bkE=m==='api'?'Falta encender Google Drive en tu proyecto de Google':m==='http 401'?'Google ha cerrado el permiso. Toca Subir':'No se pudo subir ('+m+')';if(m==='http 401')G.tok='';return false}
+  finally{bkB=false;if((UI.tab==='ajustes'||UI.tab==='inicio')&&!D)render()}}
+async function bkGo(){if(!bkA())return;if(!S.settings.gEmail){toast('Conecta primero tu cuenta de Google, más abajo.');return}
+  const nu=!S.settings.gBk;if(nu&&!await ask('Copia en tu Google Drive','Cada semana se guardará aquí el respaldo y quedarán los 2 últimos. Lleva todo: también el dinero y los chats de Carmen y Raquel. No compartas esa carpeta.','Activar'))return;
+  S.settings.gBk=true;try{if(!(G.tok&&Date.now()<G.exp-60000&&(G.sc||'').includes(DSC))){G.tok='';await gToken()}if(!(G.sc||'').includes(DSC)){G.tok='';if(nu)S.settings.gBk=false;save();toast('Falta marcar el permiso de Google Drive en la ventana de Google.');return}}
+  catch(e){if(nu)S.settings.gBk=false;save();toast(gErr(e));render();return}
+  save();await bkGet();if(!BK||!BK.length){toast('No se ha podido leer el respaldo.');return}
+  if(await bkUp()){sfx('apuntar');toast('Respaldo guardado en tu Drive ✓')}
+  else if(bkE.startsWith('Falta encender')){if(await ask('Un paso más en Google','Hay que encender Google Drive una sola vez. Se abre una página de Google: toca «Habilitar», espera un minuto y vuelve aquí a tocar Subir.','Abrir'))window.open('https://console.cloud.google.com/apis/library/drive.googleapis.com?project='+encodeURIComponent(gId().split('-')[0]),'_blank','noopener')}
+  else toast(bkE)}
 /* ---------- AVISOS CON LA APP CERRADA ---------- Este dispositivo se apunta y el servidor manda el aviso */
 let PON=false,PERR='';const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const IOSW=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.standalone!==true;
@@ -1416,7 +1451,7 @@ function vInicio(){
   const mine=myTasks().filter(x=>(has(x,m.id)||(x.shared&&!x.assignee))&&workLeft(x)>0).sort((a,b)=>(a.status==='haciendo'?0:1)-(b.status==='haciendo'?0:1)||prio(a,b));
   const top=mine;
   const team=teamOrd().map(x=>({m:x,d:seenAs(x)}));if(S.bot){const b={m:S.bot,bot:true,d:{st:'free',txt:'Asistente virtual',sub:''}},k=team.findIndex(q=>q.m.id===S.bot.id);if(k>=0)team.splice(k,1);let n=0;while(n<team.length&&isLead(team[n].m.id))n++;team.splice(n,0,b)}
-  return `${chBox()}${pushBox()}<section class="greet" data-cat="${moti(m,mine).c}">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p>${msgHTML(curMsg(mo.c))}`})()}</section>
+  return `${chBox()}${pushBox()}${bkBox()}<section class="greet" data-cat="${moti(m,mine).c}">${PLANETS}<p class="gd">${esc(cap(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))}</p><h1>${m.name==='Tú'?greet():greet()+',<br>'+esc(fname(m.name))}</h1>${(()=>{const mo=moti(m,mine);return `<p class="gs">${esc(mo.h)}</p>${msgHTML(curMsg(mo.c))}`})()}</section>
   ${solBox()}${sumBox()}
   <section class="box"><div class="bh"><h2>Mis tareas</h2><a href="#tareas">${mine.length?mine.length+' · Ir a tareas':'Ir a tareas'}</a></div>
   ${(()=>{const rows=tRows(top,meId());if(!rows.length)return '';const shown=UI.hmore?rows:rows.slice(0,5),hid=rows.length-5;
@@ -2111,7 +2146,7 @@ function vAjustes(){
    ${row('⏏️','Cuenta conectada','<button type="button" class="b sm" data-a="gOut">Desconectar</button>',esc(G))}`
    :row(gsvg,'Conectar Google','<button type="button" class="b sm pri" data-a="gIn">Entrar</button>','Nombre, foto y calendario')}
   </section>
-  ${isAdmin()?`<section class="grp" style="margin-top:18px">${row('🛠️','Modo desarrollador',sw('dev'),'Borrar, equipo, copias, papelera')}${dev()&&S.bot&&CL.on?row('🔔','Aviso para el asistente','<button type="button" class="b sm" data-a="timbre">Copiar</button> <button type="button" class="b sm" data-a="timbreN">Renovar</button>','Instrucciones para que Lumi se entere de que le escriben'):''}${dev()?row('🧪','Usuario de prueba','<button type="button" class="b sm pri" data-a="testOn">Entrar</button>','Ves la app como una persona del equipo que no es líder. No toca nada real'):''}</section>`:''}
+  ${isAdmin()?`<section class="grp" style="margin-top:18px">${bkRow(row)}${row('🛠️','Modo desarrollador',sw('dev'),'Borrar, equipo, copias, papelera')}${dev()&&S.bot&&CL.on?row('🔔','Aviso para el asistente','<button type="button" class="b sm" data-a="timbre">Copiar</button> <button type="button" class="b sm" data-a="timbreN">Renovar</button>','Instrucciones para que Lumi se entere de que le escriben'):''}${dev()?row('🧪','Usuario de prueba','<button type="button" class="b sm pri" data-a="testOn">Entrar</button>','Ves la app como una persona del equipo que no es líder. No toca nada real'):''}</section>`:''}
   ${dev()?`<p class="grt">Desarrollador</p>
   <section class="grp">
    <div class="gblk"><b class="gbt">Equipo</b>${S.members.map(m=>`<div class="ln">${av(m.id)}<input class="inp" data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre"><button type="button" class="b sm" data-a="roleOf" data-id="${esc(m.id)}" title="Cambiar rol">${ROLE(m.id)==='mk'?'📣 Mkt':'🎬 AV'}</button>${m.id===meId()?'<span></span>':`<button type="button" class="x" data-a="delMem" data-id="${esc(m.id)}" aria-label="Quitar">×</button>`}</div>`).join('')}
@@ -2355,7 +2390,7 @@ async function afterLogin(u){
   if(hadLocal){try{const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));x.download='orbita-copia-antes-de-la-nube-'+TODAY()+'.json';document.body.appendChild(x);x.click();x.remove()}catch(e){}}
   {S.settings.me=m.user_id;S.settings.gEmail=CL.email;S.cloudSeen=true;
   await encInit();await pull();gate('');}
-  pushOn();
+  pushOn();setTimeout(()=>{if(bkA()&&S.settings.gBk)bkGet()},4000);
   if(hadLocal)toast('Guardé una copia de lo que había en este dispositivo antes de pasar a la nube.');
   CL.sb.channel('orbita').on('postgres_changes',{event:'*',schema:'public',table:'items'},()=>schedPull()).on('postgres_changes',{event:'*',schema:'public',table:'members'},()=>schedPull()).on('postgres_changes',{event:'*',schema:'public',table:'messages'},p=>chGot(p.new)).on('postgres_changes',{event:'*',schema:'public',table:'payers'},trSoon).on('postgres_changes',{event:'*',schema:'public',table:'jobs'},trSoon).on('postgres_changes',{event:'*',schema:'public',table:'job_months'},trSoon).on('postgres_changes',{event:'*',schema:'public',table:'job_files'},trSoon).on('postgres_changes',{event:'*',schema:'public',table:'finanzas'},fiSoon).on('postgres_changes',{event:'*',schema:'public',table:'solicitudes'},solGot).on('postgres_changes',{event:'*',schema:'public',table:'cripto'},encSoon).on('postgres_changes',{event:'UPDATE',schema:'public',table:'devices'},p=>{if(p.new&&p.new.revoked&&p.new.id===devId())devOut();else if(ENE&&ENE.t==='dev')devLoad()}).subscribe(st=>{if(st==='SUBSCRIBED')chLoad()});
   chLoad().then(()=>{if(PCH){const c=PCH;PCH='';chOpen(c)}});trLoad();fiLoad();devPing(true);
@@ -3083,8 +3118,8 @@ async function gToken(prompt){
   if(!gId())throw new Error('noid');
   await gLoad();
   return new Promise((res,rej)=>{
-    if(!G.client||G.cid!==gId()){G.cid=gId();G.client=google.accounts.oauth2.initTokenClient({client_id:gId(),scope:GSCOPE,callback:()=>{}})}
-    G.client.callback=r=>{if(r.error)return rej(new Error(r.error));G.tok=r.access_token;G.exp=Date.now()+(+r.expires_in||3600)*1000;res(G.tok)};
+    const sc=GSCOPE+(S.settings.gBk?' '+DSC:'');if(!G.client||G.cid!==gId()+sc){G.cid=gId()+sc;G.client=google.accounts.oauth2.initTokenClient({client_id:gId(),scope:sc,callback:()=>{}})}
+    G.client.callback=r=>{if(r.error)return rej(new Error(r.error));G.tok=r.access_token;G.sc=r.scope||'';G.exp=Date.now()+(+r.expires_in||3600)*1000;res(G.tok)};
     G.client.error_callback=e=>rej(new Error((e&&e.type)||'popup'));
     G.client.requestAccessToken({prompt:prompt||'',login_hint:S.settings.gEmail||undefined});
   });
@@ -3117,7 +3152,7 @@ async function gSync(quiet){if(TM){if(!quiet)toast('En modo prueba no se conecta
     S.gcal=[];S.gsync=Date.now();S.gerr='';save();
     /* Lo que otra persona me ha apuntado y aún no está en mi Google */
     if(S.settings.gPush)for(const e of S.events.filter(e=>!e._pseudo&&!e.gid&&!e.del&&e.assignee===meId()&&(e.alt&&e.alt>e.date?e.alt:e.dateEnd||e.date)>=TODAY()))if(!await gPush(e))break;
-    await gPart();
+    await gPart();setTimeout(bkSoon,500);
     if(S.gfix!==3&&S.settings.gPush){S.gfix=3;save();const lim=ymd(new Date(Date.now()-30*864e5));for(const e of S.events.filter(e=>e.gid&&e.assignee===meId()&&(e.dateEnd||e.date)>=lim))await gPush(e)}if(!quiet)toast('Sincronizado con Google'+(added?': '+added+' cita'+(added===1?'':'s')+' nueva'+(added===1?'':'s'):'')+'.');
   }catch(e){S.gerr=gErr(e);save();toast(S.gerr)}finally{gBusy=false}
 }
@@ -3127,7 +3162,7 @@ const posT=t=>{const x=(t||'').replace(/^¿?posible[?:]?\s+/i,'');return x?x[0].
 const posQ=t=>'¿'+posT(t).replace(/^¿|\?$/g,'')+'?';
 const gSum=e=>e.maybe?posQ(e.title):(e.rep&&e.rep.done===false?'❌ Cancelada · ':GEM[e.type]?GEM[e.type]+' ':'')+gStrip(e.title);
 const gDel=g=>gFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(g),{method:'DELETE'}).catch(()=>{});
-const GEV='https://www.googleapis.com/calendar/v3/calendars/primary/events';
+const GEV='https://www.googleapis.com/calendar/v3/calendars/primary/events',DSC='https://www.googleapis.com/auth/drive.file';
 /* Citas en las que voy pero no soy la primera persona: cada una sube su propia copia a su Google, con un id fijo para no duplicarla.
    S.gp recuerda lo ya subido. En Google llevan orbita='part', así que no vuelven a ÓRBITA */
 const gFut=e=>!e._pseudo&&!e.del&&(e.alt&&e.alt>e.date?e.alt:e.dateEnd||e.date)>=TODAY();
@@ -3373,6 +3408,7 @@ document.addEventListener('click',async e=>{
   case 'delMem':if(!dev())break;if(b.dataset.sure){if(CL.on){const mm=mem(id);if(mm){await CL.sb.from('members').delete().eq('user_id',id);if(mm.email)await CL.sb.from('allowed').delete().eq('email',mm.email)}}S.members=S.members.filter(m=>m.id!==id);S.tasks.forEach(t=>{if(t.assignee===id)t.assignee=meId()});S.events.forEach(x=>{if(x.assignee===id)x.assignee=meId()});save()}else{b.dataset.sure=1;b.textContent='?';toast('Pulsa otra vez para quitar. Sus tareas pasarán a ti.')}break;
   case 'addProj':{const i=$('#newProj'),n=i.value.trim();if(n){S.projects.push({id:uid(),name:n});save()}}break;
   case 'delProj':if(!dev())break;if(b.dataset.sure){S.projects=S.projects.filter(p=>p.id!==id);S.tasks.forEach(t=>{if(t.projectId===id)t.projectId=''});if(UI.proj===id)UI.proj='';save()}else{b.dataset.sure=1;b.textContent='?';toast('Pulsa otra vez para borrar. Las tareas se quedan sin proyecto.')}break;
+  case 'bkGo':await bkGo();break;
   case 'avNo':try{LST.setItem('orbita-avno','1')}catch(err){}render();break;
   case 'perm':if(CL.on&&!TM&&!isBot()){await pushAct();break}try{await Notification.requestPermission()}catch(err){}permUI();if(Notification.permission==='granted')notify('Así sonarán tus avisos.');break;
   case 'exp':{const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));x.download='lumiret-copia-'+TODAY()+'.json';document.body.appendChild(x);x.click();x.remove();toast('Copia descargada.')}break;
